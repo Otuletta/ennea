@@ -1,0 +1,21 @@
+[package]
+name = "sudoku-cli"
+description = "Command line tools to rate, explain and generate puzzles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sudoku"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+rayon.workspace = true
+sudoku-core.workspace = true
+sudoku-puzzles.workspace = true
+sudoku-solver.workspace = true
+
+[lints]
+workspace = true
