@@ -1,0 +1,19 @@
+[package]
+name = "sudoku-solver"
+description = "Human-style sudoku solver, hints and difficulty rating"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+itertools.workspace = true
+serde.workspace = true
+sudoku-core.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
