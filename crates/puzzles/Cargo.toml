@@ -1,0 +1,21 @@
+[package]
+name = "sudoku-puzzles"
+description = "Sudoku generator and curated puzzle catalog"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rand.workspace = true
+rand_pcg.workspace = true
+serde.workspace = true
+sudoku-core.workspace = true
+sudoku-solver.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
