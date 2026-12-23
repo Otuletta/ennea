@@ -1,0 +1,94 @@
+use serde::Serialize;
+use sudoku_solver::Technique;
+
+use super::{Contest, Mode, Solve, TeamId};
+use crate::Millis;
+use crate::insight::{Stall, hardest_step_needed, stalls};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TeamRecap {
+    pub team: TeamId,
+    pub solves: Vec<Solve>,
+    pub stalls: Vec<Stall>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurningPoint {
+    pub at: Millis,
+    pub winner: TeamId,
+    pub runner_up: TeamId,
+    pub decisive: Solve,
+    pub runner_up_needed: Option<Technique>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Recap {
+    pub teams: Vec<TeamRecap>,
+    pub turning_point: Option<TurningPoint>,
+}
+
+impl Recap {
+    pub fn of(contest: &Contest) -> Self {
+        let teams = contest
+            .sides()
+            .map(|(team, side)| TeamRecap {
+                team,
+                solves: side.solves.clone(),
+                stalls: match contest.mode() {
+                    Mode::Race | Mode::Coop => stalls(contest.puzzle().givens(), &side.progress()),
+                    Mode::Conquest => Vec::new(),
+                },
+            })
+            .collect();
+
+        Self {
+            teams,
+            turning_point: turning_point(contest),
+        }
+    }
+}
+
+fn turning_point(contest: &Contest) -> Option<TurningPoint> {
+    let standings = contest.standings();
+    let [first, second, ..] = standings[..] else {
+        return None;
+    };
+    if (first.points, first.solved) <= (second.points, second.solved) {
+        return None;
+    }
+
+    let (winner, runner_up) = (contest.solves(first.team), contest.solves(second.team));
+    let decisive = *winner.iter().rev().find(|solve| {
+        let rival = score_before(runner_up, solve.at);
+        score_before(winner, solve.at) <= rival
+    })?;
+
+    Some(TurningPoint {
+        at: decisive.at,
+        winner: first.team,
+        runner_up: second.team,
+        decisive,
+        runner_up_needed: technique_needed(contest, runner_up, decisive.at),
+    })
+}
+
+fn score_before(solves: &[Solve], at: Millis) -> u32 {
+    solves
+        .iter()
+        .take_while(|solve| solve.at < at)
+        .map(|solve| solve.award.map_or(1, |award| award.points))
+        .sum()
+}
+
+fn technique_needed(contest: &Contest, solves: &[Solve], at: Millis) -> Option<Technique> {
+    if contest.mode().shares_one_board() {
+        return None;
+    }
+    let mut grid = *contest.puzzle().givens();
+    for solve in solves.iter().take_while(|solve| solve.at < at) {
+        grid.set(solve.cell, Some(solve.digit));
+    }
+    hardest_step_needed(&grid).map(|step| step.technique)
+}
