@@ -158,7 +158,8 @@
       grid-template-rows: repeat(4, auto);
       grid-auto-columns: minmax(0, 1fr);
       grid-auto-flow: column;
-      column-gap: calc(28 * var(--u));
+      gap: calc(5 * var(--u)) calc(28 * var(--u));
+      line-height: 1.2;
     }
   }
 

@@ -74,22 +74,20 @@
     color: var(--tone);
   }
 
-  :global([data-layout='tall']) {
-    ul {
-      display: flex;
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :global([data-layout='tall']) ul {
+    display: flex;
   }
 
   :global([data-layout~='phone']) {
-    h2 {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
     ul {
       display: flex;
       gap: calc(12 * var(--u));

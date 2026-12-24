@@ -115,11 +115,6 @@
   />
 {/snippet}
 
-{#snippet findings()}
-  {#if !replay.stall}{@render ranking()}{/if}
-  {@render highlights()}
-{/snippet}
-
 {#snippet next()}
   {#if room.access === 'world'}
     <Pill large main onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
@@ -158,7 +153,11 @@
   {#snippet slab()}<Board play={replay} />{/snippet}
 
   {#snippet deck()}
-    {#if layout.isTurned}<div class="review companion">{@render findings()}</div>{/if}
+    {#if layout.isTurned}
+      <div class="review companion">
+        {#if replay.stall}{@render highlights()}{:else}{@render ranking()}{/if}
+      </div>
+    {/if}
     {#if !layout.isPhone}
       {@render timeline()}
     {:else if replay.stall}
@@ -171,8 +170,14 @@
   {#snippet side()}
     {#if layout.isPhone}
       <div class="review">
-        {@render timeline()}
-        {#if !layout.isTurned}{@render findings()}{/if}
+        {#if layout.isTurned}
+          {#if !replay.stall}{@render highlights()}{/if}
+          {@render timeline()}
+        {:else}
+          {@render timeline()}
+          {#if !replay.stall}{@render ranking()}{/if}
+          {@render highlights()}
+        {/if}
       </div>
     {:else}
       {@render ranking()}
@@ -228,6 +233,10 @@
     color: var(--soft);
   }
 
+  :global([data-layout='tall']) .turning {
+    margin-bottom: calc(6 * var(--u));
+  }
+
   :global([data-layout~='phone']) {
     .turning {
       position: relative;
@@ -263,6 +272,7 @@
 
     &:not(.companion) {
       align-self: end;
+      gap: max(26px, calc(34 * var(--u)));
     }
   }
 </style>

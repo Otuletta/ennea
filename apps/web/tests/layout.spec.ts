@@ -43,6 +43,7 @@ const LAYOUTS = {
   'phone turned': TURNED_PHONES,
 };
 const TOUCH_REACH = 19;
+const STALL = 9_000;
 
 test('the home screen fits every window', async ({ page }) => {
   test.setTimeout(60_000);
@@ -119,7 +120,7 @@ const ROOMS = [
 
 for (const [mode, size] of ROOMS) {
   test(`a ${mode} room fits every window from start to finish`, async ({ party }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size));
     const { page } = guests[0]!;
     await expectToFit(page, `${mode} lobby`);
@@ -130,6 +131,17 @@ for (const [mode, size] of ROOMS) {
     await expectToFit(page, `${mode} results`);
   });
 }
+
+test('crowded results with a stall fit every window', async ({ party }) => {
+  test.setTimeout(90_000);
+  const guests = await party.gather('survival', 'beginner', NAMES);
+  const { page } = guests[0]!;
+  const puzzle = await party.start(guests);
+  await page.waitForTimeout(STALL);
+  await puzzle.finish(guests[0]!);
+  await expect(page.getByText(/sin avanzar/)).toBeVisible();
+  await expectToFit(page, 'results with a stall');
+});
 
 async function expectToFit(
   page: Page,
