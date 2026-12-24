@@ -295,6 +295,20 @@ fn harder_deductions_are_worth_more_in_conquest() {
 }
 
 #[test]
+fn only_teammates_see_where_a_player_is_looking() {
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    let cell = Cell::new(40).unwrap();
+    let update = room.handle(ANA, Command::Aim { cell }, KICKOFF).unwrap();
+
+    let [message] = &update.messages[..] else {
+        panic!("a single message was expected");
+    };
+    assert_eq!(message.to, Audience::Team(TeamId(0)));
+    assert_eq!(message.event, Event::Aimed { player: ANA, cell });
+    assert!(message.event.is_fleeting());
+}
+
+#[test]
 fn coop_puts_everyone_on_one_board() {
     let mut room = started(Mode::Coop, &[ANA, LEO]);
     assert_eq!(
@@ -384,7 +398,8 @@ fn commands() -> impl Strategy<Value = Command> {
             cells: CellSet::of(cell),
             digit,
         }),
-        1 => cells.prop_map(|cell| Command::Ping { cell }),
+        1 => cells.clone().prop_map(|cell| Command::Ping { cell }),
+        1 => cells.prop_map(|cell| Command::Aim { cell }),
         3 => any::<bool>().prop_map(|ready| Command::SetReady { ready }),
         1 => (0u8..20).prop_map(|team| Command::SwitchTeam { team: TeamId(team) }),
         3 => Just(Command::Start),

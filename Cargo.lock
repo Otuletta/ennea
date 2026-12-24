@@ -661,6 +661,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sudoku-server"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "sudoku-game",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "sudoku-solver"
 version = "0.1.0"
 dependencies = [

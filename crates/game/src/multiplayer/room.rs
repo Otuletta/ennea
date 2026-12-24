@@ -81,7 +81,8 @@ impl Room {
             Command::Start => self.start(id, now)?,
             Command::Place { cell, digit } => self.place(id, cell, digit, now)?,
             Command::ToggleNotes { cells, digit } => self.toggle_notes(id, cells, digit)?,
-            Command::Ping { cell } => self.ping(id, cell)?,
+            Command::Aim { cell } => self.show_team(id, Event::Aimed { player: id, cell })?,
+            Command::Ping { cell } => self.show_team(id, Event::Pinged { player: id, cell })?,
             Command::BackToLobby => self.back_to_lobby(id)?,
             Command::Leave => self.leave(id),
         };
@@ -310,12 +311,12 @@ impl Room {
         }])
     }
 
-    fn ping(&mut self, id: PlayerId, cell: Cell) -> Outcome {
+    fn show_team(&mut self, id: PlayerId, event: Event) -> Outcome {
         let team = self.member(id)?.team;
         self.contest_mut()?;
         Ok(vec![Message {
             to: Audience::Team(team),
-            event: Event::Pinged { player: id, cell },
+            event,
         }])
     }
 

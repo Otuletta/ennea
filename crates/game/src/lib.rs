@@ -5,5 +5,5 @@ pub mod solo;
 mod time;
 
 pub use board::{Board, Square, WrongBoardSize};
-pub use insight::Stall;
+pub use insight::{Progress, Stall};
 pub use time::Millis;

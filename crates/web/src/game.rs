@@ -34,6 +34,10 @@ impl Game {
         to_js(&GameView::from(&self.0))
     }
 
+    pub fn review(&self) -> Result<JsValue, JsError> {
+        to_js(&self.0.review())
+    }
+
     pub fn elapsed(&self, now: u64) -> u64 {
         self.0.elapsed(Millis(now)).0
     }

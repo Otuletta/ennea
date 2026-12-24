@@ -6,9 +6,10 @@ use crate::Millis;
 
 const MOST_STALLS: usize = 3;
 const STALL_FACTOR: u64 = 2;
+const SHORTEST_STALL: u64 = 8_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Progress {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Progress {
     pub at: Millis,
     pub cell: Cell,
     pub digit: Digit,
@@ -32,8 +33,9 @@ pub(crate) fn stalls(givens: &Grid, progress: &[Progress]) -> Vec<Stall> {
     gaps.sort_by_key(|gap| std::cmp::Reverse(gap.lasted));
 
     let typical = gaps.get(gaps.len() / 2).map_or(0, |gap| gap.lasted.0);
+    let threshold = SHORTEST_STALL.max(typical * STALL_FACTOR);
     gaps.into_iter()
-        .take_while(|gap| gap.lasted.0 > typical * STALL_FACTOR)
+        .take_while(|gap| gap.lasted.0 > threshold)
         .take(MOST_STALLS)
         .filter_map(|gap| {
             Some(Stall {

@@ -317,6 +317,8 @@ fn reviews_find_where_the_player_got_stuck() {
     }
 
     let review = session.review();
+    let solved: Vec<_> = review.progress.iter().map(|solved| solved.cell).collect();
+    assert_eq!(solved, cells);
     assert_eq!(review.stalls.len(), 1);
     assert_eq!(review.stalls[0].at, Millis::from_secs(20));
     assert_eq!(review.stalls[0].lasted, Millis::from_secs(90));

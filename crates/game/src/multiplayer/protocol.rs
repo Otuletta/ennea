@@ -15,6 +15,7 @@ pub enum Command {
     Start,
     Place { cell: Cell, digit: Digit },
     ToggleNotes { cells: CellSet, digit: Digit },
+    Aim { cell: Cell },
     Ping { cell: Cell },
     BackToLobby,
     Leave,
@@ -56,6 +57,10 @@ pub enum Event {
         player: PlayerId,
         changes: Vec<CellNotes>,
     },
+    Aimed {
+        player: PlayerId,
+        cell: Cell,
+    },
     Pinged {
         player: PlayerId,
         cell: Cell,
@@ -63,6 +68,12 @@ pub enum Event {
     Finished {
         standings: Vec<Standing>,
     },
+}
+
+impl Event {
+    pub const fn is_fleeting(&self) -> bool {
+        matches!(self, Self::Aimed { .. } | Self::Pinged { .. })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
