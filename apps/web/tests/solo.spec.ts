@@ -102,6 +102,17 @@ test('notes are switched on and off from the keyboard', async ({ table, page }) 
   await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
 });
 
+test('the light on the board does not follow the mouse', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const light = () =>
+    page.locator('.slab').evaluate((slab) => getComputedStyle(slab).backgroundImage);
+  await table.cell(0).hover();
+  const before = await light();
+  await table.cell(80).hover();
+  await page.waitForTimeout(400);
+  expect(await light()).toBe(before);
+});
+
 test('explains a hard step and applies it', async ({ table, page }) => {
   await table.open(beforeSkyscraper());
   await table.askUntil('Rascacielos');

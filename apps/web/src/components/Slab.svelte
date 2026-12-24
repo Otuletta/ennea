@@ -1,32 +1,10 @@
-<script lang="ts" module>
-  import { Spring } from 'svelte/motion';
-
-  const light = new Spring({ x: 68, y: 30 }, { stiffness: 0.05, damping: 0.9 });
-</script>
-
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { prefersReducedMotion } from 'svelte/motion';
 
   let { children }: { children: Snippet } = $props();
-
-  let slab: HTMLElement;
-
-  function followPointer({ clientX, clientY }: PointerEvent) {
-    if (prefersReducedMotion.current) return;
-    const { left, top, width, height } = slab.getBoundingClientRect();
-    light.target = { x: ((clientX - left) / width) * 100, y: ((clientY - top) / height) * 100 };
-  }
 </script>
 
-<svelte:window onpointermove={followPointer} />
-
-<div
-  bind:this={slab}
-  class="slab"
-  style:--light-x="{light.current.x}%"
-  style:--light-y="{light.current.y}%"
->
+<div class="slab">
   {@render children()}
 </div>
 
@@ -43,9 +21,11 @@
     user-select: none;
     background:
       radial-gradient(
-        circle calc(340 * var(--u)) at var(--light-x) var(--light-y),
-        var(--halo),
-        transparent
+        circle at center,
+        color-mix(in srgb, var(--halo) 62%, transparent),
+        color-mix(in srgb, var(--halo) 54%, transparent) 35%,
+        color-mix(in srgb, var(--halo) 36%, transparent) 70%,
+        color-mix(in srgb, var(--halo) 26%, transparent)
       ),
       var(--slab);
     box-shadow:
