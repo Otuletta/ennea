@@ -3,10 +3,10 @@
 
   const SLOTS = Array.from({ length: CODE_LENGTH }, (_, slot) => slot);
 
-  let { code }: { code: string } = $props();
+  let { code, round = false }: { code: string; round?: boolean } = $props();
 </script>
 
-<span class="slots">
+<span class={['slots', { round }]}>
   {#each SLOTS as slot (slot)}
     <span class={['slot', { next: slot === code.length }]}>{code[slot] ?? ''}</span>
   {/each}
@@ -30,5 +30,15 @@
 
   .next {
     background: color-mix(in srgb, currentColor 20%, transparent);
+  }
+
+  .round .slot {
+    width: 1.78em;
+    height: 1.78em;
+    border-radius: 50%;
+  }
+
+  .round .next {
+    background: var(--lens);
   }
 </style>

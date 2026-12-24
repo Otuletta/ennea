@@ -147,7 +147,7 @@ input {
   view-transition-name: none;
 }
 
-:root[data-transition='screen'] :is(.panel, .slab, .deck, .side, .corner) {
+:root[data-transition='screen'] :is(.mark, .panel, .slab, .deck, .side, .corner) {
   view-transition-name: var(--part);
 }
 

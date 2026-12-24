@@ -4,14 +4,14 @@
   import { account } from '../../account/account.svelte';
   import { RequestFailed, sendCode } from '../../account/api';
   import Choices from '../../components/Choices.svelte';
-  import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
-  import Question from '../../components/Question.svelte';
-  import Scene from '../../components/Scene.svelte';
   import { land } from '../../components/transitions';
-  import { WAYS, WAY_DETAILS, codeProblem, text } from '../../text/es';
-  import AccountCorner from './AccountCorner.svelte';
+  import { router } from '../../navigation/router.svelte';
+  import { WAYS, codeProblem, text } from '../../text/es';
   import CodeForm from './CodeForm.svelte';
+  import EmailForm from './EmailForm.svelte';
+  import Entrance from './Entrance.svelte';
+  import WayMark from './WayMark.svelte';
 
   let { back, wasRefused }: { back: string; wasRefused: boolean } = $props();
 
@@ -31,6 +31,9 @@
     if (wasSent) return 'code';
     return way === 'email' || isEmailOnly ? 'email' : 'ways';
   });
+  const advice = $derived(
+    { ways: text.whyAccount, email: text.codeByEmail, code: text.codeSent(email.trim()) }[step],
+  );
 
   async function attempt(work: () => Promise<void>) {
     if (isBusy) return;
@@ -64,67 +67,66 @@
   }
 </script>
 
-<Scene>
-  {#snippet panel()}
-    <Panel hero={text.account}>
-      {#snippet label()}{/snippet}
-      <div role={problem ? 'alert' : undefined}>{problem || text.whyAccount}</div>
-    </Panel>
+<Entrance>
+  {#snippet status()}
+    <div class="advice" role={problem ? 'alert' : undefined}>{problem || advice}</div>
   {/snippet}
 
-  {#snippet slab()}
-    {#if step === 'ways'}
-      <Choices {items} label={text.ways} bind:current onpick={({ id }) => pick(id)}>
-        {#snippet detail({ id })}{WAY_DETAILS[id]}{/snippet}
+  {#if step === 'ways'}
+    <div class="ways" style:--count={items.length}>
+      <Choices {items} label={text.ways} large bind:current onpick={({ id }) => pick(id)}>
+        {#snippet icon({ id })}<WayMark way={id} />{/snippet}
       </Choices>
-    {:else if step === 'email'}
-      <Question
-        form={FORM}
-        title={text.codeByEmail}
-        label={text.askEmail}
-        type="email"
-        required
-        autocomplete="email"
-        autocapitalize="off"
-        bind:value={email}
-        onanswer={askForCode}
-      />
-    {:else}
-      <CodeForm
-        {email}
-        onanswer={(code) => attempt(() => account.enterWithCode(email.trim(), code))}
-        failed={problem !== ''}
-      />
-    {/if}
-  {/snippet}
+    </div>
+  {:else if step === 'email'}
+    <EmailForm id={FORM} bind:email onanswer={askForCode} />
+  {:else}
+    <CodeForm
+      failed={problem !== ''}
+      onanswer={(code) => attempt(() => account.enterWithCode(email.trim(), code))}
+    />
+  {/if}
 
   {#snippet deck()}
-    {#if step !== 'ways'}
+    {#key step}
       <div class="actions" in:land>
-        {#if wasSent || !isEmailOnly}
-          <Pill large onclick={goBack}>{wasSent ? text.changeEmail : text.back}</Pill>
-        {/if}
-        {#if wasSent}
+        {#if step === 'code'}
+          <Pill large onclick={goBack}>{text.changeEmail}</Pill>
           <Pill large disabled={isBusy} onclick={askForCode}>{text.sendAnother}</Pill>
         {:else}
-          <Pill
-            large
-            main={email.includes('@')}
-            disabled={isBusy || !email.includes('@')}
-            type="submit"
-            form={FORM}
-          >
-            {text.sendCode}
-          </Pill>
+          {#if step === 'email' && !isEmailOnly}
+            <Pill large onclick={goBack}>{text.back}</Pill>
+          {:else}
+            <Pill large onclick={() => router.go({ screen: 'home' })}>{text.playAsGuest}</Pill>
+          {/if}
+          {#if step === 'email'}
+            <Pill
+              large
+              main={email.includes('@')}
+              disabled={isBusy || !email.includes('@')}
+              type="submit"
+              form={FORM}
+            >
+              {text.sendCode}
+            </Pill>
+          {/if}
         {/if}
       </div>
-    {/if}
+    {/key}
   {/snippet}
-
-  {#snippet corner()}<AccountCorner />{/snippet}
-</Scene>
+</Entrance>
 
 <style>
+  .advice {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .ways {
+    position: relative;
+    height: calc(var(--count) * 132 * var(--u));
+  }
+
   .actions {
     display: flex;
     gap: calc(12 * var(--u));

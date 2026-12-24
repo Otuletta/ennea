@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   interface Props {
-    label: Snippet;
+    label?: Snippet;
     hero: string;
     heroRole?: 'timer';
     children: Snippet;
@@ -15,7 +15,7 @@
 
 <header>
   <div class="heading">
-    <div class="label">{@render label()}</div>
+    <div class="label">{@render label?.()}</div>
     <div class={['hero', { long: hero.length > 5 }]} role={heroRole ?? 'img'} aria-label={hero}>
       {#if isNumeric}
         {#each hero as glyph, index (hero.length - index)}

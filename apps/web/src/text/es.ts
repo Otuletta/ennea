@@ -44,12 +44,6 @@ export const WAYS: Record<SignInWay, string> = {
   email: 'Correo',
 };
 
-export const WAY_DETAILS: Record<SignInWay, string> = {
-  google: 'Con la cuenta que ya tienes.',
-  apple: 'Con la cuenta que ya tienes. Puedes ocultar tu correo.',
-  email: 'Te mandamos un código. Sin contraseñas.',
-};
-
 const CODE_PROBLEMS: Record<string, string> = {
   INVALID_OTP: 'Ese código no es. Prueba otra vez.',
   OTP_EXPIRED: 'Ese código ha caducado. Pide otro.',
@@ -119,15 +113,16 @@ export const text = {
 
   account: 'Cuenta',
   signIn: 'Entrar en tu cuenta',
-  whyAccount:
-    'Guarda tu nombre y tus resultados en todos tus dispositivos. Sin cuenta juegas igual.',
+  whyAccount: 'Tu nombre y tus resultados, en todos tus dispositivos.',
+  playAsGuest: 'Jugar sin cuenta',
   ways: 'Formas de entrar',
   notSignedIn: 'No se ha podido entrar. Prueba otra vez.',
   openingAccount: 'Abriendo tu cuenta',
-  codeByEmail: 'Te mandamos un código para entrar. Sin contraseñas.',
+  codeByEmail: 'Te mandamos un código. Sin contraseñas.',
   askEmail: '¿Cuál es tu correo?',
   sendCode: 'Enviar código',
-  codeSent: (email: string) => `Escribe el código que hemos enviado a ${email}`,
+  askCode: 'Escribe el código',
+  codeSent: (email: string) => `Lo hemos enviado a ${email}`,
   emailCode: 'Código del correo',
   changeEmail: 'Cambiar correo',
   sendAnother: 'Enviar otro',

@@ -7,12 +7,22 @@
   interface Props {
     items: readonly Item[];
     label: string;
-    detail: Snippet<[item: Item]>;
+    icon?: Snippet<[item: Item]>;
+    detail?: Snippet<[item: Item]>;
     onpick: (item: Item) => void;
     current?: number;
+    large?: boolean;
   }
 
-  let { items, label, detail, onpick, current = $bindable(0) }: Props = $props();
+  let {
+    items,
+    label,
+    icon,
+    detail,
+    onpick,
+    current = $bindable(0),
+    large = false,
+  }: Props = $props();
 
   let list: HTMLElement;
 
@@ -22,8 +32,9 @@
     const pull = Math.min(Math.abs(lens.target - lens.current) * 0.12, 0.3);
     const top = Math.max(0, (lens.current - pull / 2) * row);
     const bottom = Math.max(0, 100 - (lens.current + 1 + pull / 2) * row);
-    const margin = 'calc(10 * var(--u))';
-    return `inset(calc(${top}% + ${margin}) ${margin} calc(${bottom}% + ${margin}) round calc(30 * var(--u)))`;
+    const margin = large ? '0px' : 'calc(10 * var(--u))';
+    const corner = `calc(${large ? 66 : 30} * var(--u))`;
+    return `inset(calc(${top}% + ${margin}) ${margin} calc(${bottom}% + ${margin}) round ${corner})`;
   });
 
   $effect(() => {
@@ -40,11 +51,11 @@
 </script>
 
 {#snippet content(item: Item)}
-  <span class="title">{item.title}</span>
-  <span class="detail">{@render detail(item)}</span>
+  <span class="title">{@render icon?.(item)}{item.title}</span>
+  {#if detail}<span class="detail">{@render detail(item)}</span>{/if}
 {/snippet}
 
-<div class="choices" bind:this={list} role="group" aria-label={label}>
+<div class={['choices', { large }]} bind:this={list} role="group" aria-label={label}>
   {#each items as item, index (item.id)}
     <button
       class="row"
@@ -86,6 +97,9 @@
   }
 
   .title {
+    display: flex;
+    align-items: center;
+    gap: calc(34 * var(--u));
     font-size: calc(44 * var(--u));
     font-weight: 300;
     line-height: 1.1;
@@ -117,5 +131,10 @@
   .lens .detail {
     color: inherit;
     font-weight: 500;
+  }
+
+  .large .title {
+    font-size: calc(62 * var(--u));
+    font-weight: 250;
   }
 </style>

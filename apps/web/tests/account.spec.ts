@@ -14,7 +14,7 @@ const newEmail = () => `${randomUUID()}@example.com`;
 async function askForCode(page: Page, email: string): Promise<string> {
   await page.getByRole('textbox', { name: '¿Cuál es tu correo?' }).fill(email);
   await page.getByRole('button', { name: 'Enviar código' }).click();
-  await expect(page.getByText(`Escribe el código que hemos enviado a ${email}`)).toBeVisible();
+  await expect(page.getByText(`Lo hemos enviado a ${email}`)).toBeVisible();
   return codeFor(email);
 }
 
@@ -150,6 +150,8 @@ test.describe('with Google and Apple', () => {
     await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeFocused();
     await page.getByRole('button', { name: 'Volver' }).click();
     await expect(page.getByRole('button', { name: /^Apple/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Jugar sin cuenta' }).click();
+    await expect(page).toHaveURL('/');
   });
 });
 

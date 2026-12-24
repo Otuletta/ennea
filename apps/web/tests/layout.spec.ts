@@ -91,7 +91,8 @@ async function expectToFit(page: Page, screen: string): Promise<void> {
 
 function misplaced(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const parts = '.mark, .slab, .deck, .panel .status, .panel .heading, .side > *, .corner';
+    const parts =
+      '.mark, .slab, .deck, .panel .status, .panel .heading, .side > *, .corner, .answer > *';
     const boxes = [...document.querySelectorAll(parts)]
       .map((box) => ({ name: box.classList[0]!, rect: box.getBoundingClientRect() }))
       .filter(({ rect }) => rect.width > 0 && rect.height > 0);

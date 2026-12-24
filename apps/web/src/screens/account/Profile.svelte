@@ -52,7 +52,6 @@
 <Scene>
   {#snippet panel()}
     <Panel hero={text.account}>
-      {#snippet label()}{/snippet}
       {#if failed}
         <div role="alert">{text.notOpened}</div>
       {:else if isLeaving}

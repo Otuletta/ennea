@@ -63,7 +63,6 @@
 
   {#snippet panel()}
     <Panel hero={text.title}>
-      {#snippet label()}{/snippet}
       <div role={failed ? 'alert' : undefined}>
         {failed ? text.notOpened : INVITATIONS[homeTab.current]}
       </div>
