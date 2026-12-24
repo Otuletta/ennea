@@ -1,4 +1,18 @@
-import type { Command, PlayerId, Recap, RoomEvent, RoomRejection, RoomView } from './room';
+import type {
+  Access,
+  Command,
+  PlayerId,
+  Recap,
+  RoomEvent,
+  RoomRejection,
+  RoomView,
+  Settings,
+} from './room';
+
+export interface RoomRequest {
+  access: Access;
+  settings: Settings;
+}
 
 export type ClientMessage =
   | { type: 'join'; name: string; token: string; previous: string | null }
@@ -9,7 +23,8 @@ export type ServerMessage =
   | { type: 'welcome'; you: PlayerId; now: number }
   | { type: 'update'; events: RoomEvent[]; view: RoomView | null; now: number }
   | { type: 'rejected'; rejection: RoomRejection; now: number }
-  | { type: 'recap'; recap: Recap };
+  | { type: 'recap'; recap: Recap }
+  | { type: 'renew' };
 
 export const CODE_LENGTH = 6;
 

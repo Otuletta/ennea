@@ -1,7 +1,7 @@
 node_modules
 dist
 target
-.cloudflare
+.vercel
 .claude
 apps/web/src/engine/wasm
 apps/server/src/engine/wasm

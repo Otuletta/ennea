@@ -4,7 +4,9 @@ import type { Progress, Stall, Technique } from './solver';
 export type PlayerId = number;
 export type TeamId = number;
 
-export type Mode = 'race' | 'conquest' | 'coop';
+export type Mode = 'race' | 'duel' | 'conquest' | 'lines' | 'survival' | 'coop';
+
+export type Access = 'invited' | 'world';
 
 export interface Settings {
   mode: Mode;
@@ -20,9 +22,11 @@ export interface Player {
 }
 
 export interface Roster {
+  access: Access;
   settings: Settings;
   host: PlayerId | null;
   players: Player[];
+  departsAt: number | null;
 }
 
 export interface TeamView {
@@ -31,6 +35,7 @@ export interface TeamView {
   points: number;
   mistakes: number;
   forfeited: boolean;
+  eliminated: boolean;
 }
 
 export interface ContestView {
@@ -39,6 +44,9 @@ export interface ContestView {
   board: Square[];
   teams: TeamView[];
   frozenUntil: number | null;
+  rope: number | null;
+  blocks: (TeamId | null)[] | null;
+  nextCut: number | null;
 }
 
 export interface Standing {
@@ -93,6 +101,8 @@ export type RoomEvent =
   | { type: 'notesChanged'; player: PlayerId; changes: { cell: number; notes: number[] }[] }
   | { type: 'aimed'; player: PlayerId; cell: number }
   | { type: 'pinged'; player: PlayerId; cell: number }
+  | { type: 'blockTaken'; team: TeamId; block: number }
+  | { type: 'teamsCut'; teams: TeamId[]; nextCut: number | null }
   | { type: 'finished'; standings: Standing[] };
 
 export interface RoomRejection {
@@ -108,6 +118,7 @@ export interface RoomRejection {
     | 'needsRivals'
     | 'tooEarly'
     | 'frozen'
+    | 'eliminated'
     | 'cellTaken'
     | 'nothingToChange';
   until?: number;

@@ -1,9 +1,19 @@
-import type { Command, PlayerId, Recap, RoomEvent, RoomRejection, RoomView } from '@sudoku/model';
+import { readFileSync } from 'node:fs';
+
+import type {
+  Access,
+  Command,
+  PlayerId,
+  Recap,
+  RoomEvent,
+  RoomRejection,
+  RoomView,
+  Settings,
+} from '@sudoku/model';
 
 import { initSync, Room as RawRoom } from './wasm/sudoku_server.js';
-import module from './wasm/sudoku_server_bg.wasm';
 
-initSync({ module });
+initSync({ module: readFileSync(new URL('./wasm/sudoku_server_bg.wasm', import.meta.url)) });
 
 export interface Delivery {
   to: PlayerId;
@@ -11,8 +21,8 @@ export interface Delivery {
   view: RoomView | null;
 }
 
-export type Outcome =
-  { type: 'accepted'; deliveries: Delivery[] } | { type: 'rejected'; rejection: RoomRejection };
+export type Rejected = { type: 'rejected'; rejection: RoomRejection };
+export type Outcome = { type: 'accepted'; deliveries: Delivery[] } | Rejected;
 
 export class Room {
   readonly #room: RawRoom;
@@ -21,32 +31,53 @@ export class Room {
     this.#room = room;
   }
 
-  static open(settings: unknown): Room {
+  static open(settings: Settings, access: Access): Room {
     const seed = crypto.getRandomValues(new BigUint64Array(1))[0]!;
-    return new Room(RawRoom.open(settings, seed));
+    return new Room(RawRoom.open(settings, access, seed));
   }
 
   static restore(saved: string): Room {
     return new Room(RawRoom.restore(saved));
   }
 
+  get openings(): number {
+    return this.#room.openings();
+  }
+
+  get nextTick(): number | null {
+    const due = this.#room.nextTick();
+    return due === undefined ? null : Number(due);
+  }
+
   save(): string {
     return this.#room.save();
   }
 
-  join(player: PlayerId, name: string): Outcome {
-    return this.#room.join(player, name);
+  join(player: PlayerId, name: string, now: number): Outcome {
+    return this.#room.join(player, name, BigInt(now));
   }
 
-  disconnect(player: PlayerId): Outcome {
-    return this.#room.disconnect(player);
+  disconnect(player: PlayerId, now: number): Outcome {
+    return this.#room.disconnect(player, BigInt(now));
   }
 
-  handle(player: PlayerId, command: Command): Outcome {
-    return this.#room.handle(player, command, BigInt(Date.now()));
+  handle(player: PlayerId, command: Command, now: number): Outcome {
+    return this.#room.handle(player, command, BigInt(now));
   }
 
-  recap(): Recap {
+  tick(now: number): Outcome {
+    return this.#room.tick(BigInt(now));
+  }
+
+  view(player: PlayerId): RoomView | null {
+    return this.#room.view(player);
+  }
+
+  recap(): Recap | null {
     return this.#room.recap();
+  }
+
+  discard(): void {
+    this.#room.free();
   }
 }

@@ -1,15 +1,13 @@
 import { CloseCode, type ClientMessage, type ServerMessage } from '@sudoku/model';
 
-const HEARTBEAT = 15_000;
-const PATIENCE = 5_000;
+import { Line } from './line';
+
 const FIRST_RETRY = 250;
 const LONGEST_RETRY = 5_000;
 const FINAL_CODES = new Set<number>(Object.values(CloseCode));
 
-type Timer = ReturnType<typeof setTimeout> | undefined;
-
 export interface ConnectionHandlers {
-  onOpen: () => void;
+  greeting: () => ClientMessage;
   onMessage: (message: ServerMessage) => void;
   onDrop: () => void;
   onEnd: (code: number) => void;
@@ -18,82 +16,81 @@ export interface ConnectionHandlers {
 export class Connection {
   readonly #url: string;
   readonly #handlers: ConnectionHandlers;
-  #socket: WebSocket | null = null;
+  readonly #lines = new Set<Line>();
+  #current: Line | null = null;
+  #successor: Line | null = null;
   #retries = 0;
-  #retryTimer: Timer;
-  #heartbeat: Timer;
-  #deadline: Timer;
+  #retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(url: string, handlers: ConnectionHandlers) {
     this.#url = url;
     this.#handlers = handlers;
     addEventListener('online', this.#reconnectNow);
-    this.#connect();
+    this.#current = this.#dial();
   }
 
   send(message: ClientMessage): void {
-    if (this.#socket?.readyState === WebSocket.OPEN) this.#socket.send(JSON.stringify(message));
+    const line = this.#successor?.isOpen ? this.#successor : this.#current;
+    line?.send(message);
   }
 
   close(): void {
     removeEventListener('online', this.#reconnectNow);
     clearTimeout(this.#retryTimer);
-    this.#abandon();
+    this.#hangUp();
   }
 
-  #connect(): void {
-    const socket = new WebSocket(this.#url);
-    this.#socket = socket;
-    this.#deadline = setTimeout(this.#lose, PATIENCE);
-
-    socket.onopen = () => {
-      clearTimeout(this.#deadline);
-      this.#retries = 0;
-      this.#heartbeat = setInterval(() => this.#checkPulse(), HEARTBEAT);
-      this.#handlers.onOpen();
-    };
-    socket.onmessage = ({ data }) => {
-      clearTimeout(this.#deadline);
-      if (data !== 'pong') this.#handlers.onMessage(JSON.parse(data));
-    };
-    socket.onclose = ({ code }) => {
-      if (FINAL_CODES.has(code)) {
-        this.close();
-        this.#handlers.onEnd(code);
-      } else {
-        this.#lose();
-      }
-    };
+  #dial(): Line {
+    const line: Line = new Line(this.#url, {
+      onOpen: () => line.send(this.#handlers.greeting()),
+      onMessage: (message) => this.#receive(line, message),
+      onClose: (code) => this.#lose(line, code),
+    });
+    this.#lines.add(line);
+    return line;
   }
 
-  #checkPulse(): void {
-    this.#socket?.send('ping');
-    clearTimeout(this.#deadline);
-    this.#deadline = setTimeout(this.#lose, PATIENCE);
+  #receive(line: Line, message: ServerMessage): void {
+    this.#retries = 0;
+    if (line === this.#successor) {
+      this.#current = line;
+      this.#successor = null;
+    }
+    if (message.type !== 'renew') this.#handlers.onMessage(message);
+    else if (line === this.#current) this.#successor ??= this.#dial();
   }
 
-  #lose = (): void => {
-    this.#abandon();
+  #lose(line: Line, code: number): void {
+    this.#lines.delete(line);
+    if (line === this.#successor) this.#successor = null;
+    if (line !== this.#current) return;
+
+    if (FINAL_CODES.has(code)) {
+      this.close();
+      this.#handlers.onEnd(code);
+      return;
+    }
+    this.#current = this.#successor;
+    this.#successor = null;
     this.#handlers.onDrop();
+    if (this.#current) return;
+
     const delay = Math.min(FIRST_RETRY * 2 ** this.#retries, LONGEST_RETRY);
     this.#retries += 1;
-    this.#retryTimer = setTimeout(() => this.#connect(), delay);
-  };
+    this.#retryTimer = setTimeout(() => (this.#current = this.#dial()), delay);
+  }
 
   #reconnectNow = (): void => {
-    if (this.#socket?.readyState === WebSocket.OPEN) return;
+    if (this.#current?.isOpen) return;
     clearTimeout(this.#retryTimer);
-    this.#abandon();
-    this.#connect();
+    this.#hangUp();
+    this.#current = this.#dial();
   };
 
-  #abandon(): void {
-    clearTimeout(this.#deadline);
-    clearInterval(this.#heartbeat);
-    const socket = this.#socket;
-    this.#socket = null;
-    if (!socket) return;
-    socket.onopen = socket.onmessage = socket.onclose = null;
-    socket.close();
+  #hangUp(): void {
+    this.#lines.forEach((line) => line.hangUp());
+    this.#lines.clear();
+    this.#current = null;
+    this.#successor = null;
   }
 }

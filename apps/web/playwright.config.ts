@@ -39,7 +39,7 @@ export default defineConfig({
     trace: { mode: 'retain-on-failure', screenshots: false },
   },
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    command: `npm run build --prefix ../.. && npm run preview -- --port ${PORT} --strictPort`,
     port: PORT,
     reuseExistingServer: true,
     timeout: 120_000,

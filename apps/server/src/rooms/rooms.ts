@@ -1,0 +1,82 @@
+import { randomInt } from 'node:crypto';
+
+import { CODE_LENGTH, CloseCode, type RoomRequest } from '@sudoku/model';
+
+import type { Ledger, Opening } from '../storage/ledger';
+import type { Connection } from './connection';
+import { LiveRoom } from './live-room';
+import { Replica } from './replica';
+
+const TRY_AGAIN_LATER = 1013;
+
+export class InvalidRequest extends Error {}
+
+export class Rooms {
+  readonly #ledger: Ledger;
+  readonly #live = new Map<string, Promise<LiveRoom | null>>();
+
+  constructor(ledger: Ledger) {
+    this.#ledger = ledger;
+  }
+
+  async open(request: RoomRequest): Promise<string> {
+    const { snapshot, openings } = blankRoom(request);
+    const { access, settings } = request;
+    const pool = access === 'world' ? `${settings.mode}/${settings.level}` : null;
+    const draw = (): Opening => ({ code: randomCode(), pool, openings, snapshot });
+
+    await this.#ledger.sweep();
+    if (pool) return this.#ledger.match(pool, draw);
+    for (;;) {
+      const opening = draw();
+      if (await this.#ledger.open(opening)) return opening.code;
+    }
+  }
+
+  async serve(code: string, connection: Connection): Promise<void> {
+    try {
+      const room = await this.#admit(code, connection);
+      if (!room) return connection.close(CloseCode.roomNotFound);
+      await connection.closed;
+      await room.detach(connection);
+    } catch (error) {
+      console.error(error);
+      connection.close(TRY_AGAIN_LATER);
+    }
+  }
+
+  async #admit(code: string, connection: Connection): Promise<LiveRoom | null> {
+    for (;;) {
+      const room = await this.#find(code);
+      if (!room || room.attach(connection)) return room;
+    }
+  }
+
+  #find(code: string): Promise<LiveRoom | null> {
+    const known = this.#live.get(code);
+    if (known) return known;
+
+    const forget = () => {
+      if (this.#live.get(code) === opening) this.#live.delete(code);
+    };
+    const opening: Promise<LiveRoom | null> = LiveRoom.open(code, {
+      ledger: this.#ledger,
+      onClose: forget,
+    });
+    this.#live.set(code, opening);
+    opening.then((room) => room ?? forget(), forget);
+    return opening;
+  }
+}
+
+function blankRoom({ settings, access }: RoomRequest): ReturnType<typeof Replica.blank> {
+  try {
+    return Replica.blank(settings, access);
+  } catch (cause) {
+    throw new InvalidRequest('The room cannot be opened', { cause });
+  }
+}
+
+function randomCode(): string {
+  return Array.from({ length: CODE_LENGTH }, () => randomInt(1, 10)).join('');
+}

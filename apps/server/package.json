@@ -4,12 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit"
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "migrate": "node dist/migrate.js",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@sudoku/model": "0.1.0"
+    "@sudoku/model": "0.1.0",
+    "@vercel/functions": "^4.0.8",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1"
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

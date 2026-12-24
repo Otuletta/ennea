@@ -3,7 +3,7 @@ node_modules/
 dist/
 /apps/web/src/engine/wasm/
 /apps/server/src/engine/wasm/
-.cloudflare/
+.vercel/
 /apps/web/test-results/
 /apps/web/playwright-report/
 .DS_Store
