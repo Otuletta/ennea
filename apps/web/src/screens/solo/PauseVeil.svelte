@@ -39,8 +39,10 @@
     transition: transform 0.3s var(--bounce);
   }
 
-  .veil:hover .play {
-    transform: scale(1.06);
+  @media (hover: hover) {
+    .veil:hover .play {
+      transform: scale(1.06);
+    }
   }
 
   .label {

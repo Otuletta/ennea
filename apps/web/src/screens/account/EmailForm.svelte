@@ -1,6 +1,7 @@
 <script lang="ts">
   import FittedInput from '../../components/FittedInput.svelte';
   import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { text } from '../../text/es';
 
   interface Props {
@@ -21,8 +22,8 @@
   <label for="email">{text.askEmail}</label>
   <FittedInput
     id="email"
-    width={560}
-    largest={60}
+    width={layout.isPhone ? 428 : 560}
+    largest={layout.isPhone ? 42 : 60}
     type="email"
     required
     autocomplete="email"
@@ -40,5 +41,10 @@
     display: block;
     font-size: max(16px, calc(26 * var(--u)));
     font-weight: 500;
+  }
+
+  :global([data-layout~='phone']) label {
+    font-size: max(15px, calc(21 * var(--u)));
+    font-weight: 600;
   }
 </style>

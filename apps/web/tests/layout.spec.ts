@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { beforeSkyscraper } from './puzzles';
 import { expect, test } from './support';
 
-const SIZES = [
+const WINDOWS = [
   [1024, 640],
   [1024, 768],
   [1280, 720],
@@ -15,11 +15,37 @@ const SIZES = [
   [2560, 1440],
   [3440, 1440],
   [3840, 2160],
+] as const;
+const TALL_WINDOWS = [
   [720, 900],
   [960, 1080],
 ] as const;
+const UPRIGHT_PHONES = [
+  [320, 568],
+  [360, 640],
+  [375, 553],
+  [390, 664],
+  [390, 844],
+  [430, 932],
+] as const;
+const TURNED_PHONES = [
+  [874, 293],
+  [640, 360],
+  [667, 331],
+  [667, 375],
+  [844, 390],
+  [932, 430],
+] as const;
+const LAYOUTS = {
+  wide: WINDOWS,
+  tall: TALL_WINDOWS,
+  'phone upright': UPRIGHT_PHONES,
+  'phone turned': TURNED_PHONES,
+};
+const TOUCH_REACH = 19;
 
 test('the home screen fits every window', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('/');
   await expectToFit(page, 'levels');
   await page.getByRole('radio', { name: 'Con amigos' }).click();
@@ -29,6 +55,7 @@ test('the home screen fits every window', async ({ page }) => {
 });
 
 test('the account screens fit every window', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.route('**/api/auth/email-otp/*', (route) => route.fulfill({ json: {} }));
   await page.route('**/api/account', (route) =>
     route.fulfill({ json: { ways: ['google', 'apple', 'email'], profile: null } }),
@@ -56,6 +83,18 @@ test('a game with a long hint fits every window', async ({ page, table }) => {
   await expectToFit(page, 'hint');
 });
 
+test('the level sheet fits every phone', async ({ page, table }) => {
+  await table.open(beforeSkyscraper());
+  for (const layout of ['phone upright', 'phone turned'] as const) {
+    const sizes = LAYOUTS[layout];
+    await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
+    await page.getByRole('button', { name: /Nueva partida$/ }).click();
+    await expectToFit(page, 'levels', { [layout]: sizes });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+});
+
 const NAMES = ['Ana', 'Leo', 'Mar', 'Noa', 'Iker', 'Vera', 'Hugo', 'Sol'];
 const ROOMS = [
   ['race', 3],
@@ -71,53 +110,124 @@ for (const [mode, size] of ROOMS) {
     test.setTimeout(60_000);
     const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size));
     const { page } = guests[0]!;
-    await expectToFit(page, 'lobby');
+    await expectToFit(page, `${mode} lobby`);
     const puzzle = await party.start(guests);
-    await expectToFit(page, 'match');
+    await expectToFit(page, `${mode} match`);
     await puzzle.finish(guests[0]!);
     await expect(page.getByRole('slider')).toBeVisible();
-    await expectToFit(page, 'results');
+    await expectToFit(page, `${mode} results`);
   });
 }
 
-async function expectToFit(page: Page, screen: string): Promise<void> {
-  await page.waitForTimeout(700);
-  for (const [width, height] of SIZES) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(120);
-    expect.soft(await misplaced(page), `${screen} at ${width}×${height}`).toEqual([]);
+async function expectToFit(
+  page: Page,
+  screen: string,
+  layouts: Partial<typeof LAYOUTS> = LAYOUTS,
+): Promise<void> {
+  for (const [layout, sizes] of Object.entries(layouts)) {
+    for (const [index, [width, height]] of sizes.entries()) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('html')).toHaveAttribute('data-layout', layout);
+      await page.waitForTimeout(index === 0 ? 900 : 120);
+      expect.soft(await misplaced(page), `${screen} at ${width}×${height}`).toEqual([]);
+    }
   }
 }
 
 function misplaced(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const parts =
-      '.mark, .slab, .deck, .panel .status, .panel .heading, .side > *, .corner, .answer > *';
-    const boxes = [...document.querySelectorAll(parts)]
-      .map((box) => ({ name: box.classList[0]!, rect: box.getBoundingClientRect() }))
-      .filter(({ rect }) => rect.width > 0 && rect.height > 0);
-    const outside = boxes
-      .filter(
-        ({ rect }) =>
-          rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight,
-      )
-      .map(({ name }) => `${name} is cut off`);
-    const overlaps = boxes.flatMap((a, index) =>
-      boxes
-        .slice(index + 1)
-        .filter(
-          (b) =>
-            Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 1 &&
-            Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top) > 1,
+  return page.evaluate(
+    (reach) => {
+      const scope = document.querySelector('dialog[open]') ?? document.querySelector('main')!;
+      const parts = [...scope.querySelectorAll<HTMLElement>('*')].filter(isPart).map((part) => ({
+        part,
+        name: part.innerText?.trim().split('\n')[0] || part.classList[0] || part.localName,
+        rect: visibleRect(part),
+        ink: inkOf(part),
+      }));
+      const boxes = parts.filter(({ rect, ink }) => rect.width * rect.height * ink.width > 0);
+
+      const outside = boxes
+        .filter(({ ink }) => ink.left < -1 || ink.top < -1)
+        .concat(
+          boxes.filter(({ ink }) => ink.right > innerWidth + 1 || ink.bottom > innerHeight + 1),
         )
-        .map((b) => `${a.name} overlaps ${b.name}`),
-    );
-    const loose = [...document.querySelectorAll('html, body, .slab, .deck > *')]
-      .filter((frame) => {
-        frame.scrollTo(50, 50);
-        return frame.scrollLeft > 0 || frame.scrollTop > 0;
-      })
-      .map((frame) => `${frame.classList[0] ?? frame.localName} can slide`);
-    return [...outside, ...overlaps, ...loose];
-  });
+        .map(({ name }) => `${name} is cut off`);
+      const overlaps = boxes.flatMap((a, index) =>
+        boxes
+          .slice(index + 1)
+          .filter(
+            (b) =>
+              !a.part.contains(b.part) &&
+              !b.part.contains(a.part) &&
+              Math.min(a.ink.right, b.ink.right) - Math.max(a.ink.left, b.ink.left) > 1 &&
+              Math.min(a.ink.bottom, b.ink.bottom) - Math.max(a.ink.top, b.ink.top) > 1,
+          )
+          .map((b) => `${a.name} overlaps ${b.name}`),
+      );
+      const crowded = [...scope.querySelectorAll<HTMLElement>('.choices > button')]
+        .filter(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight + 1)
+        .map(({ innerText }) => `${innerText.split('\n')[0]} does not fit its row`);
+      const loose = [...document.querySelectorAll('html, body, .slab, .deck > *')]
+        .filter((frame) => {
+          frame.scrollTo(50, 50);
+          return frame.scrollLeft > 0 || frame.scrollTop > 0;
+        })
+        .map((frame) => `${frame.classList[0] ?? frame.localName} can slide`);
+      const isPhone = document.documentElement.dataset.layout!.startsWith('phone');
+      const tiny = isPhone ? boxes.filter(isHardToTouch).map(({ name }) => `${name} is tiny`) : [];
+      return [...outside, ...overlaps, ...crowded, ...loose, ...tiny];
+
+      function isPart(part: HTMLElement): boolean {
+        if (part.matches('.slab, .mark')) return true;
+        if (part.closest('.slab, .mark, [aria-hidden="true"], svg')) return false;
+        const { visibility, color } = getComputedStyle(part);
+        if (visibility === 'hidden' || color === 'rgba(0, 0, 0, 0)') return false;
+        if (part.matches('.hero, button, input, [role="slider"]')) return true;
+        return [...part.childNodes].some(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
+        );
+      }
+
+      function inkOf(part: HTMLElement): DOMRect {
+        const { backgroundColor, fontSize } = getComputedStyle(part);
+        const isShape = part.matches('.slab, .mark, input, [role="slider"]');
+        if (isShape || backgroundColor !== 'rgba(0, 0, 0, 0)') return visibleRect(part);
+        const { left, top, width, height } = visibleRect(part, true);
+        const air = 0.16 * parseFloat(fontSize);
+        return new DOMRect(left, top + air, width, Math.max(0, height - 2 * air));
+      }
+
+      function visibleRect(part: HTMLElement, onlyContents = false): DOMRect {
+        const contents = document.createRange();
+        contents.selectNodeContents(part);
+        const isControl = part.matches('.slab, .mark, button, input, [role="slider"]');
+        const box = isControl && !onlyContents ? part : contents;
+        const { left, top, right, bottom } = box.getBoundingClientRect();
+        const clip = { left, top, right, bottom };
+        for (let frame = part; frame !== scope; frame = frame.parentElement!) {
+          if (getComputedStyle(frame).overflowX === 'visible') continue;
+          const edge = frame.getBoundingClientRect();
+          clip.left = Math.max(clip.left, edge.left);
+          clip.top = Math.max(clip.top, edge.top);
+          clip.right = Math.min(clip.right, edge.right);
+          clip.bottom = Math.min(clip.bottom, edge.bottom);
+        }
+        const width = Math.max(0, clip.right - clip.left);
+        return new DOMRect(clip.left, clip.top, width, Math.max(0, clip.bottom - clip.top));
+      }
+
+      function isHardToTouch({ part, rect }: (typeof boxes)[number]): boolean {
+        if (!part.matches('button') || rect.width < part.offsetWidth - 1) return false;
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        return [
+          [x - reach, y],
+          [x + reach, y],
+          [x, y - reach],
+          [x, y + reach],
+        ].some(([left, top]) => !part.contains(document.elementFromPoint(left!, top!)));
+      }
+    },
+    Math.min(TOUCH_REACH, page.viewportSize()!.height / 18),
+  );
 }

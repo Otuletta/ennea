@@ -58,11 +58,27 @@
     transform: translateX(calc(24 * var(--u)));
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     .tools {
       flex: 1;
       flex-direction: row;
       justify-content: space-between;
     }
+  }
+
+  :global([data-layout~='phone']) .tools {
+    display: grid;
+    grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+    gap: 0;
+  }
+
+  :global([data-layout~='upright']) .tools {
+    align-self: center;
+    width: calc(100% - 3 * var(--key) - 10 * var(--u));
+    height: calc(3 * var(--key));
+  }
+
+  :global([data-layout~='turned']) .tools {
+    height: calc(200 * var(--u));
   }
 </style>

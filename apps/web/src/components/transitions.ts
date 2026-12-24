@@ -7,6 +7,10 @@ interface Timing {
   duration?: number;
 }
 
+interface Climb extends Timing {
+  distance?: number;
+}
+
 export function land(_: Element, { delay = 0, duration = 460 }: Timing = {}): TransitionConfig {
   return {
     ...pace(delay, duration),
@@ -23,11 +27,14 @@ export function dissolve(_: Element, { delay = 0, duration = 220 }: Timing = {})
   };
 }
 
-export function rise(_: Element, { delay = 0, duration = 380 }: Timing = {}): TransitionConfig {
+export function rise(
+  _: Element,
+  { delay = 0, duration = 380, distance = 14 }: Climb = {},
+): TransitionConfig {
   return {
     ...pace(delay, duration),
     easing: cubicOut,
-    css: (t, u) => `opacity: ${t}; transform: translateY(calc(${u * 14} * var(--u)))`,
+    css: (t, u) => `opacity: ${t}; transform: translateY(calc(${u * distance} * var(--u)))`,
   };
 }
 

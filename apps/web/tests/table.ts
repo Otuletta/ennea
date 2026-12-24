@@ -36,7 +36,7 @@ export class Table {
   }
 
   async askUntil(technique: string): Promise<void> {
-    const lesson = this.page.locator('.status h2');
+    const lesson = this.page.getByRole('heading', { level: 2 });
     await this.tool(/pista/i).click();
     while ((await lesson.innerText()) !== technique) {
       await this.page.getByRole('button', { name: /^(Descartar|Poner)/ }).click();

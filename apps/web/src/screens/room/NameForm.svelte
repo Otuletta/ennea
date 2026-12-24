@@ -1,12 +1,16 @@
 <script lang="ts">
   import { LONGEST_NAME } from '@sudoku/model';
 
+  import Actions from '../../components/Actions.svelte';
   import FittedInput from '../../components/FittedInput.svelte';
+  import Logo from '../../components/Logo.svelte';
+  import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
-  import { land, rise } from '../../components/transitions';
+  import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { text } from '../../text/es';
 
@@ -24,28 +28,43 @@
   }
 </script>
 
-<Scene>
-  {#snippet panel()}{/snippet}
+{#snippet form()}
+  <form id={FORM} onsubmit={submit} in:rise|global={{ delay: 120 }}>
+    {#if !layout.isPhone}<p>{title}</p>{/if}
+    <label for="name">{text.askName}</label>
+    <FittedInput
+      id="name"
+      width={layout.isPhone ? 428 : 588}
+      largest={layout.isPhone ? 52 : 76}
+      maxlength={LONGEST_NAME}
+      autocomplete="nickname"
+      bind:value={name}
+    />
+  </form>
+{/snippet}
 
-  {#snippet slab()}
-    <form id={FORM} onsubmit={submit} in:rise|global={{ delay: 120 }}>
-      <p>{title}</p>
-      <label for="name">{text.askName}</label>
-      <FittedInput
-        id="name"
-        width={588}
-        largest={76}
-        maxlength={LONGEST_NAME}
-        autocomplete="nickname"
-        bind:value={name}
-      />
-    </form>
-  {/snippet}
+{#snippet send()}
+  <Actions>
+    <Pill large main={isValid} disabled={!isValid} type="submit" form={FORM}>{text.enter}</Pill>
+  </Actions>
+{/snippet}
 
-  {#snippet deck()}
-    <div in:land>
-      <Pill large main={isValid} disabled={!isValid} type="submit" form={FORM}>{text.enter}</Pill>
-    </div>
+{#snippet writing()}
+  <div class="writing">
+    {@render form()}
+    {@render send()}
+  </div>
+{/snippet}
+
+<Scene
+  strip={layout.isPhone ? writing : undefined}
+  slab={layout.isPhone ? undefined : form}
+  deck={layout.isPhone ? undefined : send}
+>
+  {#snippet mark()}{#if layout.isPhone}<Logo />{/if}{/snippet}
+
+  {#snippet panel()}
+    {#if layout.isPhone}<Panel hero={title} heroRole="heading" />{/if}
   {/snippet}
 
   {#snippet corner()}
@@ -78,5 +97,28 @@
     margin-bottom: calc(10 * var(--u));
     font-size: max(16px, calc(26 * var(--u)));
     font-weight: 500;
+  }
+
+  :global([data-layout~='phone']) {
+    form {
+      position: static;
+      align-items: stretch;
+      margin: calc(24 * var(--u)) calc(15 * var(--u)) calc(24 * var(--u));
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+    }
+
+    label {
+      margin: 0;
+      font-size: max(15px, calc(21 * var(--u)));
+      font-weight: 600;
+    }
+  }
+
+  :global([data-layout~='turned']) .writing {
+    position: absolute;
+    top: calc(56 * var(--u));
+    right: var(--right);
+    width: calc(50vw - var(--right));
   }
 </style>

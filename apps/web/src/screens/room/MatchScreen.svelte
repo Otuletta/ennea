@@ -1,12 +1,16 @@
 <script lang="ts">
+  import Actions from '../../components/Actions.svelte';
   import Board from '../../components/Board.svelte';
   import Dock from '../../components/Dock.svelte';
   import Message from '../../components/Message.svelte';
   import Panel from '../../components/Panel.svelte';
+  import Pill from '../../components/Pill.svelte';
+  import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import ToolButton from '../../components/ToolButton.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { hasSystemKey, playCommand, runKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
@@ -16,12 +20,14 @@
   import BlockWashes from './BlockWashes.svelte';
   import Countdown from './Countdown.svelte';
   import Frost from './Frost.svelte';
+  import Frozen from './Frozen.svelte';
   import MateLenses from './MateLenses.svelte';
   import Rivals from './Rivals.svelte';
   import Sparks from './Sparks.svelte';
   import Thaw from './Thaw.svelte';
 
   const TICK = 100;
+  const ROOM = 212;
 
   interface Props {
     room: Room;
@@ -34,6 +40,8 @@
   const isPlaying = $derived(match.phase === 'playing');
   const hasMates = $derived(room.teams.mates.length > 0);
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
+  const isEliminated = $derived(match.mine?.eliminated ?? false);
+  const isOut = $derived(verdict !== null || isEliminated);
   const score = $derived.by(() => {
     const points = match.mine?.points ?? 0;
     if (room.mode === 'duel') return text.lead(match.lead);
@@ -54,31 +62,41 @@
 
 <svelte:window onkeydown={(event) => runKey(event, commandFor(event))} />
 
-<Scene>
+{#snippet news()}
+  {#if verdict}
+    <Message title={verdict} body={layout.isPhone ? text.recapSoon : ''} delay={300} large />
+  {:else if isEliminated}
+    <Message title={text.eliminated} body={text.keepWatching(match.place, match.ranking.length)} />
+  {/if}
+{/snippet}
+
+<Scene under={ROOM} gathered>
   {#snippet panel()}
-    <Panel hero={clock(match.seconds)} heroRole="timer">
+    <Panel hero={clock(match.seconds)} heroRole="timer" size="small">
       {#snippet label()}{MODES[room.mode]}, {LEVELS[room.settings.level].toLowerCase()}{/snippet}
-      {#if verdict}
-        <Message title={verdict} delay={300} />
-      {:else if match.mine?.eliminated}
-        <Message
-          title={text.eliminated}
-          body={text.keepWatching(match.place, match.ranking.length)}
-        />
-      {:else}
-        {#if score}<div class="standing">{score}</div>{/if}
-        {#if match.untilCut !== null && isPlaying}
-          <div class={['standing', { danger: match.isInDanger }]}>
-            {match.isInDanger ? text.inDanger : text.position(match.place, match.ranking.length)}
+      {#if isOut && !layout.isPhone}{@render news()}{/if}
+      {#snippet beside()}
+        {#if !isOut}
+          <div class="lines">
+            {#if score}<div class="standing">{score}</div>{/if}
+            {#if match.untilCut !== null && isPlaying}
+              <div class={['standing', { danger: match.isInDanger }]}>
+                {match.isInDanger
+                  ? text.inDanger
+                  : text.position(match.place, match.ranking.length)}
+              </div>
+              <div role="timer">{text.cutIn(clock(Math.ceil(match.untilCut / 1000)))}</div>
+            {:else if TRAITS[room.mode].hasRivals && room.mode !== 'duel' && isPlaying}
+              <div>{text.position(match.place, match.ranking.length)}</div>
+            {/if}
+            <div>{text.remaining(match.remaining)}</div>
           </div>
-          <div role="timer">{text.cutIn(clock(Math.ceil(match.untilCut / 1000)))}</div>
-        {:else if TRAITS[room.mode].hasRivals && room.mode !== 'duel' && isPlaying}
-          <div>{text.position(match.place, match.ranking.length)}</div>
         {/if}
-        <div>{text.remaining(match.remaining)}</div>
-      {/if}
+      {/snippet}
     </Panel>
   {/snippet}
+
+  {#snippet strip()}<Rivals {match} {room} />{/snippet}
 
   {#snippet slab()}
     <Board play={match}>
@@ -93,28 +111,39 @@
   {/snippet}
 
   {#snippet deck()}
-    <Dock play={match}><Thaw milliseconds={match.frozenFor} /></Dock>
+    {#if !layout.isPhone}
+      <Dock play={match}><Thaw milliseconds={match.frozenFor} thawed={match.thawed} /></Dock>
+    {:else if !isOut}
+      <PlayKeypad play={match} thawed={match.thawed} />
+    {:else if !verdict}
+      <Actions><Pill large onclick={onleave}>{text.leaveRoom}</Pill></Actions>
+    {/if}
   {/snippet}
 
   {#snippet side()}
-    <Rivals {match} {room} />
-    <div class="tools" role="toolbar" aria-label={text.tools}>
-      {#if hasMates}
+    {#if layout.isPhone && isOut}
+      <div class="news" role="status">{@render news()}</div>
+    {:else if layout.isPhone && match.frozenFor > 0}
+      <Frozen milliseconds={match.frozenFor} />
+    {:else}
+      <div class="tools" role="toolbar" aria-label={text.tools}>
+        {#if hasMates}
+          <ToolButton
+            icon="ping"
+            label={text.ping}
+            disabled={!isPlaying}
+            onclick={() => match.ping()}
+          />
+        {/if}
         <ToolButton
-          icon="ping"
-          label={text.ping}
+          icon="notes"
+          label={text.notes}
+          pressed={match.noting}
           disabled={!isPlaying}
-          onclick={() => match.ping()}
+          onclick={() => match.toggleNoting()}
         />
-      {/if}
-      <ToolButton
-        icon="notes"
-        label={text.notes}
-        pressed={match.noting}
-        disabled={!isPlaying}
-        onclick={() => match.toggleNoting()}
-      />
-    </div>
+      </div>
+    {/if}
   {/snippet}
 
   {#snippet corner()}
@@ -142,10 +171,41 @@
     height: calc(78 * var(--u));
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     .tools {
       height: auto;
       gap: 0;
     }
+  }
+
+  :global([data-layout~='phone']) {
+    .lines > :nth-child(n + 3) {
+      display: none;
+    }
+
+    .standing {
+      font-size: inherit;
+      font-weight: 600;
+    }
+
+    .tools {
+      flex-direction: column;
+      justify-content: space-evenly;
+    }
+
+    .news {
+      align-self: start;
+    }
+  }
+
+  :global([data-layout~='upright']) .tools {
+    align-self: center;
+    width: calc(100% - 3 * var(--key) - 10 * var(--u));
+    height: calc(3 * var(--key));
+  }
+
+  :global([data-layout~='turned']) .tools {
+    flex-direction: row;
+    height: max(76px, calc(100 * var(--u)));
   }
 </style>

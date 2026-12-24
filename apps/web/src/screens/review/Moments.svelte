@@ -1,6 +1,7 @@
 <script lang="ts">
   import Message from '../../components/Message.svelte';
   import Pill from '../../components/Pill.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import type { Replay } from '../../replay/replay.svelte';
   import { clock, duration, text } from '../../text/es';
   import { explain, techniqueName } from '../../text/lessons';
@@ -22,12 +23,24 @@
   );
 </script>
 
+{#snippet close()}<Pill onclick={() => replay.close()}>{text.close}</Pill>{/snippet}
+
 {#if lesson}
-  <Message title={lesson.title} body={lesson.body}>
-    <Pill onclick={() => replay.seek(replay.at)}>{text.close}</Pill>
-  </Message>
+  <Message title={lesson.title} body={lesson.body} children={layout.isPhone ? undefined : close} />
 {:else if moments.length === 0}
-  <div>{name ? text.noStallsOf(name) : text.noStalls}</div>
+  <p>{name ? text.noStallsOf(name) : text.noStalls}</p>
 {:else}
   <MomentList title={name ? text.stallsOf(name) : text.stalls} {moments} tone="var(--amber)" />
 {/if}
+
+<style>
+  p {
+    margin: 0;
+  }
+
+  :global([data-layout~='phone']) p {
+    padding: 0 calc(15 * var(--u));
+    font-size: max(14px, calc(20 * var(--u)));
+    color: var(--soft);
+  }
+</style>

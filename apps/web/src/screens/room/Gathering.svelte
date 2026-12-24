@@ -1,9 +1,9 @@
 <script lang="ts">
+  import Actions from '../../components/Actions.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
-  import { land } from '../../components/transitions';
   import type { Room } from '../../room/room.svelte';
   import { LEVELS, MODES, clock, text } from '../../text/es';
   import Seats from './Seats.svelte';
@@ -47,7 +47,7 @@
   {#snippet slab()}<Seats {room} />{/snippet}
 
   {#snippet deck()}
-    <div in:land|global><Pill large onclick={onleave}>{text.stopSearching}</Pill></div>
+    <Actions><Pill large onclick={onleave}>{text.stopSearching}</Pill></Actions>
   {/snippet}
 
   {#snippet corner()}<ThemeButton />{/snippet}

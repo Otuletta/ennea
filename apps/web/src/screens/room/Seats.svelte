@@ -196,11 +196,37 @@
     transition: opacity 0.2s ease;
   }
 
-  button.seat:is(:hover, :focus-visible) .offer {
-    opacity: 1;
+  button.seat:focus-visible {
+    .offer {
+      opacity: 1;
+    }
+
+    .status {
+      opacity: 0;
+    }
   }
 
-  button.seat:is(:hover, :focus-visible) .status {
-    opacity: 0;
+  @media (hover: hover) {
+    button.seat:hover {
+      .offer {
+        opacity: 1;
+      }
+
+      .status {
+        opacity: 0;
+      }
+    }
+  }
+
+  @media (hover: none) {
+    button.seat {
+      .offer {
+        opacity: 1;
+      }
+
+      .status {
+        opacity: 0;
+      }
+    }
   }
 </style>

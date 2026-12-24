@@ -6,23 +6,43 @@
   interface Props {
     mark?: Snippet;
     panel: Snippet;
-    slab: Snippet;
-    deck: Snippet;
+    strip?: Snippet;
+    slab?: Snippet;
+    deck?: Snippet;
     side?: Snippet;
     corner: Snippet;
+    fluid?: boolean;
+    under?: number;
+    gathered?: boolean;
   }
 
-  let { mark, panel, slab, deck, side, corner }: Props = $props();
+  let {
+    mark,
+    panel,
+    strip,
+    slab,
+    deck,
+    side,
+    corner,
+    fluid = false,
+    under = 100,
+    gathered = false,
+  }: Props = $props();
 </script>
 
-<main>
+<main class={{ fluid, gathered }} style:--under={under}>
   <div class="mark">{@render mark?.()}</div>
   <div class="panel">{@render panel()}</div>
   <div class="stage">
-    <Slab>{@render slab()}</Slab>
-    <div class="deck">{@render deck()}</div>
+    {#if slab}
+      <div class="frame"><Slab>{@render slab()}</Slab></div>
+    {/if}
+    <div class="deck">{@render deck?.()}</div>
   </div>
-  <div class="side">{@render side?.()}</div>
+  <div class="flank">
+    <div class="strip">{@render strip?.()}</div>
+    <div class="side">{@render side?.()}</div>
+  </div>
   <div class="corner">{@render corner()}</div>
 </main>
 
@@ -64,8 +84,8 @@
     grid-area: 1 / 1;
   }
 
-  .side {
-    --part: side;
+  .flank {
+    --part: flank;
 
     display: flex;
     flex-direction: column;
@@ -73,6 +93,18 @@
     justify-content: center;
     height: calc(792 * var(--u));
     margin-left: calc(40 * var(--u));
+  }
+
+  .strip {
+    --part: strip;
+
+    display: contents;
+  }
+
+  .side {
+    --part: side;
+
+    display: contents;
   }
 
   .mark {
@@ -94,7 +126,7 @@
     gap: calc(8 * var(--u));
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     main {
       grid-template-columns: auto;
       align-content: center;
@@ -107,7 +139,7 @@
       max-width: none;
     }
 
-    .side {
+    .flank {
       flex-direction: row;
       gap: calc(28 * var(--u));
       width: calc(684 * var(--u));
@@ -124,6 +156,211 @@
     .corner {
       top: calc(24 * var(--u));
       right: calc(28 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    main {
+      --key: min(calc(87 * var(--u)), calc(100cqw / 3), calc(100cqh / 3));
+
+      align-items: stretch;
+      padding: var(--top) var(--right) var(--bottom) var(--left);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: --under 0.45s var(--glide);
+    }
+
+    .panel {
+      grid-area: panel;
+      max-width: none;
+    }
+
+    .panel:empty {
+      height: calc(150 * var(--u));
+    }
+
+    .stage,
+    .flank {
+      display: contents;
+    }
+
+    .strip {
+      display: block;
+      grid-area: strip;
+      min-width: 0;
+    }
+
+    .frame {
+      grid-area: slab;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    main:not(.fluid) .frame > :global(.slab) {
+      --square: min(100cqw, 100cqh);
+      --u: calc(var(--square) / 684);
+
+      width: var(--square);
+      height: var(--square);
+      border-radius: calc(48 * var(--u));
+    }
+
+    .fluid .frame > :global(.slab) {
+      width: 100%;
+      height: 100%;
+      border-radius: calc(32 * var(--u));
+    }
+
+    .side,
+    .deck {
+      display: grid;
+      min-width: 0;
+    }
+
+    .deck {
+      place-items: end stretch;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .deck > :global(*) {
+      pointer-events: auto;
+    }
+
+    .side > :global(*) {
+      grid-area: 1 / 1;
+    }
+
+    .mark {
+      top: calc(var(--top) + 6 * var(--u));
+      left: calc(var(--left) + 15 * var(--u));
+      width: calc(45 * var(--u));
+    }
+
+    .corner {
+      z-index: 2;
+      top: var(--top);
+      right: var(--right);
+      gap: 0;
+    }
+  }
+
+  :global([data-layout~='upright']) {
+    main {
+      grid-template:
+        'panel' auto
+        'strip' auto
+        'slab' minmax(0, calc(100vw - 30 * var(--u)))
+        'under' minmax(calc(var(--under) * var(--u)), 1fr) / minmax(0, 1fr);
+    }
+
+    main.fluid {
+      grid-template:
+        'panel' auto
+        'strip' auto
+        'slab' minmax(0, 1fr)
+        'side' auto
+        'deck' auto / minmax(0, 1fr);
+    }
+
+    main:not(.fluid) :is(.side, .deck) {
+      grid-area: under;
+      margin-top: calc(16 * var(--u));
+      container-type: size;
+    }
+
+    .fluid .side {
+      grid-area: side;
+    }
+
+    .fluid .deck {
+      grid-area: deck;
+      margin-top: calc(18 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    main {
+      --board: min(calc(100dvh - 40 * var(--u)), calc(100vw - 460 * var(--u)));
+
+      grid-template:
+        'panel slab deck' auto
+        'strip slab deck' auto
+        'side slab deck' minmax(0, 1fr) / minmax(0, 1fr) var(--board) minmax(0, 1fr);
+      column-gap: calc(24 * var(--u));
+      padding-block: calc(16 * var(--u));
+    }
+
+    main.fluid {
+      grid-template:
+        'panel slab strip' minmax(0, 1fr)
+        'panel slab side' auto
+        'panel deck side' auto / minmax(0, 1fr) min(
+          calc(500 * var(--u)),
+          calc(100vw - 430 * var(--u))
+        )
+        minmax(0, 1fr);
+    }
+
+    .side {
+      grid-area: side;
+      align-items: end;
+    }
+
+    .deck {
+      grid-area: deck;
+      margin-top: var(--bar);
+      container-type: size;
+    }
+
+    .gathered {
+      --key: min(
+        calc(87 * var(--u)),
+        calc(100cqw / 3),
+        calc((100cqh - max(84px, 110 * var(--u))) / 3)
+      );
+    }
+
+    .gathered .side {
+      grid-area: deck;
+      margin-top: var(--bar);
+    }
+
+    .gathered .deck > :global(.keypad) {
+      align-self: start;
+    }
+
+    .deck > :global(.actions) {
+      flex-direction: column;
+    }
+
+    .fluid .deck {
+      margin-top: calc(14 * var(--u));
+      container-type: normal;
+    }
+
+    .fluid .deck > :global(.actions) {
+      flex-direction: row;
+    }
+
+    .fluid :is(.strip, .side) {
+      display: grid;
+      grid-area: 1 / 3 / 4 / 4;
+      align-items: end;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    .panel {
+      container-type: inline-size;
+    }
+
+    .deck > :global(.companion) {
+      align-self: start;
     }
   }
 </style>

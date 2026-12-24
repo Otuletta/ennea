@@ -1,7 +1,10 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
+  import LevelChoices from '../../components/LevelChoices.svelte';
+  import Sheet from '../../components/Sheet.svelte';
   import { rise } from '../../components/transitions';
   import type { Level } from '../../engine';
+  import { layout } from '../../layout/layout.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { LEVELS, text } from '../../text/es';
 
@@ -12,6 +15,8 @@
   let trigger: HTMLButtonElement;
 
   const levels = Object.entries(LEVELS) as [Level, string][];
+
+  const warning = $derived(game.hasProgress ? text.losesProgress : undefined);
 
   function choose(level: Level) {
     open = false;
@@ -29,7 +34,7 @@
     if (event.key === 'Escape') {
       open = false;
       trigger.focus();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    } else if (!layout.isPhone && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       event.preventDefault();
       const buttons = [...menu.querySelectorAll('button')];
       const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -54,10 +59,14 @@
     </button>
   </h1>
 
-  {#if open}
-    <div class="sheet" transition:rise={{ duration: 220 }}>
+  {#if open && layout.isPhone}
+    <Sheet title={text.newGame} {warning} onclose={() => (open = false)}>
+      <div class="levels"><LevelChoices first={game.view.level} onpick={choose} /></div>
+    </Sheet>
+  {:else if open}
+    <div class="popover" transition:rise={{ duration: 220 }}>
       <h2>{text.newGame}</h2>
-      {#if game.hasProgress}<p>{text.losesProgress}</p>{/if}
+      {#if warning}<p>{warning}</p>{/if}
       <ul>
         {#each levels as [level, name] (level)}
           <li>
@@ -93,9 +102,14 @@
     transition: color 0.2s ease;
   }
 
-  .trigger:hover,
   .open {
     color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    .trigger:hover {
+      color: var(--ink);
+    }
   }
 
   .trigger :global(svg) {
@@ -106,7 +120,7 @@
     transform: rotate(180deg);
   }
 
-  .sheet {
+  .popover {
     position: absolute;
     z-index: 2;
     top: 100%;
@@ -151,11 +165,27 @@
     transition: background 0.15s ease;
   }
 
-  li button:hover {
-    background: var(--chip);
+  @media (hover: hover) {
+    li button:hover {
+      background: var(--chip);
+    }
   }
 
   li button[aria-current='true'] {
     font-weight: 700;
+  }
+
+  .levels {
+    position: relative;
+    height: min(calc(504 * var(--u)), 70dvh);
+    container-type: size;
+  }
+
+  :global([data-layout~='phone']) .trigger {
+    min-height: var(--bar);
+  }
+
+  :global([data-layout~='turned']) .levels {
+    height: 80dvh;
   }
 </style>

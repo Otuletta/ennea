@@ -10,8 +10,11 @@
     icon?: Snippet<[item: Item]>;
     detail?: Snippet<[item: Item]>;
     onpick: (item: Item) => void;
+    first?: number;
     current?: number;
     large?: boolean;
+    dense?: boolean;
+    stacked?: boolean;
   }
 
   let {
@@ -20,8 +23,11 @@
     icon,
     detail,
     onpick,
-    current = $bindable(0),
+    first = 0,
+    current = $bindable(first),
     large = false,
+    dense = false,
+    stacked = false,
   }: Props = $props();
 
   let list: HTMLElement;
@@ -32,9 +38,10 @@
     const pull = Math.min(Math.abs(lens.target - lens.current) * 0.12, 0.3);
     const top = Math.max(0, (lens.current - pull / 2) * row);
     const bottom = Math.max(0, 100 - (lens.current + 1 + pull / 2) * row);
-    const margin = large ? '0px' : 'calc(10 * var(--u))';
+    const side = large ? '0px' : 'calc(10 * var(--u))';
+    const margin = large ? '0px' : `min(${side}, calc(9cqh / ${items.length}))`;
     const corner = `calc(${large ? 66 : 30} * var(--u))`;
-    return `inset(calc(${top}% + ${margin}) ${margin} calc(${bottom}% + ${margin}) round ${corner})`;
+    return `inset(calc(${top}% + ${margin}) ${side} calc(${bottom}% + ${margin}) round ${corner})`;
   });
 
   $effect(() => {
@@ -55,7 +62,13 @@
   {#if detail}<span class="detail">{@render detail(item)}</span>{/if}
 {/snippet}
 
-<div class={['choices', { large }]} bind:this={list} role="group" aria-label={label}>
+<div
+  class={['choices', { large, dense, stacked }]}
+  bind:this={list}
+  role="group"
+  aria-label={label}
+  style:--count={items.length}
+>
   {#each items as item, index (item.id)}
     <button
       class="row"
@@ -136,5 +149,63 @@
   .large .title {
     font-size: calc(62 * var(--u));
     font-weight: 250;
+  }
+
+  :global([data-layout~='phone']) .choices:not(.large) {
+    .row {
+      gap: calc(18 * var(--u));
+      padding: 0 calc(28 * var(--u));
+    }
+
+    .title {
+      font-size: min(calc(38 * var(--u)), calc(42cqh / var(--count)));
+    }
+
+    .detail {
+      max-width: none;
+      font-size: max(12px, calc(16 * var(--u)));
+      line-height: 1.3;
+    }
+  }
+
+  :global([data-layout~='phone']) .choices.dense .title {
+    font-size: calc(28 * var(--u));
+  }
+
+  :global([data-layout~='phone']) {
+    .stacked .row {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .stacked .lens .title {
+      translate: none;
+    }
+
+    .stacked .detail {
+      max-width: calc(330 * var(--u));
+      font-size: max(14px, calc(19 * var(--u)));
+      line-height: 1.4;
+      text-align: left;
+      text-wrap: pretty;
+    }
+  }
+
+  @media (max-height: 320px) {
+    .dense .detail {
+      display: none;
+    }
+  }
+
+  :global([data-layout~='upright']) {
+    .large .row {
+      padding: 0 calc(30 * var(--u));
+    }
+
+    .large .title {
+      gap: calc(26 * var(--u));
+      font-size: calc(42 * var(--u));
+    }
   }
 </style>

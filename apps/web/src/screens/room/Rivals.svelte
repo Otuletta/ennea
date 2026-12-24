@@ -44,8 +44,10 @@
 {#if room.mode === 'duel'}
   <Rope {match} teams={room.teams} {given} />
 {:else if room.mode === 'conquest' || room.mode === 'lines'}
-  {#if room.mode === 'lines'}<BlockMap {match} teams={room.teams} />{/if}
-  <Ranking {rows} />
+  <div class="shared">
+    {#if room.mode === 'lines'}<BlockMap {match} teams={room.teams} />{/if}
+    <Ranking {rows} />
+  </div>
 {:else if room.mode === 'coop'}
   <ul class="mates" aria-label={text.team}>
     {#each room.teams.mates as { id, name, presence } (id)}
@@ -58,7 +60,11 @@
     {/each}
   </ul>
 {:else}
-  <ul class="boards" style:--columns={columns} aria-label={text.rivals}>
+  <ul
+    class={['boards', { crowd: rivals.length > 3 }]}
+    style:--columns={columns}
+    aria-label={text.rivals}
+  >
     {#each rivals as { team, solved, forfeited, eliminated, tint, name } (team)}
       <li
         class={{ away: forfeited || eliminated }}
@@ -85,6 +91,10 @@
     padding: 0;
     list-style: none;
     line-height: 1.3;
+  }
+
+  .shared {
+    display: contents;
   }
 
   .boards {
@@ -131,7 +141,7 @@
     opacity: 0.45;
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     ul {
       margin: 0;
     }
@@ -151,6 +161,129 @@
       flex: 1;
       flex-wrap: wrap;
       gap: calc(24 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    ul {
+      margin: 0 calc(8 * var(--u)) calc(12 * var(--u));
+    }
+
+    .shared {
+      display: flex;
+      align-items: center;
+      gap: calc(24 * var(--u));
+      min-height: calc(66 * var(--u));
+      margin: 0 calc(15 * var(--u)) calc(12 * var(--u));
+    }
+
+    .shared > :global(ol) {
+      flex: 1;
+    }
+
+    .boards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(14 * var(--u));
+    }
+
+    .boards li {
+      display: grid;
+      grid-template: 1fr 1fr / calc(60 * var(--u)) minmax(0, 1fr);
+      align-self: start;
+      column-gap: calc(12 * var(--u));
+      text-align: left;
+    }
+
+    .boards li > :global(svg) {
+      grid-row: span 2;
+    }
+
+    .name {
+      align-self: end;
+      margin: 0;
+      font-size: max(13px, calc(20 * var(--u)));
+      line-height: 1.2;
+    }
+
+    small {
+      font-size: max(11px, calc(17 * var(--u)));
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .boards.crowd {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: calc(9 * var(--u));
+    }
+
+    .crowd li {
+      display: block;
+      text-align: center;
+    }
+
+    .crowd .name {
+      margin-top: calc(3 * var(--u));
+      font-size: max(10px, calc(15 * var(--u)));
+    }
+
+    .crowd small {
+      display: none;
+    }
+
+    .mates {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      gap: calc(4 * var(--u)) calc(28 * var(--u));
+      min-height: calc(64 * var(--u));
+      text-align: left;
+    }
+
+    .mates li {
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      margin: 0;
+      font-size: max(14px, calc(20 * var(--u)));
+    }
+
+    .mates li::before {
+      content: '';
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+      border: calc(2.5 * var(--u)) solid var(--tint);
+      border-radius: calc(5 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    ul,
+    .shared {
+      margin-block: calc(12 * var(--u));
+    }
+
+    .shared {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .boards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: calc(8 * var(--u));
+    }
+
+    .boards li {
+      grid-template-columns: calc(44 * var(--u)) minmax(0, 1fr);
+    }
+
+    .boards.crowd {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-height: 320px) {
+    :global([data-layout~='turned']) .boards.crowd {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
   }
 </style>

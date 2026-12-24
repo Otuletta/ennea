@@ -10,16 +10,17 @@
     status: Snippet;
     children?: Snippet;
     deck: Snippet;
+    writing?: boolean;
   }
 
-  let { status, children, deck }: Props = $props();
+  let { status, children, deck, writing = false }: Props = $props();
 </script>
 
-<main>
+<main class={{ writing }}>
   <div class="frame">
     {#if children}<div class="light" aria-hidden="true"></div>{/if}
     <div class="mark"><Logo /></div>
-    <div class="panel"><Panel hero={text.enter}>{@render status()}</Panel></div>
+    <div class="panel"><Panel hero={text.enter} size="large">{@render status()}</Panel></div>
     <div class="answer">{@render children?.()}</div>
     <div class="deck">{@render deck()}</div>
   </div>
@@ -109,7 +110,7 @@
     }
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     .frame {
       width: calc(684 * var(--u));
       height: calc(1160 * var(--u));
@@ -155,6 +156,164 @@
     .corner {
       top: calc(24 * var(--u));
       right: calc(28 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    main {
+      --logo: min(calc(290 * var(--u)), calc(100dvh - var(--top) - var(--bottom) - 640 * var(--u)));
+      --drop: calc(70 * var(--u));
+      --dot-x: calc(var(--left) + 15 * var(--u) + 0.834 * var(--logo));
+      --dot-y: calc(var(--top) + var(--drop) + 0.166 * var(--logo));
+      --dot: calc(0.166 * var(--logo));
+
+      place-items: stretch;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .writing {
+      --logo: calc(104 * var(--u));
+      --drop: calc(8 * var(--u));
+    }
+
+    .frame {
+      display: grid;
+      width: auto;
+      height: 100dvh;
+      padding: var(--top) var(--right) var(--bottom) var(--left);
+    }
+
+    .frame > :not(.light) {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: auto;
+    }
+
+    .frame > .mark {
+      width: var(--logo);
+      margin: var(--drop) 0 0 calc(15 * var(--u));
+    }
+
+    .light {
+      inset: 0;
+      width: auto;
+      height: auto;
+      transform-origin: var(--dot-x) var(--dot-y);
+    }
+
+    .panel {
+      margin-top: calc(-40 * var(--u));
+    }
+
+    .corner {
+      top: var(--top);
+      right: var(--right);
+      gap: 0;
+    }
+  }
+
+  :global([data-layout~='upright']) {
+    .frame {
+      grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    }
+
+    .light {
+      --end: 100%;
+
+      background: linear-gradient(
+        transparent var(--dot-y),
+        color-mix(in srgb, var(--mark-accent) 46%, transparent) var(--dot-y),
+        color-mix(in srgb, var(--mark-accent) 11%, transparent) calc(var(--end) * 0.7),
+        transparent var(--end)
+      );
+      clip-path: polygon(
+        calc(var(--dot-x) - var(--dot)) var(--dot-y),
+        calc(var(--dot-x) + var(--dot)) var(--dot-y),
+        calc(100% + 75 * var(--u)) var(--end),
+        calc(-75 * var(--u)) var(--end)
+      );
+    }
+
+    .writing .light {
+      --end: calc(var(--top) + 610 * var(--u));
+    }
+
+    .answer {
+      margin-top: calc(10 * var(--u));
+    }
+
+    .deck {
+      align-self: end;
+    }
+
+    .writing .answer {
+      margin-top: calc(22 * var(--u));
+      padding: 0 calc(15 * var(--u));
+    }
+
+    .writing .deck {
+      align-self: start;
+      margin-top: calc(24 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    main {
+      --logo: calc(200 * var(--u));
+      --drop: calc(46 * var(--u));
+    }
+
+    .frame {
+      grid-template:
+        'mark answer' auto
+        'panel answer' minmax(0, 1fr)
+        'panel deck' auto / minmax(0, 0.8fr) minmax(0, 1fr);
+      column-gap: calc(40 * var(--u));
+    }
+
+    .mark {
+      grid-area: mark;
+    }
+
+    .panel {
+      grid-area: panel;
+    }
+
+    .answer {
+      grid-area: answer;
+      align-self: center;
+      margin-top: var(--bar);
+    }
+
+    .deck {
+      grid-area: deck;
+    }
+
+    .writing .frame {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-areas: 'mark answer' 'panel answer' 'panel deck';
+    }
+
+    .writing .deck {
+      margin-top: calc(20 * var(--u));
+    }
+
+    .light {
+      background: linear-gradient(
+        90deg,
+        transparent var(--dot-x),
+        color-mix(in srgb, var(--mark-accent) 46%, transparent) var(--dot-x),
+        color-mix(in srgb, var(--mark-accent) 11%, transparent) 75%,
+        transparent
+      );
+      clip-path: polygon(
+        var(--dot-x) calc(var(--dot-y) - var(--dot)),
+        100% calc(-75 * var(--u)),
+        100% calc(100% + 75 * var(--u)),
+        var(--dot-x) calc(var(--dot-y) + var(--dot))
+      );
     }
   }
 </style>

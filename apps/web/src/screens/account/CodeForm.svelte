@@ -39,4 +39,16 @@
     font-size: max(16px, calc(26 * var(--u)));
     font-weight: 500;
   }
+
+  :global([data-layout~='phone']) {
+    .code {
+      font-size: calc(35 * var(--u));
+    }
+
+    p {
+      margin-bottom: calc(16 * var(--u));
+      font-size: max(15px, calc(21 * var(--u)));
+      font-weight: 600;
+    }
+  }
 </style>

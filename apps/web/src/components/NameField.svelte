@@ -40,4 +40,19 @@
   input:focus {
     border-color: var(--ink);
   }
+
+  :global([data-layout~='phone']) {
+    label {
+      width: calc(124 * var(--u));
+      margin: 0;
+      text-align: left;
+    }
+
+    input {
+      padding: 0 0 calc(5 * var(--u));
+      font-size: max(17px, calc(26 * var(--u)));
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  }
 </style>

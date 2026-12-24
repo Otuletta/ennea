@@ -133,4 +133,35 @@
     font-size: max(13px, calc(17 * var(--u)));
     font-weight: 600;
   }
+
+  :global([data-layout~='upright']) .offline {
+    top: calc(env(safe-area-inset-top) + 122 * var(--u));
+    right: calc(15 * var(--u));
+    left: calc(15 * var(--u));
+    display: grid;
+    place-items: center;
+    height: calc(58 * var(--u));
+    padding: 0;
+    border-radius: calc(29 * var(--u));
+    font-size: max(14px, calc(21 * var(--u)));
+    translate: none;
+  }
+
+  @media (max-height: 700px) {
+    :global([data-layout~='upright']) .offline {
+      top: calc(env(safe-area-inset-top) + 66 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) .offline {
+    top: auto;
+    bottom: var(--bottom);
+    left: var(--left);
+    max-width: calc((100vw - 500 * var(--u)) / 2);
+    padding: calc(10 * var(--u)) calc(16 * var(--u));
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.25;
+    translate: none;
+  }
 </style>

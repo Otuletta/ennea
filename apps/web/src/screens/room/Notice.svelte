@@ -1,8 +1,11 @@
 <script lang="ts">
+  import Actions from '../../components/Actions.svelte';
+  import Logo from '../../components/Logo.svelte';
   import Pill from '../../components/Pill.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
-  import { land, rise } from '../../components/transitions';
+  import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import type { RoomEnd } from '../../room/room.svelte';
   import { text } from '../../text/es';
@@ -14,6 +17,7 @@
 </script>
 
 <Scene>
+  {#snippet mark()}{#if layout.isPhone}<Logo />{/if}{/snippet}
   {#snippet panel()}{/snippet}
 
   {#snippet slab()}
@@ -29,12 +33,12 @@
 
   {#snippet deck()}
     {#if notice}
-      <div class="actions" in:land>
+      <Actions>
         <Pill large main={!canRetry} onclick={() => router.go({ screen: 'home' })}>
           {text.home}
         </Pill>
         {#if canRetry}<Pill large main onclick={onretry}>{text.enter}</Pill>{/if}
-      </div>
+      </Actions>
     {/if}
   {/snippet}
 
@@ -69,8 +73,21 @@
     text-wrap: balance;
   }
 
-  .actions {
-    display: flex;
-    gap: calc(12 * var(--u));
+  :global([data-layout~='phone']) {
+    .notice {
+      padding: 0 calc(50 * var(--u));
+    }
+
+    h1 {
+      font-size: calc(75 * var(--u));
+      font-weight: 250;
+      line-height: 1.08;
+    }
+
+    p {
+      margin-top: calc(26 * var(--u));
+      font-size: max(14px, calc(32 * var(--u)));
+      line-height: 1.35;
+    }
   }
 </style>

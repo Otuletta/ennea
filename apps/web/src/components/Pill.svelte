@@ -45,8 +45,10 @@
     color: var(--lens-ink);
   }
 
-  button:enabled:hover {
-    transform: scale(1.04);
+  @media (hover: hover) {
+    button:enabled:hover {
+      transform: scale(1.04);
+    }
   }
 
   button:enabled:active {
@@ -56,5 +58,16 @@
   button:disabled {
     background: var(--chip);
     color: var(--soft);
+  }
+
+  :global([data-layout~='phone']) .large {
+    padding: 0 calc(16 * var(--u));
+  }
+
+  :global([data-layout~='turned']) .large {
+    padding: 0 calc(10 * var(--u));
+    font-size: max(14px, calc(20 * var(--u)));
+    line-height: 1.15;
+    white-space: normal;
   }
 </style>

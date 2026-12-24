@@ -82,4 +82,27 @@
     grid-column: 2 / -1;
     justify-self: end;
   }
+
+  :global([data-layout~='phone']) {
+    ul {
+      inset: calc(6 * var(--u)) calc(28 * var(--u));
+    }
+
+    li {
+      grid-template-columns: 1fr auto calc(64 * var(--u));
+    }
+
+    .mode {
+      font-size: calc(28 * var(--u));
+    }
+
+    .won {
+      font-size: max(12px, calc(17 * var(--u)));
+    }
+
+    .best {
+      font-size: max(14px, calc(22 * var(--u)));
+      font-weight: 600;
+    }
+  }
 </style>

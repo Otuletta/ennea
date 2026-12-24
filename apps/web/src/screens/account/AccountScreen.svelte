@@ -1,7 +1,7 @@
 <script lang="ts">
   import { account } from '../../account/account.svelte';
+  import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { land } from '../../components/transitions';
   import { pathOf, router } from '../../navigation/router.svelte';
   import { text } from '../../text/es';
   import Entrance from './Entrance.svelte';
@@ -29,7 +29,7 @@
     {/snippet}
     {#snippet deck()}
       {#if account.status === 'failed'}
-        <div in:land><Pill large main onclick={() => account.load()}>{text.retry}</Pill></div>
+        <Actions><Pill large main onclick={() => account.load()}>{text.retry}</Pill></Actions>
       {/if}
     {/snippet}
   </Entrance>

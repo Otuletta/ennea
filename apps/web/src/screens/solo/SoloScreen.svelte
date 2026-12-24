@@ -1,11 +1,14 @@
 <script lang="ts">
+  import Actions from '../../components/Actions.svelte';
   import Board from '../../components/Board.svelte';
   import Dock from '../../components/Dock.svelte';
   import Pill from '../../components/Pill.svelte';
+  import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { dissolve, land } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { runKey } from '../../play/keyboard';
   import { Replay } from '../../replay/replay.svelte';
@@ -13,10 +16,14 @@
   import { soloCommand } from '../../solo/keyboard';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
+  import HintPills from './HintPills.svelte';
   import PauseVeil from './PauseVeil.svelte';
+  import SoloNotice from './SoloNotice.svelte';
   import SoloPanel from './SoloPanel.svelte';
   import SoloReview from './SoloReview.svelte';
   import SoloTools from './SoloTools.svelte';
+
+  const ROOM = { play: 212, ending: 250, hint: 300 };
 
   const game = currentGame();
 
@@ -24,6 +31,7 @@
 
   const isPaused = $derived(game.phase === 'hidden');
   const isWon = $derived(game.phase === 'solved');
+  const moment = $derived(game.isOver ? 'ending' : game.hint ? 'hint' : 'play');
 
   $effect(() => {
     if (game.phase !== 'playing') return;
@@ -63,7 +71,7 @@
 {#if replay}
   <SoloReview level={game.view.level} {replay} onclose={closeReview} onagain={playAnother} />
 {:else}
-  <Scene>
+  <Scene under={ROOM[moment]}>
     {#snippet panel()}<SoloPanel {game} />{/snippet}
 
     {#snippet slab()}
@@ -74,7 +82,7 @@
 
     {#snippet deck()}
       {#if game.isOver}
-        <div class="finish" in:land={{ delay: isWon ? 900 : 400 }} out:dissolve>
+        <Actions delay={isWon ? 900 : 400}>
           {#if isWon}
             <Pill large onclick={openReview}>{text.review}</Pill>
           {:else}
@@ -83,13 +91,23 @@
           <Pill large main={isWon} onclick={() => game.start(game.view.level)}>
             {text.playAnother}
           </Pill>
-        </div>
-      {:else}
+        </Actions>
+      {:else if !layout.isPhone}
         <div in:land out:dissolve><Dock play={game} /></div>
+      {:else if game.hint}
+        <Actions><HintPills {game} hint={game.hint} large /></Actions>
+      {:else}
+        <PlayKeypad play={game} />
       {/if}
     {/snippet}
 
-    {#snippet side()}<SoloTools {game} />{/snippet}
+    {#snippet side()}
+      {#if layout.isPhone && moment !== 'play'}
+        <div role="status"><SoloNotice {game} /></div>
+      {:else}
+        <SoloTools {game} />
+      {/if}
+    {/snippet}
 
     {#snippet corner()}
       <RoundButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
@@ -104,10 +122,3 @@
     {/snippet}
   </Scene>
 {/if}
-
-<style>
-  .finish {
-    display: flex;
-    gap: calc(12 * var(--u));
-  }
-</style>

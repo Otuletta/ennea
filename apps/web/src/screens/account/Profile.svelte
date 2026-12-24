@@ -3,12 +3,12 @@
 
   import { account } from '../../account/account.svelte';
   import { fetchRecords } from '../../account/api';
+  import Actions from '../../components/Actions.svelte';
   import NameField from '../../components/NameField.svelte';
   import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import Scene from '../../components/Scene.svelte';
-  import { land } from '../../components/transitions';
   import { LEVELS, text } from '../../text/es';
   import AccountCorner from './AccountCorner.svelte';
   import Records from './Records.svelte';
@@ -49,9 +49,9 @@
   }
 </script>
 
-<Scene>
+<Scene fluid>
   {#snippet panel()}
-    <Panel hero={text.account}>
+    <Panel hero={text.account} size="large">
       {#if failed}
         <div role="alert">{text.notOpened}</div>
       {:else if isLeaving}
@@ -59,15 +59,19 @@
       {:else}
         <div class="email">{profile.email}</div>
       {/if}
-      <NameField />
+      {#snippet beside()}<NameField />{/snippet}
     </Panel>
+  {/snippet}
+
+  {#snippet strip()}
+    <Options label={text.level} options={LEVELS} value={level} onpick={(id) => (picked = id)} />
   {/snippet}
 
   {#snippet slab()}<Records {records} {level} />{/snippet}
 
   {#snippet deck()}
     {#key isLeaving}
-      <div class="actions" in:land>
+      <Actions>
         {#if isLeaving}
           <Pill large disabled={isBusy} onclick={() => (isLeaving = false)}>{text.cancel}</Pill>
           <Pill large main disabled={isBusy} onclick={() => attempt(() => account.delete())}>
@@ -81,12 +85,8 @@
             {text.signOut}
           </Pill>
         {/if}
-      </div>
+      </Actions>
     {/key}
-  {/snippet}
-
-  {#snippet side()}
-    <Options label={text.level} options={LEVELS} value={level} onpick={(id) => (picked = id)} />
   {/snippet}
 
   {#snippet corner()}<AccountCorner />{/snippet}
@@ -95,10 +95,5 @@
 <style>
   .email {
     overflow-wrap: anywhere;
-  }
-
-  .actions {
-    display: flex;
-    gap: calc(12 * var(--u));
   }
 </style>

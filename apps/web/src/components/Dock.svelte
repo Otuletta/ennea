@@ -97,8 +97,10 @@
       opacity 0.3s ease;
   }
 
-  button:enabled:hover {
-    background: var(--chip);
+  @media (hover: hover) {
+    button:enabled:hover {
+      background: var(--chip);
+    }
   }
 
   .complete {

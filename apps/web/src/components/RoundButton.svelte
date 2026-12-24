@@ -25,8 +25,15 @@
       color 0.2s ease;
   }
 
-  button:hover {
-    background: var(--chip);
-    color: var(--ink);
+  @media (hover: hover) {
+    button:hover {
+      background: var(--chip);
+      color: var(--ink);
+    }
+  }
+
+  :global([data-layout~='phone']) button {
+    width: var(--bar);
+    height: var(--bar);
   }
 </style>

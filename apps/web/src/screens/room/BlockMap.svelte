@@ -48,11 +48,23 @@
     scale: 1;
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     .map {
       width: calc(132 * var(--u));
       gap: calc(6 * var(--u));
       margin: 0;
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    .map {
+      width: calc(62 * var(--u));
+      gap: calc(4 * var(--u));
+      margin: 0;
+    }
+
+    span {
+      border-radius: calc(6 * var(--u));
     }
   }
 </style>

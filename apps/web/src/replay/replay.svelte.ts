@@ -70,6 +70,10 @@ export class Replay extends Play {
     this.digit = null;
   }
 
+  close(): void {
+    this.seek(this.at);
+  }
+
   step(direction: 1 | -1): void {
     this.stop();
     const moments = this.tracks.flatMap(({ solves }) => solves.map(({ at }) => at));

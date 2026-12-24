@@ -3,9 +3,9 @@
 
   import { account } from '../../account/account.svelte';
   import { RequestFailed, sendCode } from '../../account/api';
+  import Actions from '../../components/Actions.svelte';
   import Choices from '../../components/Choices.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { land } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
   import { WAYS, codeProblem, text } from '../../text/es';
   import CodeForm from './CodeForm.svelte';
@@ -67,7 +67,7 @@
   }
 </script>
 
-<Entrance>
+<Entrance writing={step !== 'ways'}>
   {#snippet status()}
     <div class="advice" role={problem ? 'alert' : undefined}>{problem || advice}</div>
   {/snippet}
@@ -89,7 +89,7 @@
 
   {#snippet deck()}
     {#key step}
-      <div class="actions" in:land>
+      <Actions>
         {#if step === 'code'}
           <Pill large onclick={goBack}>{text.changeEmail}</Pill>
           <Pill large disabled={isBusy} onclick={askForCode}>{text.sendAnother}</Pill>
@@ -111,7 +111,7 @@
             </Pill>
           {/if}
         {/if}
-      </div>
+      </Actions>
     {/key}
   {/snippet}
 </Entrance>
@@ -126,8 +126,7 @@
     height: calc(var(--count) * 132 * var(--u));
   }
 
-  .actions {
-    display: flex;
-    gap: calc(12 * var(--u));
+  :global([data-layout~='phone']) .ways {
+    height: calc(var(--count) * 87 * var(--u));
   }
 </style>

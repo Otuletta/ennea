@@ -76,7 +76,7 @@
     onpointerdown={drag}
     onpointermove={drag}
   >
-    <svg viewBox="0 0 {WIDTH} {HEIGHT}" aria-hidden="true">
+    <svg viewBox="0 0 {WIDTH} {HEIGHT}" preserveAspectRatio="none" aria-hidden="true">
       {#each replay.track.stalls as stall (stall.at)}
         <line
           class={['stall', { studied: stall === replay.stall }]}
@@ -94,10 +94,10 @@
         />
       {/each}
       {#if mark !== null}
-        <line class="mark" x1={across(mark)} x2={across(mark)} y1="10" y2={FLOOR} />
+        <line class="turning" x1={across(mark)} x2={across(mark)} y1="10" y2={FLOOR} />
       {/if}
     </svg>
-    <div class="lens" style:translate="calc({across(replay.at)} * var(--u) - 50%)">{time}</div>
+    <div class="lens" style:left="{(replay.at / replay.duration) * 100}%"><span>{time}</span></div>
   </div>
 </div>
 
@@ -127,8 +127,10 @@
     transition: transform 0.28s var(--bounce);
   }
 
-  button:hover {
-    transform: scale(1.06);
+  @media (hover: hover) {
+    button:hover {
+      transform: scale(1.06);
+    }
   }
 
   .plot {
@@ -155,41 +157,44 @@
     overflow: visible;
   }
 
+  :is(polyline, line) {
+    vector-effect: non-scaling-stroke;
+  }
+
   polyline {
     fill: none;
-    stroke-width: 2;
+    stroke-width: calc(2 * var(--u));
     stroke-linejoin: round;
     stroke-linecap: round;
     opacity: 0.6;
   }
 
   .watched {
-    stroke-width: 3;
+    stroke-width: calc(3 * var(--u));
     opacity: 1;
   }
 
   .stall {
     stroke: var(--amber);
-    stroke-width: 4;
+    stroke-width: calc(4 * var(--u));
     stroke-linecap: round;
     transition: stroke-width 0.3s var(--bounce);
   }
 
   .studied {
-    stroke-width: 9;
+    stroke-width: calc(9 * var(--u));
   }
 
-  .mark {
+  .turning {
     stroke: var(--ink);
-    stroke-width: 1.5;
-    stroke-dasharray: 2 5;
+    stroke-width: calc(1.5 * var(--u));
+    stroke-dasharray: calc(2 * var(--u)) calc(5 * var(--u));
     stroke-linecap: round;
   }
 
   .lens {
     position: absolute;
     top: calc(12 * var(--u));
-    left: 0;
     display: grid;
     place-items: center;
     min-width: calc(76 * var(--u));
@@ -202,5 +207,50 @@
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     pointer-events: none;
+    translate: -50%;
+  }
+
+  :global([data-layout~='phone']) {
+    .timeline {
+      gap: calc(42 * var(--u));
+      width: auto;
+      height: calc(80 * var(--u));
+      padding: 0 calc(48 * var(--u)) 0 calc(10 * var(--u));
+      border-radius: calc(40 * var(--u));
+    }
+
+    button {
+      width: max(44px, calc(60 * var(--u)));
+      height: max(44px, calc(60 * var(--u)));
+    }
+
+    .plot {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    .lens {
+      font-size: max(14px, calc(21 * var(--u)));
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    .timeline {
+      gap: calc(18 * var(--u));
+      padding-right: calc(28 * var(--u));
+    }
+
+    .lens {
+      width: calc(8 * var(--u));
+      min-width: 0;
+      padding: 0;
+      color: var(--ink);
+    }
+
+    span {
+      position: absolute;
+      bottom: calc(100% + 16 * var(--u));
+    }
   }
 </style>

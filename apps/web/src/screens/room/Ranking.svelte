@@ -23,10 +23,16 @@
 
   let { rows, watched, onpick }: Props = $props();
 
-  const isLong = $derived(rows.length > 4);
+  const COLUMNS = 4;
+
+  const isLong = $derived(rows.length > COLUMNS);
 </script>
 
-<ol class={{ long: isLong }} aria-label={text.standings}>
+<ol
+  class={{ long: isLong }}
+  style:--columns={Math.min(rows.length, COLUMNS)}
+  aria-label={text.standings}
+>
   {#each rows as { id, name, tint, score, share, note } (id)}
     <li
       class={{ watched: id === watched, away: note !== '' }}
@@ -121,8 +127,10 @@
     transition: opacity 0.2s ease;
   }
 
-  button.row:hover {
-    opacity: 0.8;
+  @media (hover: hover) {
+    button.row:hover {
+      opacity: 0.8;
+    }
   }
 
   .watched .row::before,
@@ -135,7 +143,7 @@
     opacity: 0.5;
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     ol {
       flex: 1;
       max-width: none;
@@ -151,6 +159,61 @@
       grid-auto-columns: minmax(0, 1fr);
       grid-auto-flow: column;
       column-gap: calc(28 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    ol {
+      display: grid;
+      grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+      gap: calc(8 * var(--u)) calc(18 * var(--u));
+      width: auto;
+      max-width: none;
+      margin: 0 calc(8 * var(--u));
+    }
+
+    ol:has(button) {
+      row-gap: max(calc(8 * var(--u)), calc(42px - 30 * var(--u)));
+    }
+
+    .row {
+      flex-wrap: nowrap;
+      column-gap: calc(6 * var(--u));
+      padding-bottom: calc(9 * var(--u));
+    }
+
+    .name,
+    .score {
+      font-size: max(13px, calc(19 * var(--u)));
+    }
+
+    .score {
+      word-spacing: -0.16em;
+    }
+
+    .long :is(.name, .score) {
+      font-size: max(12px, calc(17 * var(--u)));
+      line-height: 1.2;
+    }
+
+    small {
+      display: none;
+    }
+
+    button .name::before {
+      content: '';
+      position: absolute;
+      inset: calc(50% - 21px) 0;
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .long {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

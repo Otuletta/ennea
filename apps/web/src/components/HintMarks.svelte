@@ -120,4 +120,11 @@
     background: var(--amber);
     color: var(--amber-ink);
   }
+
+  :global([data-layout~='phone']) .candidate {
+    width: calc(27 * var(--u));
+    height: calc(27 * var(--u));
+    margin: calc(-13.5 * var(--u)) 0 0 calc(-13.5 * var(--u));
+    font-size: calc(20 * var(--u));
+  }
 </style>

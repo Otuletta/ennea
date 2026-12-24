@@ -7,17 +7,19 @@ const GROUND: Record<Theme, string> = { dark: '#05070d', light: '#f7f8f6' };
 
 class ThemeSwitch {
   current = $state<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  settled = $state<Theme>(this.current);
 
   constructor() {
     this.#paint();
   }
 
-  toggle(origin: DOMRect): void {
+  async toggle(origin: DOMRect): Promise<void> {
     this.current = this.current === 'dark' ? 'light' : 'dark';
     localStorage.setItem(KEY, this.current);
 
     aimReveal(origin);
-    transition('theme', () => this.#paint());
+    await transition('theme', () => this.#paint());
+    this.settled = this.current;
   }
 
   #paint(): void {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Horizon from './layout/Horizon.svelte';
+  import { layout } from './layout/layout.svelte';
   import { router } from './navigation/router.svelte';
   import AccountScreen from './screens/account/AccountScreen.svelte';
   import Home from './screens/home/Home.svelte';
@@ -6,6 +8,10 @@
   import SoloScreen from './screens/solo/SoloScreen.svelte';
 
   const route = $derived(router.current);
+
+  $effect.pre(() => {
+    document.documentElement.dataset.layout = layout.name;
+  });
 </script>
 
 <svelte:window onpopstate={() => router.sync()} />
@@ -19,3 +25,5 @@
 {:else}
   <Home />
 {/if}
+
+{#if layout.isPhone}<Horizon />{/if}

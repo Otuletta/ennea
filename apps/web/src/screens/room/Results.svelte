@@ -3,12 +3,14 @@
 
   import type { Recap, Settings, TeamId } from '@sudoku/model';
 
+  import Actions from '../../components/Actions.svelte';
   import Board from '../../components/Board.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { Replay } from '../../replay/replay.svelte';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
@@ -18,6 +20,7 @@
   import { techniqueName } from '../../text/lessons';
   import MomentList from '../review/MomentList.svelte';
   import Moments from '../review/Moments.svelte';
+  import Stuck from '../review/Stuck.svelte';
   import Timeline from '../review/Timeline.svelte';
   import { describeOutcome } from './outcome';
   import Ranking from './Ranking.svelte';
@@ -25,6 +28,9 @@
 
   const LEAST_POINTS = 20;
   const MOST_MOVES = 3;
+  const ROOM = 310;
+  const LESSON_ROOM = 340;
+  const SECOND_ROW = 58;
 
   interface Props {
     room: Room;
@@ -39,6 +45,7 @@
   const mode = $derived(room.mode);
   const { sharesBoard, paysPoints } = $derived(TRAITS[mode]);
   const standings = $derived(match.standings ?? []);
+  const outcome = $derived(describeOutcome(room, match, standings));
   const turningPoint = $derived(recap.turningPoint?.at ?? null);
 
   const replay = untrack(() => {
@@ -76,6 +83,10 @@
     return wasEliminated ? text.eliminated : '';
   }
 
+  const under = $derived.by(() => {
+    if (replay.stall) return LESSON_ROOM;
+    return rows.length > 4 ? ROOM + SECOND_ROW : ROOM;
+  });
   const moves = $derived(
     bestMoves(recap, LEAST_POINTS, MOST_MOVES).map(({ at, player, award }) => ({
       at,
@@ -86,45 +97,87 @@
   );
 </script>
 
-<Scene>
+{#snippet highlights()}
+  {#if mode === 'coop' || !sharesBoard}
+    <Moments {replay} />
+  {:else if moves.length > 0}
+    <MomentList title={text.bestMoves} moments={moves} tone="var(--soft)" />
+  {/if}
+{/snippet}
+
+{#snippet timeline()}<Timeline {replay} mark={turningPoint} />{/snippet}
+
+{#snippet ranking()}
+  <Ranking
+    {rows}
+    watched={sharesBoard ? undefined : replay.track.id}
+    onpick={sharesBoard ? undefined : (team) => replay.watch(team)}
+  />
+{/snippet}
+
+{#snippet findings()}
+  {#if !replay.stall}{@render ranking()}{/if}
+  {@render highlights()}
+{/snippet}
+
+{#snippet next()}
+  {#if room.access === 'world'}
+    <Pill large main onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
+  {:else if room.isHost}
+    <Pill large main onclick={() => room.send({ type: 'backToLobby' })}>{text.backToRoom}</Pill>
+  {:else if room.host}
+    <p>{text.hostDecides(room.host.name)}</p>
+  {/if}
+{/snippet}
+
+<Scene {under}>
   {#snippet panel()}
-    <Panel hero={clock(Math.floor(replay.at / 1000))}>
-      {#snippet label()}{MODES[mode]}, {LEVELS[room.settings.level].toLowerCase()}{/snippet}
-      <h1>{describeOutcome(room, match, standings)}</h1>
+    <Panel
+      hero={layout.isPhone ? outcome : clock(Math.floor(replay.at / 1000))}
+      heroRole={layout.isPhone ? 'heading' : undefined}
+      size="small"
+    >
+      {#snippet label()}
+        {MODES[mode]}, {LEVELS[room.settings.level].toLowerCase()}{#if layout.isPhone}, {clock(
+            Math.floor(replay.duration / 1000),
+          )}{/if}
+      {/snippet}
+      {#if !layout.isPhone}<h1>{outcome}</h1>{/if}
       {#if turningPoint !== null && !replay.stall}
         <button class="turning" onclick={() => replay.seek(turningPoint)}>
           {text.turningPoint}, {clock(Math.floor(turningPoint / 1000))}
         </button>
       {/if}
-      {#if mode === 'coop' || !sharesBoard}
-        <Moments {replay} />
-      {:else if moves.length > 0}
-        <MomentList title={text.bestMoves} moments={moves} tone="var(--soft)" />
-      {/if}
+      {#if !layout.isPhone}{@render highlights()}{/if}
+      {#snippet beside()}
+        {#if layout.isPhone && replay.stall}<Stuck stall={replay.stall} />{/if}
+      {/snippet}
     </Panel>
   {/snippet}
 
   {#snippet slab()}<Board play={replay} />{/snippet}
 
-  {#snippet deck()}<Timeline {replay} mark={turningPoint} />{/snippet}
+  {#snippet deck()}
+    {#if layout.isTurned}<div class="review companion">{@render findings()}</div>{/if}
+    {#if !layout.isPhone}
+      {@render timeline()}
+    {:else if replay.stall}
+      <Actions><Pill large onclick={() => replay.close()}>{text.close}</Pill></Actions>
+    {:else}
+      <Actions>{@render next()}</Actions>
+    {/if}
+  {/snippet}
 
   {#snippet side()}
-    <Ranking
-      {rows}
-      watched={sharesBoard ? undefined : replay.track.id}
-      onpick={sharesBoard ? undefined : (team) => replay.watch(team)}
-    />
-    <div class="next">
-      {#if room.access === 'world'}
-        <Pill large main onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
-      {:else if room.isHost}
-        <Pill large main onclick={() => room.send({ type: 'backToLobby' })}>
-          {text.backToRoom}
-        </Pill>
-      {:else if room.host}
-        <p>{text.hostDecides(room.host.name)}</p>
-      {/if}
-    </div>
+    {#if layout.isPhone}
+      <div class="review">
+        {@render timeline()}
+        {#if !layout.isTurned}{@render findings()}{/if}
+      </div>
+    {:else}
+      {@render ranking()}
+      <div class="next">{@render next()}</div>
+    {/if}
   {/snippet}
 
   {#snippet corner()}
@@ -152,8 +205,10 @@
     transition: color 0.2s ease;
   }
 
-  .turning:hover {
-    color: var(--ink);
+  @media (hover: hover) {
+    .turning:hover {
+      color: var(--ink);
+    }
   }
 
   .next {
@@ -171,5 +226,43 @@
     text-align: right;
     text-wrap: balance;
     color: var(--soft);
+  }
+
+  :global([data-layout~='phone']) {
+    .turning {
+      position: relative;
+      margin: 0;
+      padding: calc(4 * var(--u)) 0;
+      line-height: 1.5;
+    }
+
+    .turning::after {
+      content: '';
+      position: absolute;
+      inset: calc(50% - 22px) -8px;
+    }
+
+    .review {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-self: start;
+      gap: calc(14 * var(--u));
+    }
+
+    p {
+      flex: 1;
+      max-width: none;
+      padding: calc(18 * var(--u)) 0;
+      font-size: max(14px, calc(20 * var(--u)));
+      text-align: center;
+    }
+  }
+
+  :global([data-layout~='turned']) .review {
+    padding-top: calc(12 * var(--u));
+
+    &:not(.companion) {
+      align-self: end;
+    }
   }
 </style>

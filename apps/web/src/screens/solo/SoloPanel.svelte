@@ -1,42 +1,41 @@
 <script lang="ts">
-  import Message from '../../components/Message.svelte';
   import Panel from '../../components/Panel.svelte';
-  import Pill from '../../components/Pill.svelte';
   import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { clock, text } from '../../text/es';
-  import { explain } from '../../text/lessons';
+  import HintPills from './HintPills.svelte';
   import LevelMenu from './LevelMenu.svelte';
+  import SoloNotice from './SoloNotice.svelte';
 
   let { game }: { game: SoloGame } = $props();
 
-  const advice = $derived(game.hint ? explain(game.hint) : null);
+  const hint = $derived(game.hint);
+  const isTold = $derived(!layout.isPhone && (hint !== null || game.isOver));
+  const isCounting = $derived(
+    !isTold && game.phase !== 'solved' && !(layout.isTurned && hint !== null),
+  );
 </script>
 
 <Panel hero={clock(game.seconds)} heroRole="timer">
   {#snippet label()}<LevelMenu {game} />{/snippet}
 
-  {#if advice}
-    <Message title={advice.title} body={advice.body}>
-      <Pill main onclick={() => game.followHint()}>{advice.action}</Pill>
-      <Pill onclick={() => game.dismissHint()}>{text.close}</Pill>
-    </Message>
-  {:else if game.phase === 'solved'}
-    <Message
-      title={text.won}
-      body={text.summary(game.view.mistakes, game.view.hints)}
-      delay={700}
-    />
-  {:else if game.phase === 'over'}
-    <Message title={text.lost} body={text.outOfMistakes(game.view.mistakes)} delay={300} />
-  {:else}
-    <div>{text.remaining(game.remaining)}</div>
-    {#if game.view.mistakes > 0}
-      <div class="mistakes" in:rise>
-        {text.mistakes(game.view.mistakes, game.view.rules.mistakeLimit)}
-      </div>
-    {/if}
+  {#if isTold}
+    <SoloNotice {game}>
+      {#if hint}<HintPills {game} {hint} />{/if}
+    </SoloNotice>
   {/if}
+
+  {#snippet beside()}
+    {#if isCounting}
+      <div>{text.remaining(game.remaining)}</div>
+      {#if game.view.mistakes > 0}
+        <div class="mistakes" in:rise>
+          {text.mistakes(game.view.mistakes, game.view.rules.mistakeLimit)}
+        </div>
+      {/if}
+    {/if}
+  {/snippet}
 </Panel>
 
 <style>

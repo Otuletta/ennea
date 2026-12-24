@@ -104,7 +104,7 @@
     box-shadow: 0 calc(4 * var(--u)) calc(22 * var(--u)) var(--halo);
   }
 
-  @media (max-aspect-ratio: 11/10) {
+  :global([data-layout='tall']) {
     .duel {
       flex: 1;
       flex-direction: row;
@@ -147,6 +147,86 @@
     .mine {
       flex: none;
       max-width: calc(110 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    .duel {
+      flex-direction: row;
+      gap: calc(16 * var(--u));
+      width: auto;
+      height: calc(66 * var(--u));
+      margin: 0 calc(15 * var(--u)) calc(16 * var(--u));
+    }
+
+    .rival {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      width: auto;
+      max-width: 48%;
+    }
+
+    .board {
+      flex: none;
+      width: calc(60 * var(--u));
+    }
+
+    .rival .name {
+      margin: 0;
+    }
+
+    .mine {
+      flex: none;
+      max-width: calc(110 * var(--u));
+    }
+
+    .rope {
+      flex: 1;
+      width: auto;
+      height: calc(9 * var(--u));
+    }
+
+    .theirs {
+      inset: 0 calc(100% - var(--at)) 0 0;
+      background: linear-gradient(90deg, transparent -40%, var(--tint));
+    }
+
+    .ours {
+      inset: 0 0 0 var(--at);
+      background: linear-gradient(90deg, var(--ink), transparent 140%);
+    }
+
+    .middle {
+      inset: calc(-9 * var(--u)) auto calc(-9 * var(--u)) calc(50% - 1px);
+      width: 2px;
+      height: auto;
+    }
+
+    .knot {
+      inset: calc(-12 * var(--u)) auto auto calc(var(--at) - 16 * var(--u));
+      width: calc(33 * var(--u));
+      height: calc(33 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    .rival {
+      max-width: 75%;
+    }
+
+    .duel {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      height: auto;
+      margin-top: calc(14 * var(--u));
+    }
+
+    .rope {
+      flex: 1 0 100%;
+      order: 1;
+      margin: calc(12 * var(--u)) 0 calc(16 * var(--u));
     }
   }
 </style>

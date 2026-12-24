@@ -3,22 +3,15 @@
 
   import { text } from '../../text/es';
 
-  let { milliseconds }: { milliseconds: number } = $props();
+  let { milliseconds, thawed }: { milliseconds: number; thawed: number } = $props();
 
-  let longest = $state(0);
-
-  const share = $derived(longest > 0 ? milliseconds / longest : 0);
-
-  $effect(() => {
-    if (milliseconds === 0) longest = 0;
-    else if (milliseconds > longest) longest = milliseconds;
-  });
+  const seconds = $derived(Math.ceil(milliseconds / 1000));
 </script>
 
 {#if milliseconds > 0}
   <div class="thaw" role="status" transition:fade={{ duration: 200 }}>
-    <div class="ice" style:scale="{share} 1"></div>
-    <span>{text.frozen(Math.ceil(milliseconds / 1000))}</span>
+    <div class="ice" style:scale="{1 - thawed} 1"></div>
+    <span>{text.frozen} {text.seconds(seconds)}</span>
   </div>
 {/if}
 

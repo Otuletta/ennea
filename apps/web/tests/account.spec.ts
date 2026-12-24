@@ -15,13 +15,14 @@ async function askForCode(page: Page, email: string): Promise<string> {
   await page.getByRole('textbox', { name: '¿Cuál es tu correo?' }).fill(email);
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByText(`Lo hemos enviado a ${email}`)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Código del correo' })).toBeFocused();
   return codeFor(email);
 }
 
 async function enterByEmail(page: Page, email = newEmail()): Promise<string> {
   await page.goto('/cuenta');
   await page.keyboard.type(await askForCode(page, email));
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   return email;
 }
 
@@ -44,10 +45,10 @@ test('an email and a code are enough to enter, and the session stays', async ({ 
   await expect(page).toHaveURL('/cuenta');
   const email = newEmail();
   await page.keyboard.type(await askForCode(page, email));
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
 });
@@ -63,7 +64,7 @@ test('a wrong code is explained and another one can be asked for', async ({ page
   await page.getByRole('button', { name: 'Enviar otro' }).click();
   const second = await codeFor(email);
   await page.getByRole('textbox', { name: 'Código del correo' }).fill(second);
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Tus resultados' })).toBeVisible();
 });
 
@@ -117,7 +118,7 @@ test('deleting the account asks first and forgets the results', async ({ page })
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await expect(page.getByRole('alert')).toContainText('No se puede deshacer');
   await page.getByRole('button', { name: 'Cancelar' }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await page.getByRole('button', { name: 'Borrar para siempre' }).click();

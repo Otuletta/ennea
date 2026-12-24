@@ -67,4 +67,14 @@
     font-weight: 600;
     pointer-events: none;
   }
+
+  :global([data-layout~='phone']) {
+    button,
+    span {
+      flex: 1;
+      width: auto;
+      white-space: nowrap;
+      font-size: max(13px, calc(20 * var(--u)));
+    }
+  }
 </style>

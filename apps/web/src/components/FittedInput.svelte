@@ -33,4 +33,10 @@
     caret-color: var(--ink);
     outline: none;
   }
+
+  :global([data-layout~='phone']) input {
+    height: calc(70 * var(--u));
+    user-select: text;
+    -webkit-user-select: text;
+  }
 </style>

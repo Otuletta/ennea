@@ -194,6 +194,32 @@
     animation: breathe 1.8s ease-in-out infinite alternate;
   }
 
+  :global([data-layout~='phone']) {
+    .digits {
+      font-size: calc(41 * var(--u));
+    }
+
+    .inLens {
+      font-size: calc(45 * var(--u));
+    }
+
+    .notes,
+    .inLens .notes {
+      font-size: calc(20 * var(--u));
+      font-weight: 600;
+    }
+
+    .notes {
+      width: 88%;
+      height: 88%;
+    }
+
+    .inLens .notes {
+      width: 72%;
+      height: 72%;
+    }
+  }
+
   @keyframes breathe {
     from {
       color: color-mix(in srgb, var(--lens-ink) 34%, transparent);

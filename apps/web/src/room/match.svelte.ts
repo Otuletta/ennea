@@ -45,6 +45,7 @@ export class Match extends Play {
   readonly #link: MatchLink;
   #contest = $state.raw() as ContestView;
   #now = $state(0);
+  #frozenAt = $state(0);
   #sparkCount = 0;
   #aimTimer: ReturnType<typeof setTimeout> | null = null;
   #aimedAt = 0;
@@ -59,6 +60,10 @@ export class Match extends Play {
   readonly untilStart = $derived(Math.max(0, this.#contest.startsAt - this.#now));
   readonly seconds = $derived(Math.floor(Math.max(0, this.#now - this.#contest.startsAt) / 1000));
   readonly frozenFor = $derived(Math.max(0, (this.#contest.frozenUntil ?? 0) - this.#now));
+  readonly thawed = $derived.by(() => {
+    if (this.frozenFor === 0) return 1;
+    return Math.max(0, 1 - this.frozenFor / (this.#contest.frozenUntil! - this.#frozenAt));
+  });
   readonly phase: Phase = $derived.by(() => {
     if (this.standings) return this.standings[0]?.team === this.mine?.team ? 'solved' : 'over';
     if (this.untilStart > 0) return 'hidden';
@@ -124,6 +129,7 @@ export class Match extends Play {
     this.#link = link;
     this.#contest = contest;
     this.#now = link.now();
+    this.#frozenAt = this.#now;
     this.standings = standings;
     this.deal();
   }
@@ -141,6 +147,7 @@ export class Match extends Play {
 
   update(contest: ContestView, standings: Standing[] | null, events: RoomEvent[]): void {
     const mistakes = this.mine?.mistakes;
+    if (contest.frozenUntil !== this.#contest.frozenUntil) this.#frozenAt = this.#link.now();
     this.#contest = contest;
     if (this.mine?.mistakes !== mistakes) this.#forgetInFlight();
     this.sawFinish ||= events.some(({ type }) => type === 'finished');
