@@ -2,6 +2,23 @@ import type { Play } from './play.svelte';
 
 export type Command = () => void;
 
+export interface Shortcut {
+  keys: string;
+  shown: string;
+}
+
+const COMMAND = /Mac|iPad|iPhone/.test(navigator.platform)
+  ? { key: 'Meta', shown: '⌘' }
+  : { key: 'Control', shown: 'Ctrl ' };
+
+export const SHORTCUTS = {
+  hint: { keys: 'H', shown: 'H' },
+  notes: { keys: 'N', shown: 'N' },
+  ping: { keys: 'Space', shown: '␣' },
+  erase: { keys: 'Backspace', shown: '⌫' },
+  undo: { keys: `${COMMAND.key}+Z`, shown: `${COMMAND.shown}Z` },
+} satisfies Record<string, Shortcut>;
+
 const MOVES: Record<string, [rows: number, columns: number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],

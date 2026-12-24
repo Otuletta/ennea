@@ -64,6 +64,7 @@ export const text = {
   hint: 'Pista',
   hintsLeft: (left: number) => (left === 0 ? 'Sin pistas' : count(left, 'pista', 'pistas')),
   notes: 'Notas',
+  notesTip: 'Con Mayús y un número apuntas una sola nota.',
   erase: 'Borrar',
   undo: 'Deshacer',
   pause: 'Pausar',

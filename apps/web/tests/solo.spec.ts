@@ -85,6 +85,23 @@ test('takes notes and clears them when a peer is solved', async ({ table, page }
   await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
 });
 
+test('notes are switched on and off from the keyboard', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const [first, second] = open as [number, number];
+  await expect(table.tool('Notas')).toHaveAttribute('aria-keyshortcuts', 'N');
+  await table.cell(first).click();
+  await page.keyboard.press('n');
+  await expect(table.tool('Notas')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press(String(answer(first)));
+  await expect(table.cell(first)).toHaveAccessibleName(new RegExp(`notas ${answer(first)}$`));
+  await page.keyboard.press('n');
+  await expect(table.tool('Notas')).toHaveAttribute('aria-pressed', 'false');
+
+  await table.cell(second).click();
+  await page.keyboard.press(`Shift+Digit${answer(second)}`);
+  await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
+});
+
 test('explains a hard step and applies it', async ({ table, page }) => {
   await table.open(beforeSkyscraper());
   await table.askUntil('Rascacielos');

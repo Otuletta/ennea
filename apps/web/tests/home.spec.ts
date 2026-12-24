@@ -91,6 +91,15 @@ test('the relief is drawn, follows the theme and changes with the level', async 
   await expect.poll(async () => Math.abs((await light())! - before)).toBeGreaterThan(20);
 });
 
+test('the browser is told to keep the chosen theme as it is', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  expect(await scheme()).toMatch(/^(only dark|dark only)$/);
+  await page.getByRole('button', { name: 'Modo claro' }).click();
+  await expect.poll(scheme).toMatch(/^(only light|light only)$/);
+});
+
 test('typing a code anywhere opens that room', async ({ page }) => {
   await page.goto('/amigos');
   await expect(page.getByRole('group', { name: 'Salas' })).toBeVisible();

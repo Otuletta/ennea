@@ -11,7 +11,7 @@
   import ThemeButton from '../../components/ThemeButton.svelte';
   import ToolButton from '../../components/ToolButton.svelte';
   import { layout } from '../../layout/layout.svelte';
-  import { hasSystemKey, playCommand, runKey } from '../../play/keyboard';
+  import { SHORTCUTS, hasSystemKey, playCommand, runKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
   import { TRAITS } from '../../room/modes';
@@ -130,6 +130,7 @@
         {#if hasMates}
           <ToolButton
             icon="ping"
+            shortcut={SHORTCUTS.ping}
             label={text.ping}
             disabled={!isPlaying}
             onclick={() => match.ping()}
@@ -137,6 +138,8 @@
         {/if}
         <ToolButton
           icon="notes"
+          shortcut={SHORTCUTS.notes}
+          title={text.notesTip}
           label={text.notes}
           pressed={match.noting}
           disabled={!isPlaying}

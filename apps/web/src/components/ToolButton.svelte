@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Shortcut } from '../play/keyboard';
   import Icon, { type IconName } from './Icon.svelte';
 
   interface Props {
@@ -6,13 +7,23 @@
     label: string;
     disabled?: boolean;
     pressed?: boolean;
+    shortcut?: Shortcut;
+    title?: string;
     onclick: () => void;
   }
 
-  let { icon, label, disabled = false, pressed, onclick }: Props = $props();
+  let { icon, label, disabled = false, pressed, shortcut, title, onclick }: Props = $props();
 </script>
 
-<button class={{ on: pressed }} aria-pressed={pressed} {disabled} {onclick}>
+<button
+  class={{ on: pressed }}
+  aria-pressed={pressed}
+  aria-keyshortcuts={shortcut?.keys}
+  {title}
+  {disabled}
+  {onclick}
+>
+  {#if shortcut}<kbd aria-hidden="true">{shortcut.shown}</kbd>{/if}
   <span>{label}</span><i><Icon name={icon} /></i>
 </button>
 
@@ -42,6 +53,26 @@
       background 0.25s ease,
       color 0.25s ease,
       transform 0.28s var(--bounce);
+  }
+
+  kbd {
+    display: none;
+    min-width: 1.9em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.55em;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font: inherit;
+    font-size: max(11px, calc(13 * var(--u)));
+    font-weight: 550;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+    :global([data-layout='wide']) kbd {
+      display: block;
+    }
   }
 
   .on {

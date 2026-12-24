@@ -1,5 +1,6 @@
 <script lang="ts">
   import ToolButton from '../../components/ToolButton.svelte';
+  import { SHORTCUTS } from '../../play/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { text } from '../../text/es';
 
@@ -17,12 +18,15 @@
 >
   <ToolButton
     icon="hint"
+    shortcut={SHORTCUTS.hint}
     label={hintLabel}
     disabled={!isPlaying || !game.canHint}
     onclick={() => game.requestHint()}
   />
   <ToolButton
     icon="notes"
+    shortcut={SHORTCUTS.notes}
+    title={text.notesTip}
     label={text.notes}
     pressed={game.noting}
     disabled={!isPlaying}
@@ -30,12 +34,14 @@
   />
   <ToolButton
     icon="erase"
+    shortcut={SHORTCUTS.erase}
     label={text.erase}
     disabled={!isPlaying || !game.canErase}
     onclick={() => game.erase()}
   />
   <ToolButton
     icon="undo"
+    shortcut={SHORTCUTS.undo}
     label={text.undo}
     disabled={!isPlaying || !game.view.canUndo}
     onclick={() => game.undo()}
