@@ -15,8 +15,11 @@ The engine is pure Rust with no I/O, clocks or global randomness, so the same ru
 | [`sudoku-puzzles`](crates/puzzles) | Generator, symmetries and a catalog of 3,000 puzzles |
 | [`sudoku-game`](crates/game) | Single player sessions and multiplayer rooms |
 | [`sudoku-cli`](crates/cli) | Command line tools |
+| [`sudoku-web`](crates/web) | WebAssembly bindings for the browser |
 
 Each crate depends only on the ones above it.
+
+The web app lives in [`apps/web`](apps/web), written in Svelte and TypeScript. It draws the board and plays animations. Every rule comes from the engine.
 
 ## Difficulty
 
@@ -45,7 +48,20 @@ Rotating, reflecting or relabelling a puzzle never changes its rating, so every 
 
 A wrong digit never lands on the board. It freezes the player for 5 seconds, and 5 more for each further mistake, up to 30.
 
-## Commands
+## Web app
+
+Needs Node 22.12 or later and `wasm-bindgen-cli`, whose version must match the one in `Cargo.toml`.
+
+```sh
+cargo install wasm-bindgen-cli --version 0.2.129
+cd apps/web
+npm install
+npm run dev
+npm run check
+npm test
+```
+
+## Engine
 
 ```sh
 cargo test

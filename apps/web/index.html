@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Sudokus graduados por lo que cuesta resolverlos." />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Sudoku</title>
+    <script>
+      const saved = localStorage.getItem('sudoku.theme');
+      const light = matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = saved ?? (light ? 'light' : 'dark');
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,125 @@
+import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
+import { expect, test } from './support';
+
+const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
+const answer = (cell: number) => Number(MEDIUM.solution[cell]);
+const wrong = (cell: number) => {
+  const used = [...MEDIUM.givens].filter((given) => given !== '.');
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].find(
+    (digit) => digit !== answer(cell) && used.includes(String(digit)),
+  )!;
+};
+
+test('starts a fresh game with an empty cell selected', async ({ table, page }) => {
+  await table.open();
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  await expect(page.getByRole('gridcell', { selected: true })).toHaveAccessibleName(/vacía$/);
+});
+
+test('can be solved from start to finish with the keyboard', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  for (const cell of open) await table.place(cell, answer(cell));
+  await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
+  await expect(page.getByText('Sin fallos y sin pistas.')).toBeVisible();
+  await page.getByRole('button', { name: 'Otra partida' }).click();
+  await expect(page.getByText(/^Quedan \d+ casillas$/)).toBeVisible();
+});
+
+test('can be played with the mouse alone', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const [cell] = open as [number];
+  await table.cell(cell).click();
+  await page
+    .getByRole('group', { name: 'Números' })
+    .getByRole('button')
+    .nth(answer(cell) - 1)
+    .click();
+  await expect(table.cell(cell)).toHaveAccessibleName(new RegExp(`, ${answer(cell)}$`));
+});
+
+test('ends after three mistakes and offers the same puzzle again', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  for (const cell of open.slice(0, 3)) await table.place(cell, wrong(cell));
+  await expect(page.getByRole('heading', { name: 'Se acabó' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText(`Quedan ${open.length} casillas`)).toBeVisible();
+});
+
+test('repeating a wrong digit erases it and undo brings it back', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const [cell] = open as [number];
+  await table.place(cell, wrong(cell));
+  await expect(table.cell(cell)).toHaveAccessibleName(/incorrecto$/);
+  await page.keyboard.press(String(wrong(cell)));
+  await expect(table.cell(cell)).toHaveAccessibleName(/vacía$/);
+  await table.tool('Deshacer').click();
+  await expect(table.cell(cell)).toHaveAccessibleName(/incorrecto$/);
+});
+
+test('takes notes and clears them when a peer is solved', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const [first, second] = open as [number, number];
+  await table.cell(second).click();
+  await table.tool('Notas').click();
+  await page.keyboard.press(String(answer(first)));
+  await page.keyboard.press(String(answer(second)));
+  await table.tool('Notas').click();
+  await table.place(first, answer(first));
+  await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
+});
+
+test('explains a hard step and applies it', async ({ table, page }) => {
+  await table.open(beforeSkyscraper());
+  await table.askUntil('Rascacielos');
+  await page.getByRole('button', { name: /^Descartar/ }).click();
+  await expect(page.getByRole('heading', { name: 'Rascacielos' })).toBeHidden();
+  await expect(page.getByRole('gridcell', { name: /notas/ })).not.toHaveCount(0);
+});
+
+test('a closed hint can be opened again for free', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  await table.tool('3 pistas').click();
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await table.tool('2 pistas').click();
+  await expect(page.getByRole('button', { name: 'Cerrar' })).toBeVisible();
+  await expect(table.tool('2 pistas')).toBeEnabled();
+});
+
+test('keeps the game after a reload, hidden until resumed', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  const [cell] = open as [number];
+  await table.place(cell, answer(cell));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Seguir' }).first()).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(table.cell(cell)).toHaveAccessibleName(new RegExp(`, ${answer(cell)}$`));
+});
+
+test('starts another game from the level menu', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: /Nueva partida/ }).click();
+  await page.getByRole('button', { name: 'Maestro' }).click();
+  await expect(page.getByRole('button', { name: 'Maestro. Nueva partida' })).toBeVisible();
+});
+
+test('the level menu works with the keyboard and leaves the board alone', async ({
+  table,
+  page,
+}) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: /Nueva partida/ }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('5');
+  await expect(page.getByText(/fallo/)).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Principiante. Nueva partida' })).toBeVisible();
+});
+
+test('remembers the chosen theme', async ({ table, page }) => {
+  await table.open();
+  const before = await page.locator('html').getAttribute('data-theme');
+  await page.getByRole('button', { name: /^Modo/ }).click();
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', before!);
+});
