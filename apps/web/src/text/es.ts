@@ -1,4 +1,4 @@
-import type { Level, Mode } from '@sudoku/model';
+import type { Level, Mode, SignInWay } from '@sudoku/model';
 
 import { count, list } from './lists';
 
@@ -37,6 +37,32 @@ export const MODE_DETAILS: Record<Mode, string> = {
   survival: 'Cada uno en su tablero. Cada poco cae quien va último.',
   coop: 'Todos juntos en el mismo tablero.',
 };
+
+export const WAYS: Record<SignInWay, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  email: 'Correo',
+};
+
+export const WAY_DETAILS: Record<SignInWay, string> = {
+  google: 'Con la cuenta que ya tienes.',
+  apple: 'Con la cuenta que ya tienes. Puedes ocultar tu correo.',
+  email: 'Te mandamos un código. Sin contraseñas.',
+};
+
+const CODE_PROBLEMS: Record<string, string> = {
+  INVALID_OTP: 'Ese código no es. Prueba otra vez.',
+  OTP_EXPIRED: 'Ese código ha caducado. Pide otro.',
+  TOO_MANY_ATTEMPTS: 'Demasiados intentos. Pide otro código.',
+  INVALID_EMAIL: 'Ese correo no parece correcto.',
+};
+
+const TOO_MANY_REQUESTS = 429;
+
+export function codeProblem({ status, code }: { status: number; code: string }): string {
+  if (status === TOO_MANY_REQUESTS) return 'Demasiados intentos. Espera un minuto.';
+  return CODE_PROBLEMS[code] ?? text.notOpened;
+}
 
 export const text = {
   newGame: 'Nueva partida',
@@ -90,6 +116,30 @@ export const text = {
   yourName: 'Tu nombre',
   continueGame: 'Seguir la partida',
   notOpened: 'No se ha podido conectar. Prueba otra vez.',
+
+  account: 'Cuenta',
+  signIn: 'Entrar en tu cuenta',
+  whyAccount:
+    'Guarda tu nombre y tus resultados en todos tus dispositivos. Sin cuenta juegas igual.',
+  ways: 'Formas de entrar',
+  notSignedIn: 'No se ha podido entrar. Prueba otra vez.',
+  openingAccount: 'Abriendo tu cuenta',
+  codeByEmail: 'Te mandamos un código para entrar. Sin contraseñas.',
+  askEmail: '¿Cuál es tu correo?',
+  sendCode: 'Enviar código',
+  codeSent: (email: string) => `Escribe el código que hemos enviado a ${email}`,
+  emailCode: 'Código del correo',
+  changeEmail: 'Cambiar correo',
+  sendAnother: 'Enviar otro',
+  back: 'Volver',
+  signOut: 'Cerrar sesión',
+  deleteAccount: 'Borrar cuenta',
+  deletesEverything: 'Se borran tu cuenta y tus resultados. No se puede deshacer.',
+  deleteForever: 'Borrar para siempre',
+  cancel: 'Cancelar',
+  records: 'Tus resultados',
+  wins: (won: number, played: number) => `${won} de ${played} ganadas`,
+  unplayed: 'Sin jugar',
 
   review: 'Repasar',
   leaveReview: 'Salir del repaso',

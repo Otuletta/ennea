@@ -1,5 +1,9 @@
 import type { Server } from 'node:http';
 
+import { Accounts } from './accounts/accounts';
+import { mailbox } from './accounts/mailbox';
+import { Results } from './accounts/results';
+import { providersFrom } from './accounts/settings';
 import { Rooms } from './rooms/rooms';
 import { createServer } from './server';
 import { Embedded } from './storage/embedded';
@@ -8,9 +12,10 @@ import { Postgres } from './storage/postgres';
 import { migrate } from './storage/schema';
 
 const INSTANCES = 2;
+const SECRET = 'only good for playing on this computer';
 
 export async function createLocalServers(): Promise<Server[]> {
-  const { DATABASE_URL, CONNECTION_LIFE } = process.env;
+  const { DATABASE_URL, CONNECTION_LIFE, AUTH_SECRET } = process.env;
   const database = DATABASE_URL ? Postgres.fromEnvironment() : new Embedded();
   await migrate(database);
 
@@ -18,7 +23,18 @@ export async function createLocalServers(): Promise<Server[]> {
     timeLeft: () => (CONNECTION_LIFE ? Number(CONNECTION_LIFE) : null),
     keepAlive: () => undefined,
   };
-  return Array.from({ length: INSTANCES }, () =>
-    createServer(new Rooms(new Ledger(database)), platform),
-  );
+  const providers = providersFrom(process.env);
+  const settings = {
+    ...providers,
+    sendCode: providers.sendCode ?? mailbox,
+    secret: AUTH_SECRET ?? SECRET,
+    site: { address: 'http://localhost', hosts: ['localhost:*', '127.0.0.1:*'] },
+    hasLimits: false,
+  };
+  return Array.from({ length: INSTANCES }, () => {
+    const results = new Results(database);
+    const rooms = new Rooms(new Ledger(database), results);
+    const accounts = new Accounts(database, settings, platform.keepAlive);
+    return createServer({ rooms, results, accounts }, platform);
+  });
 }

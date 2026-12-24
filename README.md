@@ -23,7 +23,7 @@ Each crate depends only on the ones above it, and the two sets of bindings never
 | Package                           | Responsibility                                       |
 | --------------------------------- | ---------------------------------------------------- |
 | [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                   |
-| [`@sudoku/server`](apps/server)   | Multiplayer rooms on Node and Postgres               |
+| [`@sudoku/server`](apps/server)   | Rooms and accounts on Node and Postgres              |
 | [`@sudoku/model`](packages/model) | Types shared by both, including the network messages |
 
 The apps draw, animate and carry messages. Every rule comes from the engine.
@@ -67,6 +67,14 @@ Closing the window or losing the network keeps the seat, and an empty room is de
 
 The server checks every move and sends the result to each player, without the digits of other boards. When a match ends, everyone can replay it, see where each team got stuck and study the step that was missing.
 
+## Accounts
+
+Nobody needs one to play. An account keeps the name and the results of a player on every device, and results earned before signing in are added to it.
+
+There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results go with it.
+
+[Better Auth](https://better-auth.com) handles the sessions. The server stores a name and an email, never a picture.
+
 ## Running it
 
 Needs Node 22.12 or later, Rust and `wasm-bindgen-cli`, whose version must match the one in `Cargo.toml`.
@@ -86,6 +94,8 @@ npm test
 npm run build
 ```
 
+On your computer, the codes to sign in by email are printed in the terminal instead of being sent. To try the real providers, copy `.env.example` to `.env` and fill in the keys you have.
+
 Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. For a quicker pass, run `npm test --workspace @sudoku/web -- --project=chromium`.
 
 The server tests use the in-memory database. Set `TEST_DATABASE_URL` to an empty Postgres database to run them there too, along with the ones that cut its connections.
@@ -100,7 +110,17 @@ Connections have a limited life. The server announces the end of each one, and t
 
 1. Import the repository in Vercel. [`vercel.json`](vercel.json) has all the settings.
 2. In the project, add a Neon database from the Storage tab, in the same region as the functions. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-3. Deploy. The build installs Rust, compiles the engine and creates the tables.
+3. Set `AUTH_SECRET` to a long random value, such as the output of `openssl rand -base64 32`. Without it the game works, but offers no accounts.
+4. Add the keys of the ways to sign in that you want.
+5. Deploy. The build installs Rust, compiles the engine and creates the tables.
+
+| Way    | Variables                                                               | Where they come from                                                                                                                          |
+| ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | An OAuth client for web applications in Google Cloud, with `https://<domain>/api/auth/callback/google` as redirect address                    |
+| Apple  | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | A Services ID and a key for Sign in with Apple in a paid developer account, with `https://<domain>/api/auth/callback/apple` as return address |
+| Email  | `RESEND_API_KEY`, `MAIL_FROM`                                           | A Resend key and an address on a domain verified there, such as `Sudoku <hola@example.com>`                                                   |
+
+Apple does not accept `localhost`, so it can only be tried on a deployment.
 
 Functions run in Frankfurt. To move them, change `regions`.
 

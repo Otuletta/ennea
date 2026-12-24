@@ -3,6 +3,7 @@
 
   import type { Recap, Settings } from '@sudoku/model';
 
+  import { account } from '../../account/account.svelte';
   import { rise } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
   import { identity } from '../../room/identity.svelte';
@@ -90,7 +91,7 @@
   }
 
   function enter(name: string) {
-    identity.name = name;
+    account.rename(name);
     room = new Room(code);
   }
 

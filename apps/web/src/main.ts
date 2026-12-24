@@ -3,9 +3,11 @@ import './app.css';
 
 import { mount } from 'svelte';
 
+import { account } from './account/account.svelte';
 import App from './App.svelte';
 import { loadEngine } from './engine';
 
+void account.load();
 await loadEngine();
 
 mount(App, { target: document.getElementById('app')!, intro: true });

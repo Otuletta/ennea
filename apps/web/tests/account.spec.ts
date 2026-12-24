@@ -1,0 +1,166 @@
+import { randomUUID } from 'node:crypto';
+
+import type { Page } from '@playwright/test';
+
+import type { SoloResult } from '@sudoku/model';
+
+import { codeFor } from './mailbox';
+import { MEDIUM, savedGame } from './puzzles';
+import { expect, test } from './support';
+
+const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
+const newEmail = () => `${randomUUID()}@example.com`;
+
+async function askForCode(page: Page, email: string): Promise<string> {
+  await page.getByRole('textbox', { name: '¿Cuál es tu correo?' }).fill(email);
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await expect(page.getByText(`Escribe el código que hemos enviado a ${email}`)).toBeVisible();
+  return codeFor(email);
+}
+
+async function enterByEmail(page: Page, email = newEmail()): Promise<string> {
+  await page.goto('/cuenta');
+  await page.keyboard.type(await askForCode(page, email));
+  await expect(page.getByText(email)).toBeVisible();
+  return email;
+}
+
+async function keepResults(page: Page, results: Partial<SoloResult>[]): Promise<void> {
+  const complete = results.map((result) => ({
+    id: randomUUID(),
+    level: 'hard',
+    won: true,
+    seconds: 300,
+    ...result,
+  }));
+  await page.addInitScript((kept) => {
+    localStorage.setItem('sudoku.results', localStorage['sudoku.results'] ?? kept);
+  }, JSON.stringify(complete));
+}
+
+test('an email and a code are enough to enter, and the session stays', async ({ page, table }) => {
+  await table.page.goto('/');
+  await page.getByRole('button', { name: 'Entrar en tu cuenta' }).click();
+  await expect(page).toHaveURL('/cuenta');
+  const email = newEmail();
+  await page.keyboard.type(await askForCode(page, email));
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(email)).toBeVisible();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+});
+
+test('a wrong code is explained and another one can be asked for', async ({ page }) => {
+  await page.goto('/cuenta');
+  const email = newEmail();
+  const code = await askForCode(page, email);
+  await page.keyboard.type(code === '111111' ? '222222' : '111111');
+  await expect(page.getByRole('alert')).toHaveText('Ese código no es. Prueba otra vez.');
+  await expect(page.getByRole('textbox', { name: 'Código del correo' })).toHaveValue('');
+
+  await page.getByRole('button', { name: 'Enviar otro' }).click();
+  const second = await codeFor(email);
+  await page.getByRole('textbox', { name: 'Código del correo' }).fill(second);
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Tus resultados' })).toBeVisible();
+});
+
+test('the name follows the account to another device', async ({ page, browser }) => {
+  const email = await enterByEmail(page);
+  await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Ana');
+  await page.keyboard.press('Tab');
+  await page.waitForLoadState('networkidle');
+
+  const context = await browser.newContext();
+  const elsewhere = await context.newPage();
+  await elsewhere.goto(new URL('/', page.url()).href);
+  await elsewhere.evaluate(() => localStorage.setItem('sudoku.name', 'Otra'));
+  await enterByEmail(elsewhere, email);
+  await expect(elsewhere.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Ana');
+  await context.close();
+});
+
+test('games won before having an account are not lost', async ({ page }) => {
+  await keepResults(page, [{ seconds: 251 }, { seconds: 400 }, { won: false, seconds: 30 }]);
+  await enterByEmail(page);
+  const solo = page.getByRole('listitem').filter({ hasText: /^Solo/ });
+  await page.reload();
+  await expect(solo).toContainText('2 de 3 ganadas');
+  await expect(solo).toContainText('4:11');
+  expect(await page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
+});
+
+test('a game solved while signed in is added', async ({ page, table }) => {
+  await enterByEmail(page);
+  await table.open(savedGame(MEDIUM));
+  for (const cell of open) await table.place(cell, Number(MEDIUM.solution[cell]));
+  await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByRole('button', { name: 'Cuenta' }).click();
+  const solo = page.getByRole('listitem').filter({ hasText: /^Solo/ });
+  await expect(solo).toContainText('1 de 1 ganadas');
+});
+
+test('signing out goes back to the ways of entering', async ({ page, table }) => {
+  await enterByEmail(table.page);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
+});
+
+test('deleting the account asks first and forgets the results', async ({ page }) => {
+  await keepResults(page, [{}]);
+  const email = await enterByEmail(page);
+  await page.getByRole('button', { name: 'Borrar cuenta' }).click();
+  await expect(page.getByRole('alert')).toContainText('No se puede deshacer');
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Borrar cuenta' }).click();
+  await page.getByRole('button', { name: 'Borrar para siempre' }).click();
+  await enterByEmail(page, email);
+  await expect(page.getByText('Sin jugar')).toHaveCount(7);
+});
+
+test.describe('with Google and Apple', () => {
+  test.beforeEach(async ({ page }) => {
+    const ways = ['google', 'apple', 'email'];
+    await page.route('**/api/account', (route) => route.fulfill({ json: { ways, profile: null } }));
+  });
+
+  test('leaves for the provider and explains a refusal on the way back', async ({ page }) => {
+    let asked: unknown;
+    await page.route('**/api/auth/sign-in/social', (route) => {
+      asked = route.request().postDataJSON();
+      return route.fulfill({ json: { url: '/cuenta?error=access_denied' } });
+    });
+    await page.goto('/cuenta');
+    await page.getByRole('button', { name: /^Google/ }).click();
+    await expect(page.getByRole('alert')).toHaveText('No se ha podido entrar. Prueba otra vez.');
+    await expect(page).toHaveURL('/cuenta');
+    expect(asked).toMatchObject({ provider: 'google', callbackURL: '/cuenta' });
+  });
+
+  test('email is one more way, and there is a way back', async ({ page }) => {
+    await page.goto('/cuenta');
+    await page.getByRole('button', { name: /^Correo/ }).click();
+    await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeFocused();
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await expect(page.getByRole('button', { name: /^Apple/ })).toBeVisible();
+  });
+});
+
+test('without the server the game still works and says what happens', async ({ page }) => {
+  await page.route('**/api/account', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('group', { name: 'Niveles' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entrar en tu cuenta' })).toBeHidden();
+  await page.goto('/cuenta');
+  await expect(page.getByRole('status')).toHaveText('No se ha podido conectar. Prueba otra vez.');
+  await page.unroute('**/api/account');
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
+});

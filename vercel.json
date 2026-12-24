@@ -5,8 +5,15 @@
   "buildCommand": "npm run build && npm run migrate --workspace @sudoku/server",
   "outputDirectory": "apps/web/dist",
   "regions": ["fra1"],
-  "functions": { "api/rooms.js": { "maxDuration": 300 } },
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "functions": {
+    "api/rooms.js": { "maxDuration": 300 },
+    "api/account.js": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "/api/account" },
+    { "source": "/api/results", "destination": "/api/account" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

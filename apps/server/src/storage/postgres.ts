@@ -1,3 +1,4 @@
+import { PostgresDialect } from 'kysely';
 import { Client, Pool, type ClientBase } from 'pg';
 
 import { Tasks } from '../tasks';
@@ -16,6 +17,7 @@ export interface Addresses {
 
 export class Postgres implements Database {
   readonly pool: Pool;
+  readonly dialect: PostgresDialect;
   readonly #listener: Listener;
 
   constructor({ pooled, direct }: Addresses) {
@@ -26,6 +28,7 @@ export class Postgres implements Database {
       connectionTimeoutMillis: CONNECT_PATIENCE,
       query_timeout: QUERY_PATIENCE,
     });
+    this.dialect = new PostgresDialect({ pool: this.pool });
     this.pool.on('error', (error) => console.error(error));
     this.#listener = new Listener(direct);
   }

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { fileURLToPath } from 'node:url';
@@ -7,10 +8,12 @@ import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 type LocalServer = typeof import('@sudoku/server/src/local');
 
 const PATH = '/api/';
+const KEYS = fileURLToPath(new URL('../../../.env', import.meta.url));
 const SOURCE = fileURLToPath(import.meta.resolve('@sudoku/server/src/local.ts'));
 const BUILT = import.meta.resolve('@sudoku/server/dist/local.js');
 
 export function roomServer(): Plugin {
+  if (existsSync(KEYS)) process.loadEnvFile(KEYS);
   return {
     name: 'room-server',
     configureServer: async (vite) => {

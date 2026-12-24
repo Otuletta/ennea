@@ -1,6 +1,67 @@
 import type { Database } from './database';
 
 const STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE,
+    "emailVerified" boolean NOT NULL,
+    image text,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+    id text PRIMARY KEY,
+    "expiresAt" timestamptz NOT NULL,
+    token text NOT NULL UNIQUE,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL,
+    "ipAddress" text,
+    "userAgent" text,
+    "userId" text NOT NULL REFERENCES users ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS accounts (
+    id text PRIMARY KEY,
+    "accountId" text NOT NULL,
+    "providerId" text NOT NULL,
+    "userId" text NOT NULL REFERENCES users ON DELETE CASCADE,
+    "accessToken" text,
+    "refreshToken" text,
+    "idToken" text,
+    "accessTokenExpiresAt" timestamptz,
+    "refreshTokenExpiresAt" timestamptz,
+    scope text,
+    password text,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS verifications (
+    id text PRIMARY KEY,
+    identifier text NOT NULL,
+    value text NOT NULL,
+    "expiresAt" timestamptz NOT NULL,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    id text PRIMARY KEY,
+    key text NOT NULL UNIQUE,
+    count int NOT NULL,
+    "lastRequest" bigint NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS "sessions_userId_idx" ON sessions ("userId")',
+  'CREATE INDEX IF NOT EXISTS "accounts_userId_idx" ON accounts ("userId")',
+  'CREATE INDEX IF NOT EXISTS verifications_identifier_idx ON verifications (identifier)',
+  `CREATE TABLE IF NOT EXISTS results (
+    id text PRIMARY KEY,
+    member text NOT NULL REFERENCES users ON DELETE CASCADE,
+    mode text NOT NULL,
+    level text NOT NULL,
+    won boolean NOT NULL,
+    seconds int,
+    ended_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  'CREATE INDEX IF NOT EXISTS results_of_member ON results (member, mode, level)',
   `CREATE TABLE IF NOT EXISTS rooms (
     code text PRIMARY KEY,
     pool text,

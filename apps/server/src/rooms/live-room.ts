@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 import { CloseCode, type ClientMessage, type PlayerId } from '@sudoku/model';
 
+import type { Results } from '../accounts/results';
 import type { Unsubscribe } from '../storage/database';
 import type { Ledger } from '../storage/ledger';
 import { Tasks } from '../tasks';
 import type { Connection } from './connection';
 import { InvalidAction, Journal, RoomGone } from './journal';
+import { isFinish, resultsOf } from './outcome';
 import type { Action, Entry, Result } from './replica';
 
 const PULSE = 15_000;
@@ -17,6 +19,7 @@ type Timer = ReturnType<typeof setTimeout> | undefined;
 
 export interface Surroundings {
   ledger: Ledger;
+  results: Results;
   onClose: (room: LiveRoom) => void;
 }
 
@@ -31,6 +34,7 @@ export class LiveRoom {
   #unsubscribe: Unsubscribe | null = null;
   #pulse: Timer;
   #alarm: Timer;
+  #recording: Promise<void> = Promise.resolve();
   #isClosed = false;
 
   private constructor(code: string, surroundings: Surroundings) {
@@ -138,6 +142,7 @@ export class LiveRoom {
     if (action.type === 'enter') this.#welcome(action.connection);
     if (result.type === 'refused') return;
 
+    if (isFinish(result)) this.#record(entry.at);
     const now = Date.now();
     let areAllHere = true;
     for (const { to, events, view } of result.deliveries) {
@@ -149,6 +154,13 @@ export class LiveRoom {
     else if (!areAllHere && this.#isOwn(action)) {
       this.#journal.announce(entry).catch((error) => console.error(error));
     }
+  }
+
+  #record(endedAt: number): void {
+    const results = resultsOf(this.code, this.#journal.replica, endedAt);
+    this.#recording = this.#surroundings.results
+      .add(results)
+      .catch((error) => console.error(error));
   }
 
   #isOwn(action: Action): boolean {
@@ -204,7 +216,9 @@ export class LiveRoom {
     switch (message.type) {
       case 'join': {
         const { token, previous, name } = message;
-        return { type: 'enter', connection: this.#addressOf(connection), token, previous, name };
+        const { member } = connection;
+        const address = this.#addressOf(connection);
+        return { type: 'enter', connection: address, member, token, previous, name };
       }
       case 'command': {
         const { player } = connection;
@@ -232,7 +246,8 @@ export class LiveRoom {
     this.#surroundings.onClose(this);
     for (const connection of this.#connections.values()) this.#dismiss(connection, code);
     const { ledger } = this.#surroundings;
-    const farewells = [this.#unsubscribe?.(), ledger.withdraw(this.code, this.#id)];
+    const withdrawal = ledger.withdraw(this.code, this.#id);
+    const farewells = [this.#unsubscribe?.(), withdrawal, this.#recording];
     for (const result of await Promise.allSettled(farewells)) {
       if (result.status === 'rejected') console.error(result.reason);
     }

@@ -12,6 +12,9 @@
   "dependencies": {
     "@sudoku/model": "0.1.0",
     "@vercel/functions": "^4.0.8",
+    "better-auth": "^1.7.31",
+    "jose": "^6.3.1",
+    "kysely": "^0.29.10",
     "pg": "^8.23.1",
     "ws": "^8.23.4"
   },

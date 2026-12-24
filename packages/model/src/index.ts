@@ -1,3 +1,4 @@
+export type * from './account';
 export type * from './board';
 export type * from './room';
 export type * from './solo';

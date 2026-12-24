@@ -1,0 +1,107 @@
+import { randomInt } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import { betterAuth } from 'better-auth';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
+import { emailOTP } from 'better-auth/plugins/email-otp';
+
+import { CODE_LENGTH, LONGEST_NAME, type Profile, type SignInWay } from '@sudoku/model';
+
+import type { Database } from '../storage/database';
+import { APPLE, appleSecret } from './apple';
+import type { AccountSettings } from './settings';
+
+const SESSION_LIFE = 60 * 24 * 60 * 60;
+const CODE_LIFE = 10 * 60;
+
+export type KeepAlive = (work: Promise<void>) => void;
+
+export interface Member extends Profile {
+  id: string;
+}
+
+export class Accounts {
+  readonly ways: SignInWay[];
+  readonly handle: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  readonly #auth: ReturnType<typeof createAuth>;
+
+  constructor(database: Database, settings: AccountSettings, keepAlive: KeepAlive) {
+    const { google, apple, sendCode } = settings;
+    const ways: SignInWay[] = ['google', 'apple', 'email'];
+    const keys = { google, apple, email: sendCode };
+    this.ways = ways.filter((way) => keys[way] !== null);
+    this.#auth = createAuth(database, settings, keepAlive);
+    this.handle = toNodeHandler(this.#auth);
+  }
+
+  async whoIs({ headers }: IncomingMessage): Promise<Member | null> {
+    if (!headers.cookie) return null;
+    const session = await this.#auth.api.getSession({ headers: fromNodeHeaders(headers) });
+    if (!session) return null;
+    const { id, name, email } = session.user;
+    return { id, name, email };
+  }
+}
+
+export function createAuth(
+  { dialect }: Database,
+  { secret, site, hasLimits, google, apple, sendCode }: AccountSettings,
+  keepAlive: KeepAlive,
+) {
+  const isSecure = site.address.startsWith('https:');
+  return betterAuth({
+    appName: 'Sudoku',
+    secret,
+    baseURL: {
+      allowedHosts: site.hosts,
+      fallback: site.address,
+      protocol: isSecure ? 'https' : 'http',
+    },
+    database: { dialect, type: 'postgres', transaction: true },
+    telemetry: { enabled: false },
+    trustedOrigins: apple ? [APPLE] : [],
+    rateLimit: { enabled: hasLimits, storage: 'database', modelName: 'rate_limits' },
+    user: { modelName: 'users', deleteUser: { enabled: true } },
+    session: { modelName: 'sessions', expiresIn: SESSION_LIFE, freshAge: 0 },
+    account: { modelName: 'accounts', encryptOAuthTokens: true },
+    verification: { modelName: 'verifications' },
+    advanced: { useSecureCookies: isSecure, disableOriginCheck: false },
+    databaseHooks: {
+      user: {
+        create: { before: async (user) => ({ data: { ...tidy(user), image: null } }) },
+        update: { before: async (user) => ({ data: tidy(user) }) },
+      },
+    },
+    socialProviders: {
+      ...(google && {
+        google: {
+          ...google,
+          mapProfileToUser: ({ given_name, name }) => ({ name: given_name || name }),
+        },
+      }),
+      ...(apple && {
+        apple: async () => ({
+          clientId: apple.clientId,
+          clientSecret: await appleSecret(apple),
+        }),
+      }),
+    },
+    plugins: [
+      emailOTP({
+        otpLength: CODE_LENGTH,
+        expiresIn: CODE_LIFE,
+        storeOTP: 'hashed',
+        generateOTP: () => Array.from({ length: CODE_LENGTH }, () => randomInt(1, 10)).join(''),
+        sendVerificationOTP: async ({ email, otp }) => {
+          if (!sendCode) throw new Error('Signing in by email is not set up');
+          keepAlive(sendCode(email, otp).catch((error) => console.error(error)));
+        },
+      }),
+    ],
+  });
+}
+
+function tidy<User extends { name?: string }>(user: User): User {
+  if (user.name === undefined) return user;
+  return { ...user, name: user.name.trim().slice(0, LONGEST_NAME) };
+}

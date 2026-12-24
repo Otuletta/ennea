@@ -9,10 +9,10 @@ import type {
 } from '@sudoku/model';
 
 import { Room, type Delivery, type Outcome } from '../engine';
-import { GRACE, Seats, type SavedSeats } from './seats';
+import { GRACE, Seats, type Arrival, type SavedSeats } from './seats';
 
 export type Action =
-  | { type: 'enter'; connection: string; token: string; previous: string | null; name: string }
+  | ({ type: 'enter'; previous: string | null; name: string } & Arrival)
   | { type: 'drop'; player: PlayerId; connection: string }
   | { type: 'absent'; player: PlayerId }
   | { type: 'command'; player: PlayerId; command: Command }
@@ -123,10 +123,10 @@ export class Replica {
     }
   }
 
-  #enter({ connection, token, previous, name }: Action & { type: 'enter' }, at: number): Result {
-    const player = this.#seats.find(token, previous);
+  #enter({ previous, name, ...arrival }: Action & { type: 'enter' }, at: number): Result {
+    const player = this.#seats.find(arrival.token, previous);
     const result = resultOf(this.#room.join(player, name, at));
-    if (result.type === 'applied') this.#seats.take(player, token, connection);
+    if (result.type === 'applied') this.#seats.take(player, arrival);
     return result;
   }
 

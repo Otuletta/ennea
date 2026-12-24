@@ -1,0 +1,88 @@
+import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
+
+import { identity } from '../room/identity.svelte';
+import {
+  addressOf,
+  deleteAccount,
+  enterCode,
+  fetchAccount,
+  rename,
+  RequestFailed,
+  sendResults,
+  signOut,
+  type Provider,
+} from './api';
+import { forgetResults, keepResult, pendingResults } from './pending-results';
+
+const RESULTS_PER_REQUEST = 20;
+const BAD_REQUEST = 400;
+
+class Account {
+  status = $state<'loading' | 'ready' | 'failed'>('loading');
+  ways = $state.raw<SignInWay[]>([]);
+  profile = $state.raw<Profile | null>(null);
+
+  readonly isOffered = $derived(this.profile !== null || this.ways.length > 0);
+
+  async load(): Promise<void> {
+    try {
+      const { ways, profile } = await fetchAccount();
+      this.ways = ways;
+      this.profile = profile;
+      this.status = 'ready';
+    } catch {
+      this.status = 'failed';
+      return;
+    }
+    if (this.profile?.name) identity.name = this.profile.name;
+    else this.rename(identity.name);
+    await this.#sync();
+  }
+
+  async enterWith(provider: Provider, back: string): Promise<void> {
+    location.assign(await addressOf(provider, back));
+  }
+
+  async enterWithCode(email: string, code: string): Promise<void> {
+    await enterCode(email, code, identity.name);
+    await this.load();
+  }
+
+  rename(name: string): void {
+    identity.name = name;
+    if (!this.profile || !identity.name || identity.name === this.profile.name) return;
+    this.profile = { ...this.profile, name: identity.name };
+    rename(identity.name).catch(() => undefined);
+  }
+
+  record(result: Omit<SoloResult, 'id'>): void {
+    keepResult({ id: crypto.randomUUID(), ...result });
+    void this.#sync();
+  }
+
+  async signOut(): Promise<void> {
+    await signOut();
+    this.profile = null;
+  }
+
+  async delete(): Promise<void> {
+    await deleteAccount();
+    this.profile = null;
+  }
+
+  async #sync(): Promise<void> {
+    while (this.profile) {
+      const batch = pendingResults().slice(0, RESULTS_PER_REQUEST);
+      if (batch.length === 0) return;
+      try {
+        await sendResults(batch);
+      } catch (error) {
+        const isRefused = error instanceof RequestFailed && error.status === BAD_REQUEST;
+        if (!isRefused) return;
+      }
+      forgetResults(batch);
+    }
+  }
+}
+
+export const account = new Account();

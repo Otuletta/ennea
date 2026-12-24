@@ -2,7 +2,11 @@ import { CODE_LENGTH } from '@sudoku/model';
 
 import { transition } from '../theme/transition';
 
-export type Route = { screen: 'home' } | { screen: 'solo' } | { screen: 'room'; code: string };
+type Place = 'home' | 'solo' | 'account';
+
+export type Route = { screen: Place } | { screen: 'room'; code: string };
+
+const PATHS: Record<Place, string> = { home: '/', solo: '/solo', account: '/cuenta' };
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 
@@ -29,14 +33,14 @@ class Router {
 }
 
 function parse(path: string): Route {
-  if (path === '/solo') return { screen: 'solo' };
   const code = ROOM_PATH.exec(path)?.[1];
-  return code ? { screen: 'room', code } : { screen: 'home' };
+  if (code) return { screen: 'room', code };
+  const places = Object.keys(PATHS) as Place[];
+  return { screen: places.find((place) => PATHS[place] === path) ?? 'home' };
 }
 
 export function pathOf(route: Route): string {
-  if (route.screen === 'room') return `/${route.code}`;
-  return route.screen === 'solo' ? '/solo' : '/';
+  return route.screen === 'room' ? `/${route.code}` : PATHS[route.screen];
 }
 
 export const router = new Router();

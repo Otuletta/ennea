@@ -28,6 +28,28 @@ test('the home screen fits every window', async ({ page }) => {
   await expectToFit(page, 'modes');
 });
 
+test('the account screens fit every window', async ({ page }) => {
+  await page.route('**/api/auth/email-otp/*', (route) => route.fulfill({ json: {} }));
+  await page.route('**/api/account', (route) =>
+    route.fulfill({ json: { ways: ['google', 'apple', 'email'], profile: null } }),
+  );
+  await page.goto('/cuenta');
+  await expectToFit(page, 'ways');
+  await page.getByRole('button', { name: /^Correo/ }).click();
+  await page.keyboard.type('a.really.long.name.for.an.email@example.com');
+  await expectToFit(page, 'email');
+  await page.keyboard.press('Enter');
+  await expectToFit(page, 'code');
+
+  const profile = { name: 'Ana', email: 'a.really.long.name.for.an.email@example.com' };
+  await page.route('**/api/account', (route) => route.fulfill({ json: { ways: [], profile } }));
+  await page.route('**/api/results', (route) => route.fulfill({ json: [] }));
+  await page.reload();
+  await expectToFit(page, 'profile');
+  await page.getByRole('button', { name: 'Borrar cuenta' }).click();
+  await expectToFit(page, 'farewell');
+});
+
 test('a game with a long hint fits every window', async ({ page, table }) => {
   await table.open(beforeSkyscraper());
   await table.askUntil('Rascacielos');

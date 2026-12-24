@@ -4,6 +4,7 @@ dist/
 /apps/web/src/engine/wasm/
 /apps/server/src/engine/wasm/
 .vercel/
+.env
 /apps/web/test-results/
 /apps/web/playwright-report/
 .DS_Store

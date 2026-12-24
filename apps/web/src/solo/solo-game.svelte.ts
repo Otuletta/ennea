@@ -1,3 +1,4 @@
+import { account } from '../account/account.svelte';
 import {
   Session,
   type Action,
@@ -182,11 +183,19 @@ export class SoloGame extends Play {
           break;
         case 'won':
           lit.push(...CELLS);
+          this.#record(true, event.elapsed);
+          break;
+        case 'lost':
+          this.#record(false, event.elapsed);
           break;
       }
     }
 
     this.light(origin, lit, this.phase === 'solved');
+  }
+
+  #record(won: boolean, elapsed: number): void {
+    account.record({ level: this.#view.level, won, seconds: Math.floor(elapsed / 1000) });
   }
 
   #show(hint: Hint): void {

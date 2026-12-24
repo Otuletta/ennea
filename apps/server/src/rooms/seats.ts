@@ -9,22 +9,35 @@ export interface Seat {
   leftAt: number | null;
 }
 
+export interface Arrival {
+  token: string;
+  connection: string;
+  member: string | null;
+}
+
 export interface SavedSeats {
   next: PlayerId;
   taken: Seat[];
+  members: Record<PlayerId, string>;
 }
 
 export class Seats {
   #next: PlayerId;
   #taken: Seat[];
+  #members: Record<PlayerId, string>;
 
-  constructor({ next, taken }: SavedSeats = { next: 1, taken: [] }) {
+  constructor({ next, taken, members }: SavedSeats = { next: 1, taken: [], members: {} }) {
     this.#next = next;
     this.#taken = taken;
+    this.#members = members;
   }
 
   get taken(): readonly Readonly<Seat>[] {
     return this.#taken;
+  }
+
+  memberAs(player: PlayerId): string | undefined {
+    return this.#members[player];
   }
 
   of(player: PlayerId): Readonly<Seat> | undefined {
@@ -37,10 +50,12 @@ export class Seats {
     return (own ?? left)?.player ?? this.#next;
   }
 
-  take(player: PlayerId, token: string, connection: string): void {
+  take(player: PlayerId, { token, connection, member }: Arrival): void {
     this.release(player);
     this.#taken.push({ player, token, connection, leftAt: null });
     this.#next = Math.max(this.#next, player + 1);
+    const { [player]: _, ...others } = this.#members;
+    this.#members = member === null ? others : { ...others, [player]: member };
   }
 
   vacate(player: PlayerId, connection: string, now: number): boolean {
@@ -58,7 +73,7 @@ export class Seats {
   }
 
   save(): SavedSeats {
-    return { next: this.#next, taken: this.#taken };
+    return { next: this.#next, taken: this.#taken, members: this.#members };
   }
 
   #change(player: PlayerId, change: Partial<Seat>): void {

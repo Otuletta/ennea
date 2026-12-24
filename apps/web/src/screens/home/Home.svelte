@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { account } from '../../account/account.svelte';
+  import NameField from '../../components/NameField.svelte';
   import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
+  import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import Switch from '../../components/Switch.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
@@ -10,7 +13,6 @@
   import { LEVELS, text } from '../../text/es';
   import Friends from './Friends.svelte';
   import { homeTab } from './home-tab.svelte';
-  import NameField from './NameField.svelte';
   import ResumeCard from './ResumeCard.svelte';
   import SoloLevels from './SoloLevels.svelte';
   import WorldModes from './WorldModes.svelte';
@@ -93,5 +95,14 @@
     {/if}
   {/snippet}
 
-  {#snippet corner()}<ThemeButton />{/snippet}
+  {#snippet corner()}
+    {#if account.isOffered}
+      <RoundButton
+        icon="person"
+        label={account.profile ? text.account : text.signIn}
+        onclick={() => router.go({ screen: 'account' })}
+      />
+    {/if}
+    <ThemeButton />
+  {/snippet}
 </Scene>

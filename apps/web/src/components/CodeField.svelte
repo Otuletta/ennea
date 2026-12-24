@@ -1,15 +1,14 @@
 <script lang="ts">
   import { CODE_LENGTH } from '@sudoku/model';
 
-  import { text } from '../../text/es';
+  import type { HTMLInputAttributes } from 'svelte/elements';
 
-  interface Props {
+  interface Props extends HTMLInputAttributes {
     code: string;
-    onfocus: () => void;
     oncomplete: (code: string) => void;
   }
 
-  let { code = $bindable(), onfocus, oncomplete }: Props = $props();
+  let { code = $bindable(), oncomplete, ...rest }: Props = $props();
 
   let field: HTMLInputElement;
 
@@ -29,18 +28,16 @@
   value={code}
   inputmode="numeric"
   autocomplete="off"
-  aria-label={text.roomCode}
-  {onfocus}
-  onpointerenter={onfocus}
   oninput={clean}
+  {...rest}
 />
 
 <style>
   input {
     position: absolute;
-    inset: auto 0 0;
-    height: 50%;
+    inset: 0;
     width: 100%;
+    height: 100%;
     color: transparent;
     caret-color: transparent;
     outline: none;

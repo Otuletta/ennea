@@ -1,9 +1,11 @@
 import { PGlite, type Transaction } from '@electric-sql/pglite';
+import { PGliteDialect } from 'kysely';
 
 import type { Database, Query, Subscriber, Unsubscribe } from './database';
 
 export class Embedded implements Database {
   readonly #postgres = new PGlite();
+  readonly dialect = new PGliteDialect({ pglite: this.#postgres });
 
   query: Query = (text, values) => queryWith(this.#postgres)(text, values);
 

@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { LONGEST_NAME } from '@sudoku/model';
+
   import Pill from '../../components/Pill.svelte';
+  import Question from '../../components/Question.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
-  import { land, rise } from '../../components/transitions';
+  import { land } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
-  import { LONGEST_NAME } from '../../room/identity.svelte';
   import { text } from '../../text/es';
 
   let { title, onenter }: { title: string; onenter: (name: string) => void } = $props();
@@ -15,29 +17,21 @@
   let name = $state('');
 
   const isValid = $derived(name.trim().length > 0);
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    if (isValid) onenter(name);
-  }
 </script>
 
 <Scene>
   {#snippet panel()}{/snippet}
 
   {#snippet slab()}
-    <form id={FORM} onsubmit={submit} in:rise|global={{ delay: 120 }}>
-      <p>{title}</p>
-      <label for="name">{text.askName}</label>
-      <input
-        id="name"
-        maxlength={LONGEST_NAME}
-        autocomplete="nickname"
-        spellcheck="false"
-        bind:value={name}
-        {@attach (field) => field.focus()}
-      />
-    </form>
+    <Question
+      form={FORM}
+      {title}
+      label={text.askName}
+      maxlength={LONGEST_NAME}
+      autocomplete="nickname"
+      bind:value={name}
+      onanswer={() => isValid && onenter(name)}
+    />
   {/snippet}
 
   {#snippet deck()}
@@ -51,37 +45,3 @@
     <ThemeButton />
   {/snippet}
 </Scene>
-
-<style>
-  form {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  p {
-    margin: 0 0 calc(40 * var(--u));
-    font-size: max(14px, calc(20 * var(--u)));
-    color: var(--soft);
-  }
-
-  label {
-    font-size: max(16px, calc(26 * var(--u)));
-    font-weight: 500;
-  }
-
-  input {
-    width: 86%;
-    margin-top: calc(10 * var(--u));
-    font-size: calc(76 * var(--u));
-    font-weight: 250;
-    letter-spacing: -0.02em;
-    line-height: 1.4;
-    text-align: center;
-    caret-color: var(--ink);
-    outline: none;
-  }
-</style>

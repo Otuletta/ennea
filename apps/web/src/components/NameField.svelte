@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { LONGEST_NAME, identity } from '../../room/identity.svelte';
-  import { text } from '../../text/es';
+  import { LONGEST_NAME } from '@sudoku/model';
+
+  import { account } from '../account/account.svelte';
+  import { identity } from '../room/identity.svelte';
+  import { text } from '../text/es';
 </script>
 
 <label>
@@ -10,7 +13,7 @@
     autocomplete="nickname"
     spellcheck="false"
     value={identity.name}
-    onchange={(event) => (identity.name = event.currentTarget.value)}
+    onchange={(event) => account.rename(event.currentTarget.value)}
   />
 </label>
 

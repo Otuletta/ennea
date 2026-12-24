@@ -2,6 +2,8 @@ import { randomInt } from 'node:crypto';
 
 import { CODE_LENGTH, CloseCode, type RoomRequest } from '@sudoku/model';
 
+import type { Results } from '../accounts/results';
+import { InvalidRequest } from '../requests';
 import type { Ledger, Opening } from '../storage/ledger';
 import type { Connection } from './connection';
 import { LiveRoom } from './live-room';
@@ -9,14 +11,14 @@ import { Replica } from './replica';
 
 const TRY_AGAIN_LATER = 1013;
 
-export class InvalidRequest extends Error {}
-
 export class Rooms {
   readonly #ledger: Ledger;
+  readonly #results: Results;
   readonly #live = new Map<string, Promise<LiveRoom | null>>();
 
-  constructor(ledger: Ledger) {
+  constructor(ledger: Ledger, results: Results) {
     this.#ledger = ledger;
+    this.#results = results;
   }
 
   async open(request: RoomRequest): Promise<string> {
@@ -33,8 +35,13 @@ export class Rooms {
     }
   }
 
-  async serve(code: string, connection: Connection): Promise<void> {
+  async serve(
+    code: string,
+    connection: Connection,
+    identify: () => Promise<string | null>,
+  ): Promise<void> {
     try {
+      connection.member = await identify();
       const room = await this.#admit(code, connection);
       if (!room) return connection.close(CloseCode.roomNotFound);
       await connection.closed;
@@ -61,6 +68,7 @@ export class Rooms {
     };
     const opening: Promise<LiveRoom | null> = LiveRoom.open(code, {
       ledger: this.#ledger,
+      results: this.#results,
       onClose: forget,
     });
     this.#live.set(code, opening);

@@ -15,6 +15,9 @@ import type {
   ServerMessage,
 } from '@sudoku/model';
 
+import { Accounts } from '../src/accounts/accounts';
+import { Results } from '../src/accounts/results';
+import type { AccountSettings } from '../src/accounts/settings';
 import { Rooms } from '../src/rooms/rooms';
 import { createServer } from '../src/server';
 import type { Database } from '../src/storage/database';
@@ -27,6 +30,15 @@ const PATIENCE = 12_000;
 
 export class World {
   readonly database: Database;
+  readonly codes = new Map<string, string>();
+  readonly settings: AccountSettings = {
+    secret: 'a secret that only the tests know about',
+    site: { address: 'http://127.0.0.1', hosts: ['127.0.0.1:*'] },
+    hasLimits: false,
+    google: { clientId: 'sudoku', clientSecret: 'test' },
+    apple: null,
+    sendCode: async (email, code) => void this.codes.set(email, code),
+  };
   readonly #servers: Server[] = [];
   readonly #guests: Guest[] = [];
   readonly #work: Promise<void>[] = [];
@@ -43,11 +55,11 @@ export class World {
   }
 
   async instance(life: number | null = null): Promise<string> {
-    const rooms = new Rooms(new Ledger(this.database));
-    const server = createServer(rooms, {
-      timeLeft: () => life,
-      keepAlive: (work) => this.#work.push(work),
-    });
+    const keepAlive = (work: Promise<void>) => void this.#work.push(work);
+    const results = new Results(this.database);
+    const rooms = new Rooms(new Ledger(this.database), results);
+    const accounts = new Accounts(this.database, this.settings, keepAlive);
+    const server = createServer({ rooms, results, accounts }, { timeLeft: () => life, keepAlive });
     this.#servers.push(server);
     await once(server.listen(0, '127.0.0.1'), 'listening');
     return `127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -59,15 +71,21 @@ export class World {
     return ((await response.json()) as { code: string }).code;
   }
 
-  async guest(host: string, code: string, seat?: Seat): Promise<Guest> {
-    const guest = new Guest(host, code, seat);
+  async guest(host: string, code: string, seat?: Seat, cookie?: string): Promise<Guest> {
+    const guest = new Guest(host, code, seat, cookie);
     this.#guests.push(guest);
     await guest.opened;
     return guest;
   }
 
-  async player(host: string, code: string, name: string, seat?: Seat): Promise<Guest> {
-    const guest = await this.guest(host, code, seat);
+  async player(
+    host: string,
+    code: string,
+    name: string,
+    seat?: Seat,
+    cookie?: string,
+  ): Promise<Guest> {
+    const guest = await this.guest(host, code, seat, cookie);
     guest.join(name);
     await guest.until(() => guest.view !== null);
     return guest;
@@ -91,6 +109,7 @@ export class World {
     this.#servers.forEach((server) => server.close());
     await Promise.all(this.#work);
     await this.database.query('DELETE FROM rooms');
+    await this.database.query('DELETE FROM users');
     await this.database.close();
   }
 }
@@ -111,9 +130,14 @@ export class Guest {
   view: RoomView | null = null;
   closeCode: number | null = null;
 
-  constructor(host: string, code: string, seat: Seat = { token: randomUUID(), previous: null }) {
+  constructor(
+    host: string,
+    code: string,
+    seat: Seat = { token: randomUUID(), previous: null },
+    cookie = '',
+  ) {
     this.seat = seat;
-    this.#socket = new WebSocket(`ws://${host}/api/rooms?code=${code}`);
+    this.#socket = new WebSocket(`ws://${host}/api/rooms?code=${code}`, { headers: { cookie } });
     this.opened = once(this.#socket, 'open');
     this.#socket.on('message', (data) => this.#receive(JSON.parse(data.toString())));
     this.#socket.on('close', (code) => {

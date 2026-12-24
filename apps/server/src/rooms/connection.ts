@@ -19,6 +19,7 @@ export class Connection {
   #early: ClientMessage[] | null = [];
 
   player: PlayerId | null = null;
+  member: string | null = null;
 
   constructor(socket: WebSocket) {
     this.#socket = socket;

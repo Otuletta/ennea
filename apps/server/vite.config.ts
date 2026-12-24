@@ -21,5 +21,9 @@ export default defineConfig({
       output: { chunkFileNames: '[name].js' },
     },
   },
-  test: { include: ['tests/**/*.test.ts'], testTimeout: 20_000 },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    testTimeout: 20_000,
+    fileParallelism: !process.env.TEST_DATABASE_URL,
+  },
 });

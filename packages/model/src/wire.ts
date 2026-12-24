@@ -27,6 +27,7 @@ export type ServerMessage =
   | { type: 'renew' };
 
 export const CODE_LENGTH = 6;
+export const LONGEST_NAME = 20;
 
 export const CloseCode = {
   left: 4000,

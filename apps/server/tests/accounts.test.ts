@@ -1,0 +1,298 @@
+import { randomUUID } from 'node:crypto';
+import { request } from 'node:http';
+
+import { getMigrations } from 'better-auth/db/migration';
+import { decodeJwt, decodeProtectedHeader, exportPKCS8, generateKeyPair } from 'jose';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+
+import { createAuth } from '../src/accounts/accounts';
+import { appleSecret } from '../src/accounts/apple';
+import { providersFrom } from '../src/accounts/settings';
+import { Member } from './member';
+import { solve } from './solver';
+import { World } from './support';
+
+let world: World;
+let north: string;
+let south: string;
+
+beforeAll(async () => {
+  world = await World.create();
+  [north, south] = await Promise.all([world.instance(), world.instance()]);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+afterAll(() => world.close());
+
+const soloWin = (seconds: number) => ({ id: randomUUID(), level: 'hard', won: true, seconds });
+
+describe('signing in by email', () => {
+  test('the code opens an account that every instance recognizes', async () => {
+    const ana = await Member.byEmail(world, north, 'ana@example.com', '  Ana  ');
+    const { profile } = await ana.account();
+    expect(profile).toEqual({ name: 'Ana', email: 'ana@example.com' });
+
+    const elsewhere = await fetch(`http://${south}/api/account`, {
+      headers: { cookie: ana.cookie },
+    });
+    expect(await elsewhere.json()).toMatchObject({ profile });
+  });
+
+  test('coming back keeps the same account and name', async () => {
+    const first = await Member.byEmail(world, north, 'back@example.com', 'Leo');
+    await first.call('results', [soloWin(300)]);
+    const second = await Member.byEmail(world, north, 'back@example.com', 'Otro');
+    expect((await second.account()).profile?.name).toBe('Leo');
+    expect(await second.records()).toHaveLength(1);
+  });
+
+  test('a wrong code is refused, and guessing burns the good one', async () => {
+    const email = 'guess@example.com';
+    const intruder = new Member(north);
+    await intruder.askForCode(email);
+    const code = world.codes.get(email)!;
+    const wrong = code === '111111' ? '222222' : '111111';
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect((await intruder.enterCode(email, wrong)).ok).toBe(false);
+    }
+    expect((await intruder.enterCode(email, code)).ok).toBe(false);
+    expect((await intruder.account()).profile).toBeNull();
+  });
+
+  test('codes are six digits without zeros and are not stored as they are', async () => {
+    const email = 'plain@example.com';
+    await new Member(north).askForCode(email);
+    const code = world.codes.get(email)!;
+    expect(code).toMatch(/^[1-9]{6}$/);
+    const stored = await world.database.query<{ value: string }>('SELECT value FROM verifications');
+    expect(stored.length).toBeGreaterThan(0);
+    expect(stored.some(({ value }) => value.includes(code))).toBe(false);
+  });
+
+  test('other sites cannot use the session', async () => {
+    const ana = await Member.byEmail(world, north, 'origin@example.com');
+    const response = await ana.call('auth/sign-out', {}, 'https://evil.example');
+    expect(response.status).toBe(403);
+    expect((await ana.account()).profile).not.toBeNull();
+  });
+});
+
+describe('trouble', () => {
+  function ask(host: string, path: string, body?: unknown, cookie = ''): Promise<number> {
+    const { hostname, port } = new URL(`http://${north}`);
+    const headers = { host, origin: `http://${host}`, cookie, 'content-type': 'application/json' };
+    const method = body === undefined ? 'GET' : 'POST';
+    return new Promise((resolve, reject) => {
+      request({ hostname, port, path, method, headers }, (response) => {
+        response.resume();
+        resolve(response.statusCode!);
+      })
+        .on('error', reject)
+        .end(body === undefined ? undefined : JSON.stringify(body));
+    });
+  }
+
+  test('an unknown domain cannot sign anybody in, but can still play', async () => {
+    const ana = await Member.byEmail(world, north, 'domain@example.com');
+    const signOut = await ask('other.example', '/api/auth/sign-out', {}, ana.cookie);
+    expect(signOut).toBe(403);
+    expect(await ask('other.example', '/api/account', undefined, ana.cookie)).toBe(200);
+  });
+
+  test('losing the database is an error for the visitor, not the end of the server', async () => {
+    const lost = await World.create();
+    const host = await lost.instance();
+    const ana = await Member.byEmail(lost, host, 'away@example.com');
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await lost.database.close();
+
+    expect((await ana.call('account')).status).toBe(503);
+    expect((await ana.askForCode('away@example.com')).status).toBeGreaterThanOrEqual(500);
+    expect((await new Member(host).call('account')).status).toBe(200);
+    quiet.mockRestore();
+  });
+});
+
+describe('signing in with Google', () => {
+  async function enterWithGoogle(claims: Record<string, unknown>): Promise<Member> {
+    const member = new Member(north);
+    const start = await member.call('auth/sign-in/social', {
+      provider: 'google',
+      callbackURL: '/cuenta',
+    });
+    const { url } = (await start.json()) as { url: string };
+    const { origin, searchParams } = new URL(url);
+    expect(origin).toBe('https://accounts.google.com');
+    expect(searchParams.get('redirect_uri')).toBe(`http://${north}/api/auth/callback/google`);
+
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const token = [encode({ alg: 'RS256' }), encode(claims), 'signature'].join('.');
+    const realFetch = fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const address = input instanceof Request ? input.url : String(input);
+      if (!address.startsWith('https://oauth2.googleapis.com/token')) return realFetch(input, init);
+      return Response.json({ access_token: 'access', id_token: token, token_type: 'Bearer' });
+    });
+    const back = await member.call(
+      `auth/callback/google?code=granted&state=${searchParams.get('state')}`,
+    );
+    expect(back.status).toBe(302);
+    expect(back.headers.get('location')).toMatch(/\/cuenta$/);
+    return member;
+  }
+
+  test('takes the first name and leaves the picture', async () => {
+    const eva = await enterWithGoogle({
+      sub: 'google-eva',
+      email: 'eva@example.com',
+      email_verified: true,
+      name: 'Eva Ruiz',
+      given_name: 'Eva',
+      picture: 'https://example.com/eva.png',
+    });
+    expect((await eva.account()).profile).toEqual({ name: 'Eva', email: 'eva@example.com' });
+    const [stored] = await world.database.query<{ image: string | null }>(
+      "SELECT image FROM users WHERE email = 'eva@example.com'",
+    );
+    expect(stored!.image).toBeNull();
+  });
+
+  test('joins the account that already uses the same email', async () => {
+    const byEmail = await Member.byEmail(world, north, 'same@example.com', 'Noa');
+    await byEmail.call('results', [soloWin(200)]);
+    const byGoogle = await enterWithGoogle({
+      sub: 'google-noa',
+      email: 'same@example.com',
+      email_verified: true,
+      name: 'Noa García',
+      given_name: 'Noa',
+    });
+    expect(await byGoogle.records()).toHaveLength(1);
+  });
+});
+
+describe('results', () => {
+  test('solo games are added once and summed up', async () => {
+    const ana = await Member.byEmail(world, north, 'solo@example.com');
+    const fast = soloWin(250);
+    expect((await ana.call('results', [fast, soloWin(400)])).status).toBe(201);
+    await ana.call('results', [fast]);
+    await ana.call('results', [{ ...soloWin(20), won: false }]);
+    expect(await ana.records()).toEqual([
+      { mode: 'solo', level: 'hard', played: 3, won: 2, best: 250 },
+    ]);
+  });
+
+  test('nonsense and guests are turned away', async () => {
+    const ana = await Member.byEmail(world, north, 'nonsense@example.com');
+    const nonsense = [
+      { ...soloWin(1), level: 'impossible' },
+      { ...soloWin(1), seconds: -1 },
+      { ...soloWin(1), id: '481527/0/1' },
+      null,
+    ];
+    for (const result of nonsense) {
+      expect((await ana.call('results', [result])).status).toBe(400);
+    }
+    expect(await ana.records()).toEqual([]);
+    expect((await new Member(north).call('results')).status).toBe(401);
+    expect((await new Member(north).call('results', [soloWin(1)])).status).toBe(401);
+  });
+
+  test('matches count for the members, whether they stay or leave', async () => {
+    const [ana, leo] = await Promise.all([
+      Member.byEmail(world, north, 'winner@example.com', 'Ana'),
+      Member.byEmail(world, south, 'quitter@example.com', 'Leo'),
+    ]);
+    const code = await world.open(north, { settings: { mode: 'race', level: 'beginner' } });
+    const first = await world.player(north, code, 'Ana', undefined, ana.cookie);
+    const second = await world.player(south, code, 'Leo', undefined, leo.cookie);
+    const third = await world.player(south, code, 'Invitada');
+    second.command({ type: 'setReady', ready: true });
+    third.command({ type: 'setReady', ready: true });
+    await first.until(() => first.players.filter(({ ready }) => ready).length === 2);
+    first.command({ type: 'start' });
+    await first.untilKickoff();
+
+    second.leave();
+    const answers = solve(first.contest.board);
+    for (const cell of first.openCells) {
+      first.command({ type: 'place', cell, digit: answers[cell]! });
+    }
+    await first.until(() => first.view!.stage.type === 'finished');
+    await expect.poll(() => ana.records()).toHaveLength(1);
+
+    const [win] = await ana.records();
+    expect(win).toMatchObject({ mode: 'race', level: 'beginner', played: 1, won: 1 });
+    expect(win!.best).toBeGreaterThanOrEqual(0);
+    expect(await leo.records()).toEqual([
+      { mode: 'race', level: 'beginner', played: 1, won: 0, best: null },
+    ]);
+  });
+});
+
+describe('leaving', () => {
+  test('signing out closes only this session', async () => {
+    const phone = await Member.byEmail(world, north, 'two@example.com');
+    const computer = await Member.byEmail(world, south, 'two@example.com');
+    await phone.call('auth/sign-out', {});
+    expect((await phone.account()).profile).toBeNull();
+    expect((await computer.account()).profile).not.toBeNull();
+  });
+
+  test('deleting the account leaves nothing behind', async () => {
+    const ana = await Member.byEmail(world, north, 'gone@example.com');
+    const id = 'SELECT id FROM users WHERE email = $1';
+    const [user] = await world.database.query<{ id: string }>(id, ['gone@example.com']);
+    await ana.call('results', [soloWin(90)]);
+    const { cookie } = ana;
+    expect((await ana.call('auth/delete-user', {})).ok).toBe(true);
+
+    const again = await fetch(`http://${north}/api/account`, { headers: { cookie } });
+    expect(await again.json()).toMatchObject({ profile: null });
+    const [left] = await world.database.query<{ traces: number }>(
+      `SELECT (
+         (SELECT count(*) FROM users WHERE id = $1) +
+         (SELECT count(*) FROM sessions WHERE "userId" = $1) +
+         (SELECT count(*) FROM accounts WHERE "userId" = $1) +
+         (SELECT count(*) FROM results WHERE member = $1)
+       )::int AS traces`,
+      [user!.id],
+    );
+    expect(left!.traces).toBe(0);
+  });
+});
+
+describe('setting up', () => {
+  test('the tables are the ones the sign-in library expects', async () => {
+    const settings = { ...world.settings, hasLimits: true };
+    const { options } = createAuth(world.database, settings, () => undefined);
+    const { toBeCreated, toBeAdded } = await getMigrations(options);
+    expect([...toBeCreated, ...toBeAdded]).toEqual([]);
+  });
+
+  test('Apple gets a secret signed with the key', async () => {
+    const { privateKey } = await generateKeyPair('ES256', { extractable: true });
+    const { apple } = providersFrom({
+      APPLE_CLIENT_ID: 'com.example.sudoku',
+      APPLE_TEAM_ID: 'TEAM',
+      APPLE_KEY_ID: 'KEY',
+      APPLE_PRIVATE_KEY: (await exportPKCS8(privateKey)).replaceAll('\n', '\\n'),
+    });
+    const secret = await appleSecret(apple!);
+    expect(decodeProtectedHeader(secret)).toEqual({ alg: 'ES256', kid: 'KEY' });
+    expect(decodeJwt(secret)).toMatchObject({
+      iss: 'TEAM',
+      sub: 'com.example.sudoku',
+      aud: 'https://appleid.apple.com',
+    });
+  });
+
+  test('only the ways with all their keys are offered', () => {
+    expect(providersFrom({ GOOGLE_CLIENT_ID: 'half' })).toEqual({
+      google: null,
+      apple: null,
+      sendCode: null,
+    });
+  });
+});

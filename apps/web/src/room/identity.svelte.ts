@@ -1,7 +1,7 @@
+import { LONGEST_NAME } from '@sudoku/model';
+
 const NAME_KEY = 'sudoku.name';
 const seatKey = (code: string) => `sudoku.seat.${code}`;
-
-export const LONGEST_NAME = 20;
 
 class Identity {
   #name = $state(localStorage.getItem(NAME_KEY) ?? '');
