@@ -1,4 +1,5 @@
 import type { Candidate, House, Level, Square } from './board';
+import type { Score } from './score';
 import type { Award, Progress, Stall, Step } from './solver';
 
 export type Status = 'playing' | 'paused' | 'won' | 'lost';
@@ -8,14 +9,6 @@ export interface Rules {
   mistakeLimit: number | null;
   hintLimit: number | null;
   tidyNotes: boolean;
-}
-
-export interface Score {
-  total: number;
-  digits: number;
-  time: number;
-  multiplier: number;
-  climb: { taken: number; needed: number } | null;
 }
 
 export interface GameView {
@@ -50,7 +43,7 @@ export type Action =
 
 export type GameEvent =
   | { type: 'placed'; cell: number; digit: number }
-  | { type: 'scored'; cell: number; award: Award; multiplier: number }
+  | { type: 'scored'; cell: number; award: Award }
   | { type: 'mistakeMade'; cell: number; digit: number }
   | { type: 'houseCompleted'; house: House }
   | { type: 'digitCompleted'; digit: number }

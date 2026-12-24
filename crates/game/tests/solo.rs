@@ -1,9 +1,9 @@
 use proptest::prelude::*;
 use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid, House};
 use sudoku_game::solo::{
-    Action, Climb, Event, Feedback, Hint, Rejection, Rules, SavedSession, Session, Status,
+    Action, Event, Feedback, Hint, Rejection, Rules, SavedSession, Session, Status,
 };
-use sudoku_game::{Award, Board, Millis, Square};
+use sudoku_game::{Award, Board, Climb, Millis, Square};
 use sudoku_puzzles::{Puzzle, catalog};
 use sudoku_solver::Level;
 
@@ -50,11 +50,9 @@ fn misplace(session: &Session, cell: Cell) -> Action {
     }
 }
 
-fn reward_in(events: &[Event]) -> Option<(Award, u32)> {
+fn reward_in(events: &[Event]) -> Option<Award> {
     events.iter().find_map(|event| match event {
-        Event::Scored {
-            award, multiplier, ..
-        } => Some((*award, *multiplier)),
+        Event::Scored { award, .. } => Some(*award),
         _ => None,
     })
 }
@@ -334,10 +332,10 @@ fn digits_pay_by_technique_and_long_streaks_multiply_them() {
         assert_eq!(session.score().multiplier(), expected);
 
         let events = session.apply(place(&session, cell), Millis(1)).unwrap();
-        let (award, multiplier) = reward_in(&events).unwrap();
-        assert_eq!(multiplier, expected);
+        let award = reward_in(&events).unwrap();
+        assert_eq!(award.multiplier, expected);
         assert!([10, 15, 30, 60, 100, 150].contains(&award.points));
-        earned += award.points * multiplier;
+        earned += award.points * award.multiplier;
         assert_eq!(session.score().digits(), earned);
     }
     assert!(session.score().digits() > 53 * 10 * 2);

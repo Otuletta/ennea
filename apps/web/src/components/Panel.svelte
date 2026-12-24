@@ -6,11 +6,20 @@
     hero: string;
     heroRole?: 'timer' | 'heading';
     size?: 'small' | 'medium' | 'large';
+    raised?: boolean;
     beside?: Snippet;
     children?: Snippet;
   }
 
-  let { label, hero, heroRole, size = 'medium', beside, children }: Props = $props();
+  let {
+    label,
+    hero,
+    heroRole,
+    size = 'medium',
+    raised = false,
+    beside,
+    children,
+  }: Props = $props();
 
   const ROOM_FOR = { small: 16, medium: 11, large: Infinity };
 
@@ -18,7 +27,7 @@
   const isNumeric = $derived(/^[\d:]+$/.test(hero));
 </script>
 
-<header class={size}>
+<header class={[size, { raised }]}>
   <div class="heading">
     <div class="label">{@render label?.()}</div>
     <div
@@ -48,6 +57,10 @@
   header {
     position: relative;
     margin-top: calc(-40 * var(--u));
+  }
+
+  .raised {
+    margin-top: calc(-380 * var(--u));
   }
 
   .label {
@@ -100,7 +113,7 @@
       column-gap: calc(40 * var(--u));
       width: calc(684 * var(--u));
       min-height: calc(270 * var(--u));
-      padding-top: calc(60 * var(--u));
+      padding-top: calc(40 * var(--u));
       margin: 0;
     }
 

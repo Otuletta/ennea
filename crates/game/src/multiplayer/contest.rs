@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 use sudoku_core::{Cell, CellSet, Digit};
 use sudoku_puzzles::Puzzle;
 
-use super::rules::{BLOCKS, has_line, rope_for, time_between_cuts};
+use super::rules::{BLOCKS, blocks_of, has_line, rope_for, time_between_cuts};
 use super::{Mode, PlayerId, Rejection, TeamId};
 use crate::board::{Board, Edit, Square};
-use crate::{Award, Millis, insight::Progress};
+use crate::{Award, Millis, Score, insight::Progress};
 
 const FREEZE_PER_MISTAKE: Millis = Millis::from_secs(5);
 const LONGEST_FREEZE: Millis = Millis::from_secs(30);
@@ -28,14 +28,17 @@ pub struct Standing {
     pub team: TeamId,
     pub solved: usize,
     pub points: u32,
+    pub bonus: u32,
     pub mistakes: u32,
     pub forfeited: bool,
+    pub eliminated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Side {
     pub board: Board,
+    pub score: Score,
     pub solves: Vec<Solve>,
     pub mistakes: u32,
     pub forfeited: bool,
@@ -82,14 +85,6 @@ impl Side {
         !self.forfeited && self.eliminated_at.is_none()
     }
 
-    fn earnings(&self) -> u32 {
-        self.solves
-            .iter()
-            .filter_map(|solve| solve.award)
-            .map(|award| award.points)
-            .sum()
-    }
-
     pub fn solved_cells(&self) -> CellSet {
         self.solves.iter().map(|solve| solve.cell).collect()
     }
@@ -105,6 +100,7 @@ impl From<&Solve> for Progress {
             at: solve.at,
             cell: solve.cell,
             digit: solve.digit,
+            award: solve.award,
         }
     }
 }
@@ -116,8 +112,15 @@ impl Contest {
         teams: impl IntoIterator<Item = TeamId>,
         starts_at: Millis,
     ) -> Self {
+        let teams: Vec<_> = teams.into_iter().collect();
+        let sides_on_board = if mode.shares_one_board() {
+            teams.len().max(1)
+        } else {
+            1
+        };
         let side = Side {
             board: Board::new(puzzle.givens()),
+            score: Score::on_a_board_for(sides_on_board),
             solves: Vec::new(),
             mistakes: 0,
             forfeited: false,
@@ -162,15 +165,8 @@ impl Contest {
         self.next_cut
     }
 
-    pub fn points(&self, team: TeamId) -> u32 {
-        match &self.blocks {
-            Some(owners) => owners
-                .iter()
-                .filter(|&&owner| owner == Some(team))
-                .map(|_| 1)
-                .sum(),
-            None => self.sides.get(&team).map_or(0, Side::earnings),
-        }
+    pub fn score(&self, team: TeamId) -> Option<Score> {
+        self.sides.get(&team).map(|side| side.score)
     }
 
     pub fn board(&self, team: TeamId) -> Option<&Board> {
@@ -221,7 +217,7 @@ impl Contest {
                 player,
                 cell,
                 digit,
-                award: self.award_for(team, cell),
+                award: self.reward(team, cell),
             };
             self.settle(team, solve);
             let taken = self.take_block(team, cell);
@@ -273,10 +269,22 @@ impl Contest {
     pub fn is_over(&self) -> bool {
         let playing = self.sides.values().filter(|side| side.is_playing()).count();
         let survivors_needed = if self.mode.needs_rivals() { 2 } else { 1 };
-        playing < survivors_needed
-            || self.sides.values().any(|side| side.board.is_filled())
-            || self.is_rope_won()
-            || self.sides.keys().any(|&team| self.has_line(team))
+        playing < survivors_needed || self.is_decided()
+    }
+
+    pub(super) fn conclude(&mut self, now: Millis) -> Vec<Standing> {
+        let standings = self.standings();
+        let is_tied = standings.get(1).is_some_and(|second| second.place == 1);
+        let was_fought =
+            self.is_decided() || self.sides.values().any(|side| side.eliminated_at.is_some());
+        if is_tied || !was_fought {
+            return standings;
+        }
+        if let Some(side) = self.sides.get_mut(&standings[0].team) {
+            let elapsed = now.since(self.starts_at);
+            side.score.reward_speed(self.puzzle.level(), elapsed);
+        }
+        self.standings()
     }
 
     pub fn standings(&self) -> Vec<Standing> {
@@ -287,9 +295,10 @@ impl Contest {
                 Reverse(side.eliminated_at.map_or(u64::MAX, |at| at.0)),
                 Reverse(side.board.is_filled()),
                 Reverse(self.has_line(team)),
-                Reverse(self.points(team)),
+                Reverse(self.tally(team)),
                 Reverse(side.solves.len()),
                 side.mistakes,
+                Reverse(side.score.digits()),
             )
         };
         sides.sort_by_key(merit);
@@ -303,19 +312,34 @@ impl Contest {
                 place: tied.map_or(index + 1, |above| standings[above].place),
                 team,
                 solved: side.solves.len(),
-                points: self.points(team),
+                points: side.score.total(),
+                bonus: side.score.time(),
                 mistakes: side.mistakes,
                 forfeited: side.forfeited,
+                eliminated: side.eliminated_at.is_some(),
             });
         }
         standings
+    }
+
+    fn is_decided(&self) -> bool {
+        self.sides.values().any(|side| side.board.is_filled())
+            || self.is_rope_won()
+            || self.sides.keys().any(|&team| self.has_line(team))
+    }
+
+    fn tally(&self, team: TeamId) -> u32 {
+        if self.mode.is_decided_by_points() {
+            return self.score(team).map_or(0, |score| score.digits());
+        }
+        self.blocks.map_or(0, |owners| blocks_of(&owners, team))
     }
 
     fn is_rope_won(&self) -> bool {
         let Some(rope) = self.rope() else {
             return false;
         };
-        let points = || self.sides.values().map(Side::earnings);
+        let points = || self.sides.values().map(|side| side.score.digits());
         let lead = points().max().unwrap_or(0) - points().min().unwrap_or(0);
         lead >= rope
     }
@@ -366,11 +390,10 @@ impl Contest {
         Some(BlockTaken { team, block })
     }
 
-    fn award_for(&self, team: TeamId, cell: Cell) -> Option<Award> {
-        if !self.mode.pays_by_technique() {
-            return None;
-        }
-        Award::for_solving(&self.board(team)?.grid(), cell)
+    fn reward(&mut self, team: TeamId, cell: Cell) -> Option<Award> {
+        let side = self.sides.get_mut(&team)?;
+        side.score
+            .earn(Award::for_solving(&side.board.grid(), cell)?)
     }
 
     fn settle(&mut self, team: TeamId, solve: Solve) {
@@ -389,6 +412,7 @@ impl Contest {
     fn penalize(&mut self, team: TeamId, player: PlayerId, now: Millis) -> Millis {
         if let Some(side) = self.sides.get_mut(&team) {
             side.mistakes += 1;
+            side.score.break_streak();
         }
         let penalty = self.penalties.entry(player).or_default();
         penalty.mistakes += 1;

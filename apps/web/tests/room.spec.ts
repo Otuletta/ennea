@@ -1,9 +1,13 @@
+import type { Page } from '@playwright/test';
+
 import { blockOf } from '../src/play/cells';
 import { expect, test } from './support';
 
 test.describe.configure({ timeout: 45_000 });
 
 const heading = (name: string) => ({ name, exact: true });
+const digitAt = (page: Page, cell: number) =>
+  page.locator('.digits').first().locator('.square').nth(cell).locator('.digit');
 
 test('a race ends for everyone when somebody fills the board', async ({ party }) => {
   const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
@@ -42,7 +46,7 @@ test('in conquest every cell belongs to whoever solves it', async ({ party }) =>
 
   await ana.place(first, puzzle.answer(first));
   await expect(leo.cell(first)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(first)}$`));
-  await expect(ana.page.getByText('10 puntos')).toBeVisible();
+  await expect(ana.page.getByRole('img', { name: /^10 puntos, racha ×1/ })).toBeVisible();
   await expect(leo.page.getByText('Puesto 2 de 2')).toBeVisible();
 
   await puzzle.finish(ana, rest);
@@ -60,7 +64,7 @@ test('a duel ends when somebody pulls the whole rope', async ({ party }) => {
   await puzzle.finish(leo, puzzle.open.slice(0, 2));
   await expect(leo.page.getByText('Igualados')).toBeVisible();
 
-  await puzzle.finish(ana, puzzle.open.slice(2, 15));
+  await puzzle.finish(ana, puzzle.open.slice(2, 19));
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
   expect((await ana.digits()).includes(0)).toBe(true);
@@ -73,7 +77,7 @@ test('three blocks in a line win before the board is full', async ({ party }) =>
   const inBlock = (block: number) => puzzle.open.filter((cell) => blockOf(cell) === block);
 
   await puzzle.finish(leo, inBlock(4));
-  await expect(leo.page.getByText('1 bloque', { exact: true })).toBeVisible();
+  await expect(leo.page.locator('header').getByText('1 bloque')).toBeVisible();
   for (const block of [0, 1, 2]) await puzzle.finish(ana, inBlock(block));
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
@@ -109,13 +113,33 @@ test('a team shares the board, sees each other and wins together', async ({ part
   await leo.press('Señalar');
   await expect(ana.page.locator('.ping')).toBeVisible();
 
+  const [first, second] = puzzle.open as [number, number];
+  await ana.place(first, puzzle.answer(first));
+  await expect(leo.cell(first)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(first)}$`));
+  await leo.place(second, puzzle.answer(second));
+  for (const [{ page }, own, other] of [
+    [ana, first, second],
+    [leo, second, first],
+  ] as const) {
+    await expect(page.getByRole('img', { name: /^20 puntos, racha ×1/ })).toBeVisible();
+    const team = page.getByRole('list', { name: 'Equipo' }).getByRole('listitem');
+    await expect(team).toHaveText([/^Tú\s+10 puntos$/, /^(Ana|Leo)\s+10 puntos$/]);
+    const [mine, theirs] = await team.evaluateAll((rows) =>
+      rows.map((row) => getComputedStyle(row).color),
+    );
+    expect(mine).not.toBe(theirs);
+    await expect(digitAt(page, own)).toHaveCSS('color', mine!);
+    await expect(digitAt(page, other)).toHaveCSS('color', theirs!);
+  }
+
   const half = Math.floor(puzzle.open.length / 2);
   await Promise.all([
-    puzzle.finish(ana, puzzle.open.slice(0, half)),
+    puzzle.finish(ana, puzzle.open.slice(2, half)),
     puzzle.finish(leo, puzzle.open.slice(half)),
   ]);
   for (const { page } of guests) {
     await expect(page.getByRole('heading', heading('Resuelto entre todos'))).toBeVisible();
+    await expect(page.getByText(/puntos por los números y \d+ por el tiempo/)).toBeVisible();
   }
 });
 

@@ -13,4 +13,4 @@ pub use protocol::{Audience, CellNotes, Command, Event, Message, Rejection, Upda
 pub use recap::{Recap, TeamRecap, TurningPoint};
 pub use room::Room;
 pub use settings::{Access, Mode, Settings};
-pub use view::{ContestView, RoomView, Roster, StageView, TeamView};
+pub use view::{ContestView, MemberView, RoomView, Roster, StageView, TeamView};

@@ -49,7 +49,7 @@
   function openReview() {
     const { progress, stalls } = game.review();
     const track = { id: 0, name: '', tint: 'var(--mine)', solves: progress, stalls };
-    transition('screen', () => (replay = new Replay(game.board, [track], false)));
+    transition('screen', () => (replay = new Replay(game.board, [track])));
   }
 
   function closeReview() {

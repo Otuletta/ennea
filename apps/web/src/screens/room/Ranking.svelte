@@ -5,6 +5,7 @@
     tint: string;
     score: string;
     share: number;
+    detail: string;
     note: string;
   }
 </script>
@@ -33,7 +34,7 @@
   style:--columns={Math.min(rows.length, COLUMNS)}
   aria-label={text.standings}
 >
-  {#each rows as { id, name, tint, score, share, note } (id)}
+  {#each rows as { id, name, tint, score, share, detail, note } (id)}
     <li
       class={{ watched: id === watched, away: note !== '' }}
       animate:flip={{ duration: 420, easing: cubicOut }}
@@ -49,7 +50,7 @@
       >
         <span class="name">{name}</span>
         <span class="score">{score}</span>
-        {#if note}<small>{note}</small>{/if}
+        {#if note || detail}<small>{note || detail}</small>{/if}
       </svelte:element>
     </li>
   {/each}
@@ -160,6 +161,10 @@
       grid-auto-flow: column;
       gap: calc(5 * var(--u)) calc(28 * var(--u));
       line-height: 1.2;
+    }
+
+    small {
+      display: none;
     }
   }
 

@@ -96,7 +96,7 @@ impl Room {
                     to: Audience::Everyone,
                     event: Event::TeamsCut { teams, next_cut },
                 }];
-                messages.extend(self.finish_if_over());
+                messages.extend(self.finish_if_over(now));
                 messages
             }
             Stage::Finished(_) => return Err(Rejection::NothingToChange),
@@ -363,7 +363,7 @@ impl Room {
                 messages
             }
         };
-        messages.extend(self.finish_if_over());
+        messages.extend(self.finish_if_over(now));
         Ok(messages)
     }
 
@@ -423,7 +423,7 @@ impl Room {
         self.plan_departure(now);
 
         let mut messages = vec![self.roster_changed()];
-        messages.extend(self.finish_if_over());
+        messages.extend(self.finish_if_over(now));
         messages
     }
 
@@ -438,14 +438,14 @@ impl Room {
         }
     }
 
-    fn finish_if_over(&mut self) -> Option<Message> {
-        let Stage::Playing(contest) = &self.stage else {
+    fn finish_if_over(&mut self, now: Millis) -> Option<Message> {
+        let Stage::Playing(contest) = &mut self.stage else {
             return None;
         };
         if !contest.is_over() {
             return None;
         }
-        let standings = contest.standings();
+        let standings = contest.conclude(now);
         self.stage = Stage::Finished(contest.clone());
         Some(Message {
             to: Audience::Everyone,

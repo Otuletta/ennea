@@ -8,6 +8,7 @@
   import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import ScoreLine from '../../components/ScoreLine.svelte';
   import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import ToolButton from '../../components/ToolButton.svelte';
@@ -42,11 +43,11 @@
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
   const isEliminated = $derived(match.mine?.eliminated ?? false);
   const isOut = $derived(verdict !== null || isEliminated);
-  const score = $derived.by(() => {
-    const points = match.mine?.points ?? 0;
+  const standing = $derived.by(() => {
     if (room.mode === 'duel') return text.lead(match.lead);
-    if (room.mode === 'lines') return text.blocks(points);
-    return room.mode === 'conquest' ? text.points(points) : null;
+    if (room.mode === 'lines')
+      return text.blocks(match.blockCounts.get(match.mine?.team ?? -1) ?? 0);
+    return null;
   });
 
   $effect(() => {
@@ -62,9 +63,11 @@
 
 <svelte:window onkeydown={(event) => runKey(event, commandFor(event))} />
 
+{#snippet points()}<ScoreLine score={match.score} counting={!isOut} />{/snippet}
+
 {#snippet news()}
   {#if verdict}
-    <Message title={verdict} body={layout.isPhone ? text.recapSoon : ''} delay={300} large />
+    <Message title={verdict} body={text.earned(match.score)} delay={300} large />
   {:else if isEliminated}
     <Message title={text.eliminated} body={text.keepWatching(match.place, match.ranking.length)} />
   {/if}
@@ -74,11 +77,13 @@
   {#snippet panel()}
     <Panel hero={clock(match.seconds)} heroRole="timer" size="small">
       {#snippet label()}{MODES[room.mode]}, {LEVELS[room.settings.level].toLowerCase()}{/snippet}
+      {#if !layout.isPhone}{@render points()}{/if}
       {#if isOut && !layout.isPhone}{@render news()}{/if}
       {#snippet beside()}
+        {#if layout.isPhone}{@render points()}{/if}
         {#if !isOut}
           <div class="lines">
-            {#if score}<div class="standing">{score}</div>{/if}
+            {#if standing}<div class="standing">{standing}</div>{/if}
             {#if match.untilCut !== null && isPlaying}
               <div class={['standing', { danger: match.isInDanger }]}>
                 {match.isInDanger
@@ -170,7 +175,7 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: calc(22 * var(--u));
+    gap: calc(12 * var(--u));
     height: calc(78 * var(--u));
   }
 

@@ -16,9 +16,8 @@ test.beforeEach(async ({ page, table }) => {
 });
 
 test('shows where the player got stuck and what was missing', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Atascos' })).toBeVisible();
-  const stall = page.getByRole('listitem').getByRole('button').first();
-  await expect(stall).toContainText('40 s sin avanzar');
+  await expect(page.getByRole('heading', { name: 'Momentos' })).toBeVisible();
+  const stall = page.getByRole('listitem').getByRole('button', { name: '40 s sin avanzar' });
   const technique = await stall.locator('span').innerText();
   await stall.click();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();
@@ -33,6 +32,23 @@ test('moves through the game with the keyboard', async ({ page, table }) => {
   await expect.poll(placed).toBeGreaterThan(81 - open.length);
   await page.keyboard.press('End');
   await expect.poll(placed).toBe(81);
+});
+
+test('plays at the pace of the game and as fast as asked', async ({ page }) => {
+  const seconds = async () => Number(await page.getByRole('slider').getAttribute('aria-valuenow'));
+  const elapsed = async (time: number) => {
+    const before = await seconds();
+    await page.clock.runFor(time);
+    return (await seconds()) - before;
+  };
+
+  await page.keyboard.press('Home');
+  await page.getByRole('button', { name: 'Ver la partida' }).click();
+  expect(await elapsed(5_000)).toBeCloseTo(5, -1);
+  await page.getByRole('button', { name: 'Velocidad ×1' }).click();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('button', { name: 'Velocidad ×4' })).toBeVisible();
+  expect(await elapsed(5_000)).toBeCloseTo(20, -1);
 });
 
 test('goes back to the finished board', async ({ page }) => {

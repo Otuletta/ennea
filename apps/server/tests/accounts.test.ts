@@ -233,6 +233,7 @@ describe('results', () => {
     const [win] = await ana.records();
     expect(win).toMatchObject({ mode: 'race', level: 'beginner', played: 1, won: 1 });
     expect(win!.best).toBeGreaterThanOrEqual(0);
+    expect(win!.points).toBe(first.contest.score.total);
     expect(await leo.records()).toEqual([
       { mode: 'race', level: 'beginner', played: 1, won: 0, best: null, points: null },
     ]);

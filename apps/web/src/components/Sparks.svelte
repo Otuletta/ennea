@@ -32,7 +32,7 @@
   >
     {#if spark.award}
       <span>
-        +{spark.award.points * (spark.multiplier ?? 1)}
+        +{spark.award.points * spark.award.multiplier}
         {#if spark.award.points >= NOTABLE}<small>
             {techniqueName(spark.award.technique)}
           </small>{/if}

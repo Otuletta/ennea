@@ -9,6 +9,8 @@
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import ScoreLine from '../../components/ScoreLine.svelte';
+  import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { Replay } from '../../replay/replay.svelte';
@@ -16,19 +18,15 @@
   import type { Room } from '../../room/room.svelte';
   import { TRAITS } from '../../room/modes';
   import { OWN_TINT } from '../../room/teams';
-  import { LEVELS, MODES, clock, text } from '../../text/es';
-  import { techniqueName } from '../../text/lessons';
-  import MomentList from '../review/MomentList.svelte';
+  import { LEVELS, MODES, clock, numeral, text } from '../../text/es';
   import Moments from '../review/Moments.svelte';
   import Stuck from '../review/Stuck.svelte';
   import Timeline from '../review/Timeline.svelte';
   import { describeOutcome } from './outcome';
   import Ranking from './Ranking.svelte';
-  import { bestMoves, playerTracks, teamTracks } from './recap-tracks';
+  import { playerTracks, teamTracks } from './recap-tracks';
 
-  const LEAST_POINTS = 20;
-  const MOST_MOVES = 3;
-  const ROOM = 310;
+  const ROOM = 360;
   const LESSON_ROOM = 340;
   const SECOND_ROW = 58;
 
@@ -43,69 +41,73 @@
   let { room, match, recap, onleave, onsearch }: Props = $props();
 
   const mode = $derived(room.mode);
-  const { sharesBoard, paysPoints } = $derived(TRAITS[mode]);
+  const { sharesBoard, isDecidedByPoints } = $derived(TRAITS[mode]);
   const standings = $derived(match.standings ?? []);
   const outcome = $derived(describeOutcome(room, match, standings));
-  const turningPoint = $derived(recap.turningPoint?.at ?? null);
 
   const replay = untrack(() => {
     const tracks =
       mode === 'coop' ? playerTracks(recap, room.teams) : teamTracks(recap, room.teams);
-    return new Replay(match.board, tracks, sharesBoard);
+    const turn = recap.turningPoint?.decisive;
+    return new Replay(match.board, tracks, { sharesBoard, turn });
   });
 
+  const hasEnded = $derived(replay.at >= replay.duration);
+  const best = $derived(Math.max(1, ...standings.map(({ points }) => points)));
   const rows = $derived.by(() => {
     if (mode === 'coop') {
-      return replay.tracks.map(({ id, tint, solves }) => ({
-        id,
-        name: room.teams.nameOf(id),
-        tint,
-        score: String(solves.length),
-        share: solves.length / replay.total,
-        note: '',
-      }));
+      return replay.tracks.map(({ id, tint }) => {
+        const name = room.teams.nameOf(id);
+        return { id, name, tint, ...tallyOf(id), detail: '', note: '' };
+      });
     }
-    const countsPoints = paysPoints || mode === 'lines';
-    const best = Math.max(1, ...standings.map(({ points }) => points));
-    return standings.map(({ team, points, solved, forfeited }) => ({
-      id: team,
-      name: room.teams.of(team)?.name ?? '',
-      tint: room.teams.of(team)?.tint ?? OWN_TINT,
-      score: countsPoints ? String(points) : `${solved} / ${replay.total}`,
-      share: countsPoints ? points / best : solved / replay.total,
-      note: noteOn(team, forfeited),
-    }));
+    return standings.map(({ team, points, bonus, forfeited, eliminated }) => {
+      const { name = '', tint = OWN_TINT } = room.teams.of(team) ?? {};
+      const note = forfeited ? text.gaveUp : eliminated ? text.eliminated : '';
+      if (!hasEnded) return { id: team, name, tint, ...tallyOf(team), detail: '', note };
+      const { score, share } = tallyOf(team, points);
+      const detail = [progressOf(team), bonus > 0 ? text.bonus(bonus) : ''];
+      return {
+        id: team,
+        name,
+        tint,
+        score,
+        share,
+        detail: detail.filter(Boolean).join(', '),
+        note,
+      };
+    });
   });
 
-  function noteOn(team: TeamId, forfeited: boolean): string {
-    if (forfeited) return text.gaveUp;
-    const wasEliminated = match.ranking.some((side) => side.team === team && side.eliminated);
-    return wasEliminated ? text.eliminated : '';
+  function tallyOf(id: number, points = earnedBy(id)): { score: string; share: number } {
+    const share = isDecidedByPoints ? points / best : replay.solvesOf(id).length / replay.total;
+    return { score: numeral(points), share };
+  }
+
+  function earnedBy(id: number): number {
+    return replay
+      .solvesOf(id)
+      .reduce((sum, { award }) => sum + (award ? award.points * award.multiplier : 0), 0);
+  }
+
+  function progressOf(team: TeamId): string {
+    if (mode === 'lines') return text.blocks(match.blockCounts.get(team) ?? 0);
+    return sharesBoard ? '' : text.progress(replay.solvesOf(team).length, replay.total);
   }
 
   const under = $derived.by(() => {
     if (replay.stall) return LESSON_ROOM;
     return rows.length > 4 ? ROOM + SECOND_ROW : ROOM;
   });
-  const moves = $derived(
-    bestMoves(recap, LEAST_POINTS, MOST_MOVES).map(({ at, player, award }) => ({
-      at,
-      title: techniqueName(award!.technique),
-      detail: text.bestMove(award!.points, room.teams.nameOf(player), clock(Math.floor(at / 1000))),
-      open: () => replay.seek(at),
-    })),
-  );
 </script>
 
 {#snippet highlights()}
-  {#if mode === 'coop' || !sharesBoard}
-    <Moments {replay} />
-  {:else if moves.length > 0}
-    <MomentList title={text.bestMoves} moments={moves} tone="var(--soft)" />
-  {/if}
+  <Moments {replay} authorOf={({ player }) => room.teams.nameOf(player ?? -1)} />
 {/snippet}
 
-{#snippet timeline()}<Timeline {replay} mark={turningPoint} />{/snippet}
+{#snippet total()}<p class="total">{text.total(match.score)}</p>{/snippet}
+
+{#snippet timeline()}<Timeline {replay} />{/snippet}
 
 {#snippet ranking()}
   <Ranking
@@ -121,7 +123,7 @@
   {:else if room.isHost}
     <Pill large main onclick={() => room.send({ type: 'backToLobby' })}>{text.backToRoom}</Pill>
   {:else if room.host}
-    <p>{text.hostDecides(room.host.name)}</p>
+    <p class="wait">{text.hostDecides(room.host.name)}</p>
   {/if}
 {/snippet}
 
@@ -131,6 +133,7 @@
       hero={layout.isPhone ? outcome : clock(Math.floor(replay.at / 1000))}
       heroRole={layout.isPhone ? 'heading' : undefined}
       size="small"
+      raised
     >
       {#snippet label()}
         {MODES[mode]}, {LEVELS[room.settings.level].toLowerCase()}{#if layout.isPhone}, {clock(
@@ -138,10 +141,15 @@
           )}{/if}
       {/snippet}
       {#if !layout.isPhone}<h1>{outcome}</h1>{/if}
-      {#if turningPoint !== null && !replay.stall}
-        <button class="turning" onclick={() => replay.seek(turningPoint)}>
-          {text.turningPoint}, {clock(Math.floor(turningPoint / 1000))}
-        </button>
+      {#if layout.isUpright}
+        {@render total()}
+      {:else if !layout.isPhone && !replay.stall}
+        <div class="tally">
+          <ScoreLine score={match.score} />
+          {#if mode === 'coop' && match.score.time > 0}
+            <p class="bonus">{text.bonus(match.score.time)}</p>
+          {/if}
+        </div>
       {/if}
       {#if !layout.isPhone}{@render highlights()}{/if}
       {#snippet beside()}
@@ -150,12 +158,21 @@
     </Panel>
   {/snippet}
 
-  {#snippet slab()}<Board play={replay} />{/snippet}
+  {#snippet slab()}
+    <Board play={replay}>
+      {#snippet layer()}<Sparks sparks={replay.sparks} />{/snippet}
+    </Board>
+  {/snippet}
 
   {#snippet deck()}
     {#if layout.isTurned}
       <div class="review companion">
-        {#if replay.stall}{@render highlights()}{:else}{@render ranking()}{/if}
+        {#if replay.stall}
+          {@render highlights()}
+        {:else}
+          {@render total()}
+          {@render ranking()}
+        {/if}
       </div>
     {/if}
     {#if !layout.isPhone}
@@ -202,20 +219,6 @@
     text-wrap: balance;
   }
 
-  .turning {
-    margin-bottom: calc(18 * var(--u));
-    text-decoration: underline dotted;
-    text-underline-offset: 0.25em;
-    text-align: left;
-    transition: color 0.2s ease;
-  }
-
-  @media (hover: hover) {
-    .turning:hover {
-      color: var(--ink);
-    }
-  }
-
   .next {
     display: grid;
     flex: none;
@@ -223,7 +226,16 @@
     height: calc(78 * var(--u));
   }
 
-  p {
+  .total {
+    margin: 0;
+    color: var(--soft);
+  }
+
+  .bonus {
+    margin: calc(-6 * var(--u)) 0 calc(10 * var(--u));
+  }
+
+  .wait {
     max-width: calc(240 * var(--u));
     margin: 0;
     font-size: max(13px, calc(17 * var(--u)));
@@ -233,22 +245,25 @@
     color: var(--soft);
   }
 
-  :global([data-layout='tall']) .turning {
-    margin-bottom: calc(6 * var(--u));
+  :global([data-layout='tall']) {
+    h1 {
+      margin-bottom: calc(4 * var(--u));
+    }
+
+    .tally {
+      display: flex;
+      align-items: baseline;
+      gap: calc(16 * var(--u));
+    }
+
+    .bonus {
+      margin: 0;
+    }
   }
 
   :global([data-layout~='phone']) {
-    .turning {
-      position: relative;
-      margin: 0;
-      padding: calc(4 * var(--u)) 0;
-      line-height: 1.5;
-    }
-
-    .turning::after {
-      content: '';
-      position: absolute;
-      inset: calc(50% - 22px) -8px;
+    .total {
+      margin-top: calc(9 * var(--u));
     }
 
     .review {
@@ -258,7 +273,7 @@
       gap: calc(14 * var(--u));
     }
 
-    p {
+    .wait {
       flex: 1;
       max-width: none;
       padding: calc(18 * var(--u)) 0;
@@ -269,6 +284,13 @@
 
   :global([data-layout~='turned']) .review {
     padding-top: calc(12 * var(--u));
+    gap: calc(8 * var(--u));
+
+    .total {
+      margin: 0 calc(8 * var(--u));
+      font-size: max(13px, calc(19 * var(--u)));
+      line-height: 1.3;
+    }
 
     &:not(.companion) {
       align-self: end;

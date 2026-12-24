@@ -1,6 +1,6 @@
-import type { Recap, Solve } from '@sudoku/model';
+import type { Recap } from '@sudoku/model';
 
-import type { Track } from '../../replay/replay.svelte';
+import type { Track } from '../../replay/track';
 import { OWN_TINT, type Teams } from '../../room/teams';
 
 export function teamTracks({ teams: recaps }: Recap, teams: Teams): Track[] {
@@ -27,12 +27,4 @@ export function playerTracks({ teams: recaps }: Recap, teams: Teams): Track[] {
       solves: recap.solves.filter(({ player }) => player === id),
       stalls: index === 0 ? recap.stalls : [],
     }));
-}
-
-export function bestMoves({ teams: recaps }: Recap, least: number, most: number): Solve[] {
-  return recaps
-    .flatMap(({ solves }) => solves)
-    .filter(({ award }) => award !== null && award.points >= least)
-    .sort((a, b) => b.award!.points - a.award!.points || a.at - b.at)
-    .slice(0, most);
 }

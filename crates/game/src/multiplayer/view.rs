@@ -1,10 +1,12 @@
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use sudoku_core::CellSet;
 use sudoku_solver::Level;
 
 use super::rules::BLOCKS;
-use super::{Access, Contest, Player, PlayerId, Settings, Standing, TeamId};
-use crate::{Board, Millis};
+use super::{Access, Contest, Player, PlayerId, Settings, Solve, Standing, TeamId};
+use crate::{Award, Board, Millis, ScoreView};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +20,7 @@ pub struct Roster {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct TeamView {
+    pub place: usize,
     pub team: TeamId,
     pub solved: CellSet,
     pub points: u32,
@@ -26,12 +29,21 @@ pub struct TeamView {
     pub eliminated: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MemberView {
+    pub player: PlayerId,
+    pub solved: CellSet,
+    pub points: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContestView {
     pub level: Level,
     pub starts_at: Millis,
     pub board: Board,
+    pub score: ScoreView,
+    pub members: Vec<MemberView>,
     pub teams: Vec<TeamView>,
     pub frozen_until: Option<Millis>,
     pub rope: Option<u32>,
@@ -62,14 +74,20 @@ pub struct RoomView {
 impl ContestView {
     pub(super) fn new(contest: &Contest, viewer: &Player) -> Option<Self> {
         let teams = contest
-            .sides()
-            .map(|(team, side)| TeamView {
-                team,
-                solved: side.solved_cells(),
-                points: contest.points(team),
-                mistakes: side.mistakes,
-                forfeited: side.forfeited,
-                eliminated: side.eliminated_at.is_some(),
+            .standings()
+            .into_iter()
+            .map(|standing| TeamView {
+                place: standing.place,
+                team: standing.team,
+                solved: contest
+                    .solves(standing.team)
+                    .iter()
+                    .map(|solve| solve.cell)
+                    .collect(),
+                points: standing.points,
+                mistakes: standing.mistakes,
+                forfeited: standing.forfeited,
+                eliminated: standing.eliminated,
             })
             .collect();
 
@@ -77,6 +95,8 @@ impl ContestView {
             level: contest.puzzle().level(),
             starts_at: contest.starts_at(),
             board: contest.board(viewer.team)?.clone(),
+            score: contest.score(viewer.team)?.into(),
+            members: members(contest.solves(viewer.team)),
             teams,
             frozen_until: contest.frozen_until(viewer.id),
             rope: contest.rope(),
@@ -84,4 +104,18 @@ impl ContestView {
             next_cut: contest.next_cut(),
         })
     }
+}
+
+fn members(solves: &[Solve]) -> Vec<MemberView> {
+    let mut members = BTreeMap::new();
+    for solve in solves {
+        let member = members.entry(solve.player).or_insert(MemberView {
+            player: solve.player,
+            solved: CellSet::EMPTY,
+            points: 0,
+        });
+        member.solved.insert(solve.cell);
+        member.points += solve.award.as_ref().map_or(0, Award::total);
+    }
+    members.into_values().collect()
 }

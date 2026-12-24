@@ -2,7 +2,7 @@ use serde::Serialize;
 use sudoku_core::{Cell, Digit, Grid};
 use sudoku_solver::{CandidateGrid, Step, path_to_placement};
 
-use crate::Millis;
+use crate::{Award, Millis};
 
 const MOST_STALLS: usize = 3;
 const STALL_FACTOR: u64 = 2;
@@ -13,6 +13,7 @@ pub struct Progress {
     pub at: Millis,
     pub cell: Cell,
     pub digit: Digit,
+    pub award: Option<Award>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

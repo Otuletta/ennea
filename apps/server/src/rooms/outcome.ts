@@ -21,6 +21,7 @@ export function resultsOf(code: string, replica: Replica, endedAt: number): Memb
     const member = replica.seats.memberAs(id);
     if (!member) return [];
     const isFilled = hasFilledBoard(replica, id);
+    const standing = stage.standings.find((side) => side.team === team);
     const isChampion = champions.length === 1 && champions[0] === team && presence !== 'gone';
     return {
       id: `${code}/${startsAt}/${id}`,
@@ -29,7 +30,7 @@ export function resultsOf(code: string, replica: Replica, endedAt: number): Memb
       level,
       won: isChampion && (mode !== 'coop' || isFilled),
       seconds: isFilled ? Math.round((endedAt - startsAt) / 1000) : null,
-      points: null,
+      points: standing?.points ?? null,
     };
   });
 }

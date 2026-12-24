@@ -7,9 +7,9 @@ use thiserror::Error;
 use super::clock::Clock;
 use super::hint::mistakes;
 use super::history::{History, touched};
-use super::{Action, Event, Feedback, Hint, Rejection, Review, Rules, Score};
+use super::{Action, Event, Feedback, Hint, Rejection, Review, Rules};
 use crate::board::{Board, Edit, Square};
-use crate::{Award, Millis, insight::Progress};
+use crate::{Award, Millis, Score, insight::Progress};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -259,8 +259,14 @@ impl Session {
             if let Some(digit) = self.board.digit(cell)
                 && self.puzzle.is_correct(cell, digit)
             {
-                awards.extend(self.reward(cell));
-                self.progress.push(Progress { at, cell, digit });
+                let award = self.reward(cell);
+                awards.extend(award.map(|award| Event::Scored { cell, award }));
+                self.progress.push(Progress {
+                    at,
+                    cell,
+                    digit,
+                    award,
+                });
             }
         }
 
@@ -293,19 +299,13 @@ impl Session {
         houses.chain(digits).collect()
     }
 
-    fn reward(&mut self, cell: Cell) -> Option<Event> {
+    fn reward(&mut self, cell: Cell) -> Option<Award> {
         if self.progress.iter().any(|solved| solved.cell == cell) {
             return None;
         }
         let mut before = self.solved_grid();
         before.set(cell, None);
-        let award = Award::for_solving(&before, cell)?;
-        let multiplier = self.score.earn(award.points)?;
-        Some(Event::Scored {
-            cell,
-            award,
-            multiplier,
-        })
+        self.score.earn(Award::for_solving(&before, cell)?)
     }
 
     fn solved_grid(&self) -> Grid {

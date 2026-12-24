@@ -3,17 +3,17 @@
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion, Tween } from 'svelte/motion';
 
-  import { land } from '../../components/transitions';
-  import type { Score } from '../../engine';
-  import { numeral, text } from '../../text/es';
+  import type { Score } from '../engine';
+  import { numeral, text } from '../text/es';
+  import { land } from './transitions';
 
   interface Props {
     score: Score;
-    counting: boolean;
-    isRecord: boolean;
+    counting?: boolean;
+    isRecord?: boolean;
   }
 
-  let { score, counting, isRecord }: Props = $props();
+  let { score, counting = false, isRecord = false }: Props = $props();
 
   const total = new Tween(
     untrack(() => score.total),

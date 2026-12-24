@@ -5,6 +5,7 @@
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import ToolButton from '../../components/ToolButton.svelte';
   import type { Level } from '../../engine';
@@ -30,7 +31,7 @@
 
 <Scene under={replay.stall ? LESSON_ROOM : ROOM}>
   {#snippet panel()}
-    <Panel hero={clock(Math.floor(replay.at / 1000))}>
+    <Panel hero={clock(Math.floor(replay.at / 1000))} raised>
       {#snippet label()}{LEVELS[level]}{/snippet}
       {#if !layout.isPhone}<Moments {replay} />{/if}
       {#snippet beside()}
@@ -38,7 +39,11 @@
       {/snippet}
     </Panel>
   {/snippet}
-  {#snippet slab()}<Board play={replay} />{/snippet}
+  {#snippet slab()}
+    <Board play={replay}>
+      {#snippet layer()}<Sparks sparks={replay.sparks} />{/snippet}
+    </Board>
+  {/snippet}
   {#snippet deck()}
     {#if layout.isTurned}<div class="companion"><Moments {replay} /></div>{/if}
     {#if !layout.isPhone}

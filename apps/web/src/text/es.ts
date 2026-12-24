@@ -1,4 +1,4 @@
-import type { Level, Mode, Person, RecordView, Score, SignInWay } from '@sudoku/model';
+import type { Award, Level, Mode, Person, RecordView, Score, SignInWay } from '@sudoku/model';
 
 import { count, list } from './lists';
 
@@ -107,7 +107,9 @@ export const text = {
     return `${points}, racha ×${multiplier}${next}`;
   },
   record: 'Récord',
-  earned: ({ digits, time }: Score, best: number | null) => {
+  bonus: (points: number) => `+${numeral(points)} por el tiempo`,
+  progress: (solved: number, total: number) => `${solved} / ${total}`,
+  earned: ({ digits, time }: Score, best: number | null = null) => {
     const parts =
       time > 0
         ? `${numeral(digits)} puntos por los números y ${numeral(time)} por el tiempo.`
@@ -220,15 +222,16 @@ export const text = {
   timeline: 'Momento de la partida',
   playReplay: 'Ver la partida',
   pauseReplay: 'Parar',
-  stalls: 'Atascos',
-  noStalls: 'Sin atascos.',
-  stallsOf: (name: string) => `Atascos de ${name}`,
-  noStallsOf: (name: string) => `${name}: sin atascos.`,
+  moments: 'Momentos',
+  momentsOf: (name: string) => `Momentos de ${name}`,
+  noMoments: 'Sin atascos.',
+  noMomentsOf: (name: string) => `${name}: sin atascos.`,
   stuck: 'sin avanzar',
-  stalled: (time: string, lasted: string) => `${lasted} sin avanzar desde ${time}`,
+  stalled: (time: string, lasted: string) => `${lasted} sin avanzar, ${time}`,
   turningPoint: 'Momento decisivo',
-  bestMoves: 'Mejores jugadas',
-  bestMove: (points: number, name: string, time: string) => `+${points}, ${name}, ${time}`,
+  move: ({ points, multiplier }: Award, name: string, time: string) =>
+    [`+${numeral(points * multiplier)}`, name, time].filter(Boolean).join(', '),
+  speed: (speed: number) => `Velocidad ×${speed}`,
 
   room: 'Sala',
   askName: '¿Cómo te llamas?',
@@ -265,6 +268,9 @@ export const text = {
 
   position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
   points: (points: number) => count(points, 'punto', 'puntos'),
+  fewPoints: (points: number) => `${numeral(points)} pts`,
+  total: ({ total, time }: Score) =>
+    `${count(total, 'punto', 'puntos')}${time > 0 ? `, ${numeral(time)} por el tiempo` : ''}`,
   pointsUnit: (points: number) => (points === 1 ? 'punto' : 'puntos'),
   blocks: (blocks: number) => count(blocks, 'bloque', 'bloques'),
   lead: (points: number) => {
@@ -289,7 +295,6 @@ export const text = {
 
   victory: 'Has ganado',
   teamVictory: 'Habéis ganado',
-  recapSoon: 'Ahora veréis la partida entera.',
   coopVictory: 'Resuelto entre todos',
   coopAbandoned: 'Partida terminada',
   defeat: (name: string) => `Gana ${name}`,

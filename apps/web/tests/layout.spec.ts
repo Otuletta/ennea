@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import type { FriendsView, Invitation, Person } from '@sudoku/model';
 
@@ -143,6 +143,7 @@ test('a game with a long hint fits every window', async ({ page, table }) => {
 });
 
 test('a won game fits every window', async ({ page, table }) => {
+  test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('sudoku.best', '{"medium":29999}'));
   await table.open(savedGame(MEDIUM, open.slice(2)));
   const [first, last] = open as [number, number];
@@ -175,7 +176,7 @@ const ROOMS = [
   ['conquest', 3],
   ['lines', 8],
   ['survival', 8],
-  ['coop', 3],
+  ['coop', 8],
 ] as const;
 
 for (const [mode, size] of ROOMS) {
@@ -192,16 +193,38 @@ for (const [mode, size] of ROOMS) {
   });
 }
 
-test('crowded results with a stall fit every window', async ({ party }) => {
-  test.setTimeout(90_000);
-  const guests = await party.gather('survival', 'beginner', NAMES);
-  const { page } = guests[0]!;
-  const puzzle = await party.start(guests);
-  await page.waitForTimeout(STALL);
-  await puzzle.finish(guests[0]!);
-  await expect(page.getByText(/sin avanzar/)).toBeVisible();
-  await expectToFit(page, 'results with a stall');
+for (const mode of ['coop', 'survival'] as const) {
+  test(`crowded ${mode} results full of moments fit every window`, async ({ party }) => {
+    test.setTimeout(90_000);
+    const guests = await party.gather(mode, 'hard', NAMES);
+    const { page } = guests[0]!;
+    const puzzle = await party.start(guests);
+    for (const [from, to] of [[0, 6], [6, 12], [12]] as const) {
+      await page.waitForTimeout(STALL);
+      await puzzle.finish(guests[0]!, puzzle.open.slice(from, to));
+    }
+    await expect(momentsOn(page)).toHaveCount(4);
+    await expectToFit(page, `crowded ${mode} results`);
+  });
+}
+
+test('a review full of moments fits every window', async ({ page, table }) => {
+  test.setTimeout(60_000);
+  await page.clock.install();
+  await table.open(savedGame(MEDIUM));
+  for (const [index, cell] of open.entries()) {
+    if ([5, 15, 25].includes(index)) await page.clock.runFor(40_000);
+    await table.place(cell, Number(MEDIUM.solution[cell]));
+  }
+  await page.clock.runFor(2_000);
+  await page.getByRole('button', { name: 'Repasar' }).click();
+  await expect(momentsOn(page)).toHaveCount(4);
+  await expectToFit(page, 'review');
 });
+
+function momentsOn(page: Page): Locator {
+  return page.getByRole('listitem').getByRole('button', { name: /sin avanzar|^\D+\+\d+/ });
+}
 
 async function mockFriends(page: Page, names: string[], invitations: Invitation[]): Promise<void> {
   const profile = { name: 'Ana', email: 'ana@example.com' };

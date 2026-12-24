@@ -17,7 +17,7 @@ impl Mode {
         matches!(self, Self::Conquest | Self::Lines)
     }
 
-    pub const fn pays_by_technique(self) -> bool {
+    pub const fn is_decided_by_points(self) -> bool {
         matches!(self, Self::Conquest | Self::Duel)
     }
 

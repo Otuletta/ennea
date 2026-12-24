@@ -6,7 +6,6 @@ export interface Spark {
   cell: number;
   tint: string;
   award?: Award;
-  multiplier?: number;
 }
 
 export class Sparks {

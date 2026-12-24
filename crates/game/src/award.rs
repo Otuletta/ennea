@@ -5,6 +5,7 @@ use sudoku_solver::{Level, Technique, bottleneck};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Award {
     pub points: u32,
+    pub multiplier: u32,
     pub technique: Technique,
 }
 
@@ -13,8 +14,13 @@ impl Award {
         let technique = bottleneck(grid, cell)?;
         Some(Self {
             points: points_for(technique.level()),
+            multiplier: 1,
             technique,
         })
+    }
+
+    pub fn total(&self) -> u32 {
+        self.points * self.multiplier
     }
 }
 

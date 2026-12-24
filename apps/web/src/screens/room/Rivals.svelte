@@ -2,18 +2,22 @@
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
 
+  import type { TeamId } from '@sudoku/model';
+
   import MiniBoard from '../../components/MiniBoard.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { CELLS } from '../../play/cells';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
   import { OWN_TINT } from '../../room/teams';
-  import { text } from '../../text/es';
+  import { numeral, text } from '../../text/es';
   import BlockMap from './BlockMap.svelte';
   import Ranking from './Ranking.svelte';
   import Rope from './Rope.svelte';
 
   const CROWDS = [2, 6, Infinity];
   const BLOCKS_IN_LINE = 3;
+  const SMALL_GROUP = 3;
 
   let { match, room }: { match: Match; room: Room } = $props();
 
@@ -30,42 +34,59 @@
       id: team,
       name: room.teams.of(team)?.name ?? '',
       tint: room.teams.of(team)?.tint ?? OWN_TINT,
-      score: String(points),
-      share: Math.min(1, points / shareBase),
+      score: numeral(points),
+      share: room.mode === 'lines' ? blocksOf(team) / BLOCKS_IN_LINE : points / best,
+      detail: room.mode === 'lines' ? text.blocks(blocksOf(team)) : '',
       note: forfeited ? text.gaveUp : '',
     })),
   );
-  const shareBase = $derived(
-    room.mode === 'lines' ? BLOCKS_IN_LINE : Math.max(1, match.ranking[0]!.points),
-  );
+  const best = $derived(Math.max(1, ...match.ranking.map(({ points }) => points)));
+  const earned = $derived(new Map(match.members.map(({ player, points }) => [player, points])));
+  const team = $derived([
+    { id: room.you, name: text.you, tint: OWN_TINT, presence: 'online' },
+    ...room.teams.mates.map(({ id, name, presence }) => {
+      return { id, name, tint: room.teams.tintOfPlayer(id), presence };
+    }),
+  ]);
+  const isCrowd = $derived((room.mode === 'coop' ? team : rivals).length > SMALL_GROUP);
+  const pointsText = $derived.by(() => {
+    if (layout.name === 'wide') return text.points;
+    return layout.isPhone && isCrowd ? numeral : text.fewPoints;
+  });
   const columns = $derived(CROWDS.findIndex((most) => rivals.length <= most) + 1);
+
+  function blocksOf(team: TeamId): number {
+    return Math.min(BLOCKS_IN_LINE, match.blockCounts.get(team) ?? 0);
+  }
 </script>
 
 {#if room.mode === 'duel'}
   <Rope {match} teams={room.teams} {given} />
 {:else if room.mode === 'conquest' || room.mode === 'lines'}
   <div class="shared">
-    {#if room.mode === 'lines'}<BlockMap {match} teams={room.teams} />{/if}
+    {#if room.mode === 'lines' && !(layout.isTurned && isCrowd)}
+      <BlockMap {match} teams={room.teams} />
+    {/if}
     <Ranking {rows} />
   </div>
 {:else if room.mode === 'coop'}
-  <ul class="mates" aria-label={text.team}>
-    {#each room.teams.mates as { id, name, presence } (id)}
-      <li class={{ away: presence !== 'online' }} style:--tint={room.teams.tintOfPlayer(id)}>
-        {name}
-        {#if presence !== 'online'}
-          <small>{presence === 'gone' ? text.gaveUp : text.offline}</small>
-        {/if}
+  <ul class={['mates', { crowd: isCrowd }]} aria-label={text.team}>
+    {#each team as { id, name, tint, presence } (id)}
+      <li class={{ away: presence !== 'online' }} style:--tint={tint}>
+        <span>{name}</span>
+        <small>
+          {#if presence === 'online'}
+            {pointsText(earned.get(id) ?? 0)}
+          {:else}
+            {presence === 'gone' ? text.gaveUp : text.offline}
+          {/if}
+        </small>
       </li>
     {/each}
   </ul>
 {:else}
-  <ul
-    class={['boards', { crowd: rivals.length > 3 }]}
-    style:--columns={columns}
-    aria-label={text.rivals}
-  >
-    {#each rivals as { team, solved, forfeited, eliminated, tint, name } (team)}
+  <ul class={['boards', { crowd: isCrowd }]} style:--columns={columns} aria-label={text.rivals}>
+    {#each rivals as { team, solved, points, forfeited, eliminated, tint, name } (team)}
       <li
         class={{ away: forfeited || eliminated }}
         animate:flip={{ duration: 420, easing: cubicOut }}
@@ -77,9 +98,10 @@
           {#if forfeited}
             {text.gaveUp}
           {:else}
-            {eliminated ? text.eliminated : `${solved.length} / ${total}`}
+            {eliminated ? text.eliminated : text.progress(solved.length, total)}
           {/if}
         </small>
+        <small class="points">{pointsText(points)}</small>
       </li>
     {/each}
   </ul>
@@ -124,6 +146,7 @@
     font-size: max(11px, calc(16 * var(--u)));
     color: var(--soft);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .mates {
@@ -135,6 +158,12 @@
     font-size: max(15px, calc(24 * var(--u)));
     font-weight: 600;
     color: var(--tint);
+  }
+
+  .mates span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .away {
@@ -188,14 +217,15 @@
 
     .boards li {
       display: grid;
-      grid-template: 1fr 1fr / calc(60 * var(--u)) minmax(0, 1fr);
+      grid-template: repeat(3, auto) / calc(60 * var(--u)) minmax(0, 1fr);
+      align-content: center;
       align-self: start;
       column-gap: calc(12 * var(--u));
       text-align: left;
     }
 
     .boards li > :global(svg) {
-      grid-row: span 2;
+      grid-row: span 3;
     }
 
     .name {
@@ -216,18 +246,22 @@
       gap: calc(9 * var(--u));
     }
 
-    .crowd li {
+    .boards.crowd li {
       display: block;
       text-align: center;
     }
 
-    .crowd .name {
+    .boards.crowd .name {
       margin-top: calc(3 * var(--u));
       font-size: max(10px, calc(15 * var(--u)));
     }
 
-    .crowd small {
+    .boards.crowd small:not(.points) {
       display: none;
+    }
+
+    .boards.crowd .points {
+      font-size: max(10px, calc(14 * var(--u)));
     }
 
     .mates {
@@ -254,6 +288,20 @@
       border: calc(2.5 * var(--u)) solid var(--tint);
       border-radius: calc(5 * var(--u));
     }
+
+    .mates.crowd {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .mates.crowd li {
+      justify-content: space-between;
+      font-size: max(12px, calc(18 * var(--u)));
+    }
+
+    .mates.crowd li::before {
+      display: none;
+    }
   }
 
   :global([data-layout~='turned']) {
@@ -278,6 +326,10 @@
 
     .boards.crowd {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .mates.crowd {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

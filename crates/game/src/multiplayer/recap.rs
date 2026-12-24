@@ -59,15 +59,12 @@ fn turning_point(contest: &Contest) -> Option<TurningPoint> {
     let [first, second, ..] = standings[..] else {
         return None;
     };
-    if (first.points, first.solved) <= (second.points, second.solved) {
+    let (winner, runner_up) = (contest.solves(first.team), contest.solves(second.team));
+    let is_ahead = |at| tally_before(contest, winner, at) > tally_before(contest, runner_up, at);
+    if !is_ahead(Millis(u64::MAX)) {
         return None;
     }
-
-    let (winner, runner_up) = (contest.solves(first.team), contest.solves(second.team));
-    let decisive = *winner.iter().rev().find(|solve| {
-        let rival = score_before(runner_up, solve.at);
-        score_before(winner, solve.at) <= rival
-    })?;
+    let decisive = *winner.iter().rev().find(|solve| !is_ahead(solve.at))?;
 
     Some(TurningPoint {
         at: decisive.at,
@@ -78,11 +75,15 @@ fn turning_point(contest: &Contest) -> Option<TurningPoint> {
     })
 }
 
-fn score_before(solves: &[Solve], at: Millis) -> u32 {
+fn tally_before(contest: &Contest, solves: &[Solve], at: Millis) -> u32 {
+    let weight = |solve: &Solve| match solve.award {
+        Some(award) if contest.mode().is_decided_by_points() => award.total(),
+        _ => 1,
+    };
     solves
         .iter()
         .take_while(|solve| solve.at < at)
-        .map(|solve| solve.award.map_or(1, |award| award.points))
+        .map(weight)
         .sum()
 }
 

@@ -35,6 +35,7 @@ export type Technique =
 
 export interface Award {
   points: number;
+  multiplier: number;
   technique: Technique;
 }
 
@@ -49,6 +50,7 @@ export interface Progress {
   at: number;
   cell: number;
   digit: number;
+  award: Award | null;
 }
 
 export interface Stall {

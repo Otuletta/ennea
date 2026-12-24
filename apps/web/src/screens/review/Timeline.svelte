@@ -2,21 +2,31 @@
   import Icon from '../../components/Icon.svelte';
   import { land } from '../../components/transitions';
   import { hasSystemKey } from '../../play/keyboard';
-  import type { Replay, Track } from '../../replay/replay.svelte';
+  import type { Replay } from '../../replay/replay.svelte';
+  import type { Track } from '../../replay/track';
   import { clock, text } from '../../text/es';
 
   const WIDTH = 520;
   const HEIGHT = 78;
   const FLOOR = 60;
   const CLIMB = 42;
+  const MARKS = FLOOR + 6;
+  const REACH = 12;
 
-  let { replay, mark = null }: { replay: Replay; mark?: number | null } = $props();
+  let { replay }: { replay: Replay } = $props();
 
   let plot: HTMLElement;
 
   const time = $derived(clock(Math.floor(replay.at / 1000)));
   const peak = $derived(Math.max(1, ...replay.tracks.map(({ solves }) => solves.length)));
   const across = (at: number) => (at / replay.duration) * WIDTH;
+  const marks = $derived(
+    replay.moments.map((moment) => ({
+      moment,
+      start: across(moment.at),
+      end: across(moment.kind === 'stall' ? moment.at + moment.lasted : moment.at),
+    })),
+  );
 
   function curve({ solves }: Track): string {
     const points = solves.map(({ at }, index) => {
@@ -31,6 +41,13 @@
     if (event.type === 'pointerdown') plot.setPointerCapture(event.pointerId);
     if (!plot.hasPointerCapture(event.pointerId)) return;
     const { left, width } = plot.getBoundingClientRect();
+    const reached = replay.moments.find(({ at }) => {
+      return Math.abs(left + (at / replay.duration) * width - event.clientX) < REACH;
+    });
+    if (reached && event.type === 'pointerdown') {
+      replay.visit(reached);
+      return;
+    }
     replay.stop();
     replay.seek(((event.clientX - left) / width) * replay.duration);
   }
@@ -40,6 +57,8 @@
     const command = {
       ArrowLeft: () => replay.step(-1),
       ArrowRight: () => replay.step(1),
+      ArrowUp: () => replay.accelerate(1),
+      ArrowDown: () => replay.accelerate(-1),
       Home: () => replay.seek(0),
       End: () => replay.seek(replay.duration),
       Space: () => replay.toggle(),
@@ -77,15 +96,6 @@
     onpointermove={drag}
   >
     <svg viewBox="0 0 {WIDTH} {HEIGHT}" preserveAspectRatio="none" aria-hidden="true">
-      {#each replay.track.stalls as stall (stall.at)}
-        <line
-          class={['stall', { studied: stall === replay.stall }]}
-          x1={across(stall.at)}
-          x2={across(stall.at + stall.lasted)}
-          y1={FLOOR + 6}
-          y2={FLOOR + 6}
-        />
-      {/each}
       {#each replay.tracks as track (track.id)}
         <polyline
           class={{ watched: track === replay.track }}
@@ -93,12 +103,30 @@
           style:stroke={track.tint}
         />
       {/each}
-      {#if mark !== null}
-        <line class="turning" x1={across(mark)} x2={across(mark)} y1="10" y2={FLOOR} />
-      {/if}
+      {#each marks as { moment, start, end } (moment)}
+        {#if moment.kind === 'turn'}
+          <line class="guide" x1={start} x2={start} y1="10" y2={MARKS} />
+        {/if}
+        <line
+          class={['mark', moment.kind, { current: moment === replay.moment }]}
+          x1={start}
+          x2={end}
+          y1={MARKS}
+          y2={MARKS}
+        />
+      {/each}
     </svg>
     <div class="lens" style:left="{(replay.at / replay.duration) * 100}%"><span>{time}</span></div>
   </div>
+
+  <button
+    class="speed"
+    aria-label={text.speed(replay.speed)}
+    title={text.speed(replay.speed)}
+    onclick={() => replay.changeSpeed()}
+  >
+    ×{replay.speed}
+  </button>
 </div>
 
 <style>
@@ -107,8 +135,8 @@
     align-items: center;
     width: calc(684 * var(--u));
     height: calc(78 * var(--u));
-    padding: 0 calc(46 * var(--u)) 0 calc(8 * var(--u));
-    gap: calc(48 * var(--u));
+    padding: 0 calc(8 * var(--u));
+    gap: calc(50 * var(--u));
     border-radius: calc(48 * var(--u));
     background: var(--slab);
     box-shadow:
@@ -135,7 +163,8 @@
 
   .plot {
     position: relative;
-    width: calc(520 * var(--u));
+    flex: 1;
+    min-width: 0;
     height: 100%;
     cursor: pointer;
     touch-action: none;
@@ -174,18 +203,29 @@
     opacity: 1;
   }
 
-  .stall {
-    stroke: var(--amber);
-    stroke-width: calc(4 * var(--u));
+  .speed {
+    font-size: max(14px, calc(20 * var(--u)));
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mark {
+    stroke: var(--ink);
+    stroke-width: calc(8 * var(--u));
     stroke-linecap: round;
     transition: stroke-width 0.3s var(--bounce);
   }
 
-  .studied {
-    stroke-width: calc(9 * var(--u));
+  .mark.stall {
+    stroke: var(--amber);
+    stroke-width: calc(5 * var(--u));
   }
 
-  .turning {
+  .mark.current {
+    stroke-width: calc(12 * var(--u));
+  }
+
+  .guide {
     stroke: var(--ink);
     stroke-width: calc(1.5 * var(--u));
     stroke-dasharray: calc(2 * var(--u)) calc(5 * var(--u));
@@ -215,19 +255,13 @@
       gap: calc(42 * var(--u));
       width: auto;
       height: calc(80 * var(--u));
-      padding: 0 calc(48 * var(--u)) 0 calc(10 * var(--u));
+      padding: 0 calc(10 * var(--u));
       border-radius: calc(40 * var(--u));
     }
 
     button {
       width: max(44px, calc(60 * var(--u)));
       height: max(44px, calc(60 * var(--u)));
-    }
-
-    .plot {
-      flex: 1;
-      width: auto;
-      min-width: 0;
     }
 
     .lens {
@@ -238,7 +272,6 @@
   :global([data-layout~='turned']) {
     .timeline {
       gap: calc(18 * var(--u));
-      padding-right: calc(28 * var(--u));
     }
 
     .lens {

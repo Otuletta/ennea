@@ -1,8 +1,11 @@
 <script lang="ts" module>
-  export interface Moment {
-    at: number;
+  import type { Moment } from '../../replay/moments';
+
+  export interface MomentRow {
+    moment: Moment;
     title: string;
     detail: string;
+    isCurrent: boolean;
     open: () => void;
   }
 </script>
@@ -10,23 +13,27 @@
 <script lang="ts">
   import { rise } from '../../components/transitions';
 
-  interface Props {
-    title: string;
-    moments: Moment[];
-    tone: string;
-  }
+  let { title, rows }: { title: string; rows: MomentRow[] } = $props();
 
-  let { title, moments, tone }: Props = $props();
+  function follow(isCurrent: boolean) {
+    return (row: HTMLElement) => {
+      if (isCurrent) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+  }
 </script>
 
-<div in:rise style:--tone={tone}>
+<div in:rise>
   <h2>{title}</h2>
   <ul>
-    {#each moments as moment, index (index)}
-      <li>
-        <button onclick={moment.open}>
-          <span>{moment.title}</span>
-          <small>{moment.detail}</small>
+    {#each rows as { moment, title, detail, isCurrent, open } (moment)}
+      <li {@attach follow(isCurrent)}>
+        <button
+          class={[moment.kind, { current: isCurrent }]}
+          aria-current={isCurrent ? 'step' : undefined}
+          onclick={open}
+        >
+          <span>{title}</span>
+          <small>{detail}</small>
         </button>
       </li>
     {/each}
@@ -56,6 +63,10 @@
     transition: background 0.2s ease;
   }
 
+  .current {
+    background: var(--chip);
+  }
+
   @media (hover: hover) {
     button:hover {
       background: var(--chip);
@@ -71,7 +82,11 @@
 
   small {
     font-size: max(13px, calc(16 * var(--u)));
-    color: var(--tone);
+    color: var(--soft);
+  }
+
+  .stall small {
+    color: var(--amber);
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) h2 {
@@ -83,8 +98,20 @@
     clip-path: inset(50%);
   }
 
-  :global([data-layout='tall']) ul {
-    display: flex;
+  :global([data-layout='tall']) {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      justify-content: start;
+    }
+
+    button {
+      padding-block: calc(2 * var(--u));
+    }
+
+    :is(span, small) {
+      white-space: nowrap;
+    }
   }
 
   :global([data-layout~='phone']) {
@@ -113,6 +140,10 @@
       background: var(--key-ground);
     }
 
+    .current {
+      background: var(--chip);
+    }
+
     span {
       font-size: max(14px, calc(21 * var(--u)));
       font-weight: 600;
@@ -134,7 +165,12 @@
     }
 
     li {
-      flex-basis: 86%;
+      flex-basis: auto;
+      min-width: 86%;
+    }
+
+    :is(span, small) {
+      white-space: nowrap;
     }
   }
 </style>

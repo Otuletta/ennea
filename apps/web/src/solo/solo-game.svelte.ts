@@ -178,7 +178,6 @@ export class SoloGame extends Play {
             cell: event.cell,
             tint: 'var(--ink)',
             award: event.award,
-            multiplier: event.multiplier,
           });
           break;
         case 'mistakeMade':

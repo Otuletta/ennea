@@ -1,12 +1,12 @@
 <script lang="ts">
   import Panel from '../../components/Panel.svelte';
+  import ScoreLine from '../../components/ScoreLine.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { clock, text } from '../../text/es';
   import HintPills from './HintPills.svelte';
   import LevelMenu from './LevelMenu.svelte';
-  import ScoreLine from './ScoreLine.svelte';
   import SoloNotice from './SoloNotice.svelte';
 
   let { game }: { game: SoloGame } = $props();

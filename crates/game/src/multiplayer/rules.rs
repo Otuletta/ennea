@@ -6,8 +6,8 @@ use crate::award::points_for;
 
 pub const BLOCKS: usize = 9;
 
-const SHORTEST_ROPE: u32 = 100;
-const ROPE_PER_POINT: u32 = 3;
+const SHORTEST_ROPE: u32 = 200;
+const ROPE_PER_POINT: u32 = 6;
 const LINES: [[usize; 3]; 8] = [
     [0, 1, 2],
     [3, 4, 5],
@@ -32,6 +32,13 @@ pub const fn time_between_cuts(level: Level) -> Millis {
         Level::Expert => 75,
         Level::Master => 90,
     })
+}
+
+pub fn blocks_of(owners: &[Option<TeamId>; BLOCKS], team: TeamId) -> u32 {
+    owners
+        .iter()
+        .map(|&owner| u32::from(owner == Some(team)))
+        .sum()
 }
 
 pub fn has_line(owners: &[Option<TeamId>; BLOCKS], team: TeamId) -> bool {

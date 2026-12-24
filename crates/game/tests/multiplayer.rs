@@ -1,10 +1,10 @@
 use proptest::prelude::*;
 use sudoku_core::{Cell, CellSet, Digit, Grid, solve};
-use sudoku_game::Millis;
 use sudoku_game::multiplayer::{
     Access, Audience, Command, ContestView, Event, Mode, PlayerId, PlayerName, Rejection, Room,
-    Settings, StageView, TeamId, Update,
+    Settings, StageView, Standing, TeamId, Update,
 };
+use sudoku_game::{Award, Millis};
 use sudoku_solver::Level;
 
 const ANA: PlayerId = PlayerId(1);
@@ -76,6 +76,22 @@ fn finish(room: &mut Room, player: PlayerId, from: Millis) -> Update {
         if matches!(room.view(player).unwrap().stage, StageView::Finished { .. }) {
             return update;
         }
+    }
+}
+
+fn award_in(update: &Update) -> Award {
+    match update.messages[0].event {
+        Event::CellSolved {
+            award: Some(award), ..
+        } => award,
+        _ => panic!("the digit paid nothing"),
+    }
+}
+
+fn standings(room: &Room) -> Vec<Standing> {
+    match room.view(ANA).unwrap().stage {
+        StageView::Finished { standings, .. } => standings,
+        _ => panic!("the game did not finish"),
     }
 }
 
@@ -209,7 +225,7 @@ fn mistakes_freeze_the_player_for_longer_each_time() {
         answer(&mut room, LEO, now);
         now = until;
     }
-    assert!(contest(&room, ANA).teams[0].solved.is_empty());
+    assert_eq!(contest(&room, ANA).score.total, 0);
 }
 
 #[test]
@@ -256,13 +272,7 @@ fn conquest_rewards_whoever_solves_the_cell_first() {
     let mut room = started(Mode::Conquest, &[ANA, LEO]);
     let contested = next_answer(&room, ANA);
 
-    let update = room.handle(ANA, contested, KICKOFF).unwrap();
-    let Event::CellSolved {
-        award: Some(award), ..
-    } = update.messages[0].event
-    else {
-        panic!("conquest must award points");
-    };
+    let award = award_in(&room.handle(ANA, contested, KICKOFF).unwrap());
     assert!(award.points > 0);
     assert_eq!(
         room.handle(LEO, contested, KICKOFF),
@@ -272,6 +282,104 @@ fn conquest_rewards_whoever_solves_the_cell_first() {
     let view = contest(&room, LEO);
     assert_eq!(view.teams[0].points, award.points);
     assert_eq!(view.board.grid(), contest(&room, ANA).board.grid());
+}
+
+#[test]
+fn every_mode_pays_and_multiplies_the_streak() {
+    for (mode, double_after) in [
+        (Mode::Race, 10),
+        (Mode::Duel, 10),
+        (Mode::Conquest, 5),
+        (Mode::Lines, 5),
+        (Mode::Survival, 10),
+        (Mode::Coop, 10),
+    ] {
+        let mut room = started(mode, &[ANA, LEO]);
+        let mut earned = 0;
+        for solved in 0..=double_after {
+            let score = contest(&room, ANA).score;
+            assert_eq!(score.multiplier, 1 + u32::from(solved == double_after));
+            let award = award_in(&answer(&mut room, ANA, KICKOFF));
+            assert_eq!(award.multiplier, score.multiplier, "{mode:?}");
+            earned += award.points * award.multiplier;
+            assert_eq!(contest(&room, ANA).score.total, earned);
+        }
+
+        let slip = next_mistake(&room, ANA);
+        room.handle(ANA, slip, KICKOFF).unwrap();
+        let score = contest(&room, ANA).score;
+        assert_eq!((score.total, score.multiplier), (earned, 1), "{mode:?}");
+    }
+}
+
+#[test]
+fn a_team_sees_who_solved_each_cell() {
+    let mut room = started(Mode::Coop, &[ANA, LEO]);
+    let mut expected = Vec::new();
+    for player in [ANA, LEO, ANA] {
+        let Command::Place { cell, .. } = next_answer(&room, player) else {
+            unreachable!()
+        };
+        let award = award_in(&answer(&mut room, player, KICKOFF));
+        expected.push((player, cell, award.points));
+    }
+
+    let view = contest(&room, LEO);
+    let members: Vec<_> = view.members.iter().map(|member| member.player).collect();
+    assert_eq!(members, [ANA, LEO]);
+    for member in view.members {
+        let own = expected
+            .iter()
+            .filter(|(player, ..)| *player == member.player);
+        assert_eq!(
+            member.solved,
+            own.clone().map(|&(_, cell, _)| cell).collect()
+        );
+        assert_eq!(member.points, own.map(|&(.., points)| points).sum::<u32>());
+    }
+}
+
+#[test]
+fn only_a_fought_victory_pays_the_seconds_that_were_left() {
+    for mode in [Mode::Race, Mode::Conquest, Mode::Coop] {
+        let mut room = started(mode, &[ANA, LEO]);
+        finish(&mut room, ANA, KICKOFF);
+        let [winner, ref others @ ..] = standings(&room)[..] else {
+            panic!("nobody won")
+        };
+        let elapsed = room.recap().unwrap().teams[0].solves.last().unwrap().at;
+        let left = Millis::from_secs(15 * 60).since(elapsed).as_secs();
+        assert_eq!(u64::from(winner.bonus), left, "{mode:?}");
+        assert!(winner.points > winner.bonus);
+        assert!(others.iter().all(|other| other.bonus == 0));
+    }
+
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    answer(&mut room, ANA, KICKOFF);
+    room.handle(LEO, Command::Leave, KICKOFF).unwrap();
+    assert_eq!(standings(&room)[0].bonus, 0);
+}
+
+#[test]
+fn points_never_decide_a_race() {
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    let cells = contest(&room, ANA).board.open().len();
+    for _ in 1..cells {
+        answer(&mut room, LEO, KICKOFF);
+    }
+    let mut now = KICKOFF;
+    while !is_finished(&room) {
+        now += Millis::from_secs(60);
+        let slip = next_mistake(&room, ANA);
+        room.handle(ANA, slip, now).unwrap();
+        now += Millis::from_secs(60);
+        answer(&mut room, ANA, now);
+    }
+    let [ana, leo] = standings(&room)[..] else {
+        panic!("two teams were playing")
+    };
+    assert_eq!((ana.team, ana.place), (TeamId(0), 1));
+    assert!(ana.points < leo.points);
 }
 
 #[test]
@@ -498,7 +606,6 @@ fn blocks_go_to_whoever_solved_most_of_them() {
 
     let view = contest(&room, LEO);
     assert_eq!(view.blocks.unwrap()[usize::from(block)], Some(TeamId(0)));
-    assert_eq!((view.teams[0].points, view.teams[1].points), (1, 0));
 }
 
 #[test]
@@ -700,7 +807,13 @@ proptest! {
             prop_assert_eq!(roster.host.is_some(), is_hosted);
             prop_assert!(room.next_tick().is_none_or(|due| roster.departs_at.is_none_or(|at| at == due)));
             for member in room.recipients(Audience::Everyone) {
-                prop_assert!(room.view(member).is_ok());
+                let stage = room.view(member).unwrap().stage;
+                if let StageView::Playing { contest } | StageView::Finished { contest, .. } = stage {
+                    let earned: u32 = contest.members.iter().map(|member| member.points).sum();
+                    prop_assert_eq!(contest.score.digits, earned);
+                    prop_assert_eq!(contest.score.total, earned + contest.score.time);
+                    prop_assert!(contest.teams.is_sorted_by_key(|team| team.place));
+                }
             }
 
             let json = serde_json::to_string(&room).unwrap();

@@ -1,21 +1,22 @@
-import type { Hint, Progress, Square, Stall } from '../engine';
+import type { Hint, Square, Stall } from '../engine';
 import { CENTER } from '../play/cells';
 import { digitBehind } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
+import { momentsIn, type Moment } from './moments';
+import type { Solved, Track } from './track';
 
-const RUN_TIME = 14_000;
+export const SPEEDS = [1, 2, 4, 8, 16];
+const LONGEST_FRAME = 100;
 
-export interface Track {
-  id: number;
-  name: string;
-  tint: string;
-  solves: Progress[];
-  stalls: Stall[];
+interface Options {
+  sharesBoard?: boolean;
+  turn?: Solved | null;
 }
 
 export class Replay extends Play {
   readonly #givens: Square[];
   readonly #sharesBoard: boolean;
+  readonly #turn: Solved | null;
   #frame = 0;
 
   readonly tracks: Track[];
@@ -25,15 +26,20 @@ export class Replay extends Play {
 
   at = $state(0);
   running = $state(false);
+  speed = $state(SPEEDS[0]!);
   watched = $state(0);
   stall = $state.raw<Stall | null>(null);
 
   readonly track = $derived.by(
     () => this.tracks.find(({ id }) => id === this.watched) ?? this.tracks[0]!,
   );
+  readonly #visible = $derived.by(() => (this.#sharesBoard ? this.tracks : [this.track]));
+  readonly moments: Moment[] = $derived.by(() => momentsIn(this.#visible, this.#turn));
+  readonly moment: Moment | null = $derived(
+    this.moments.findLast(({ at, lasted }) => at <= this.at && this.at < at + lasted) ?? null,
+  );
   readonly #shown = $derived.by(() => {
-    const tracks = this.#sharesBoard ? this.tracks : [this.track];
-    return tracks
+    return this.#visible
       .flatMap(({ solves, tint }) => solves.map((solve) => ({ ...solve, tint })))
       .filter(({ at }) => at <= this.at)
       .sort((a, b) => a.at - b.at);
@@ -45,12 +51,17 @@ export class Replay extends Play {
   });
   readonly #tints = $derived(new Map(this.#shown.map(({ cell, tint }) => [cell, tint])));
 
-  constructor(board: Square[], tracks: Track[], sharesBoard: boolean) {
+  constructor(
+    board: Square[],
+    tracks: Track[],
+    { sharesBoard = false, turn = null }: Options = {},
+  ) {
     super();
     this.#givens = board.map((square) =>
       square.kind === 'given' ? square : { kind: 'notes', value: [] },
     );
     this.#sharesBoard = sharesBoard;
+    this.#turn = turn;
     this.tracks = tracks;
     this.watched = tracks[0]?.id ?? 0;
     this.duration = Math.max(1, ...tracks.flatMap(({ solves }) => solves.map(({ at }) => at)));
@@ -90,17 +101,31 @@ export class Replay extends Play {
     this.seek(this.at);
   }
 
-  study(stall: Stall): void {
+  visit(moment: Moment): void {
     this.stop();
-    this.seek(stall.at);
-    this.stall = stall;
-    const { conclusion } = stall.missed;
+    this.seek(moment.at);
+    if (moment.kind !== 'stall') return;
+    this.stall = moment.stall;
+    const { conclusion } = moment.stall.missed;
     if (conclusion.type === 'place') this.selected = conclusion.candidates.cell;
   }
 
   toggle(): void {
     if (this.running) this.stop();
     else this.#run();
+  }
+
+  accelerate(direction: 1 | -1): void {
+    this.speed = SPEEDS[SPEEDS.indexOf(this.speed) + direction] ?? this.speed;
+  }
+
+  changeSpeed(): void {
+    this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]!;
+  }
+
+  solvesOf(id: number): Solved[] {
+    const solves = this.tracks.find((track) => track.id === id)?.solves ?? [];
+    return solves.filter(({ at }) => at <= this.at);
   }
 
   stop(): void {
@@ -123,11 +148,19 @@ export class Replay extends Play {
     this.running = true;
     let previous = performance.now();
     const advance = (now: number) => {
-      this.seek(this.at + ((now - previous) / RUN_TIME) * this.duration);
+      const from = this.at;
+      this.seek(from + Math.min(now - previous, LONGEST_FRAME) * this.speed);
+      this.#celebrate(from);
       previous = now;
       if (this.at >= this.duration) this.stop();
       else this.#frame = requestAnimationFrame(advance);
     };
     this.#frame = requestAnimationFrame(advance);
+  }
+
+  #celebrate(from: number): void {
+    for (const { at, cell, tint, award } of this.#shown) {
+      if (at > from && award) this.sparks.add({ kind: 'award', cell, tint, award });
+    }
   }
 }

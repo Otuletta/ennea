@@ -49,7 +49,7 @@ Rotating, reflecting or relabelling a puzzle never changes its rating, so every 
 
 ## Points
 
-A digit pays by the hardest technique its cell required at that moment, the same scale that Duel and Conquest use.
+Alone and in every room, a digit pays by the hardest technique its cell required at that moment.
 
 | Technique of | Points |
 | ------------ | ------ |
@@ -60,20 +60,20 @@ A digit pays by the hardest technique its cell required at that moment, the same
 | Expert       | 100    |
 | Master       | 150    |
 
-Alone, a streak multiplies them: twice after 10 correct digits in a row, three times after 25. A mistake or a hint ends the streak, and the digit after a hint pays nothing. Each cell pays once.
+A streak multiplies them: twice after 10 correct digits in a row, three times after 25. When several sides share one board, those steps are divided between them. A mistake or a hint ends the streak, and the digit after a hint pays nothing. Each cell pays once. A team earns points and builds its streak together.
 
-Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minutes, depending on the level. The best win of each level is kept as the record.
+Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minutes, depending on the level. A room pays them to the winner, unless the rivals just left. The best win of each level is kept as the record.
 
 ## Multiplayer
 
-| Mode        | Rules                                                                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| Race        | Each team has its own board. The first to fill it wins.                                               |
-| Duel        | Two sides, one rope. Each cell pulls by the technique it required, and pulling the whole rope wins.   |
-| Conquest    | One shared board. Each cell belongs to whoever solves it first and pays by the technique it required. |
-| Tic-tac-toe | One shared board. Whoever solves most of a block keeps it, and three blocks in a line win.            |
-| Survival    | Each team has its own board. Every so often, whoever is last is out.                                  |
-| Co-op       | Everyone solves one board together.                                                                   |
+| Mode        | Rules                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Race        | Each team has its own board. The first to fill it wins.                                          |
+| Duel        | Two sides, one rope. Each cell pulls as many points as it pays, and pulling the whole rope wins. |
+| Conquest    | One shared board. Each cell belongs to whoever solves it first, and the most points win.         |
+| Tic-tac-toe | One shared board. Whoever solves most of a block keeps it, and three blocks in a line win.       |
+| Survival    | Each team has its own board. Every so often, whoever is last is out.                             |
+| Co-op       | Everyone solves one board together.                                                              |
 
 A wrong digit never lands on the board. It freezes the player for 5 seconds, and 5 more for each further mistake, up to 30.
 
@@ -84,7 +84,7 @@ There are two ways in:
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 
-The server checks every move and sends the result to each player, without the digits of other boards. When a match ends, everyone can replay it, see where each team got stuck and study the step that was missing.
+The server checks every move and sends the result to each player, without the digits of other boards. When a match ends, everyone can replay it at the pace it was played or faster, jump to the moments that mattered, see where each team got stuck and study the step that was missing.
 
 ## Accounts
 

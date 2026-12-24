@@ -1,4 +1,5 @@
 import type { Level, Square } from './board';
+import type { Score } from './score';
 import type { Award, Progress, Stall, Technique } from './solver';
 
 export type PlayerId = number;
@@ -30,6 +31,7 @@ export interface Roster {
 }
 
 export interface TeamView {
+  place: number;
   team: TeamId;
   solved: number[];
   points: number;
@@ -38,10 +40,18 @@ export interface TeamView {
   eliminated: boolean;
 }
 
+export interface MemberView {
+  player: PlayerId;
+  solved: number[];
+  points: number;
+}
+
 export interface ContestView {
   level: Level;
   startsAt: number;
   board: Square[];
+  score: Score;
+  members: MemberView[];
   teams: TeamView[];
   frozenUntil: number | null;
   rope: number | null;
@@ -54,8 +64,10 @@ export interface Standing {
   team: TeamId;
   solved: number;
   points: number;
+  bonus: number;
   mistakes: number;
   forfeited: boolean;
+  eliminated: boolean;
 }
 
 export type StageView =
@@ -121,7 +133,6 @@ export interface RoomRejection {
 
 export interface Solve extends Progress {
   player: PlayerId;
-  award: Award | null;
 }
 
 export interface TeamRecap {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import MiniBoard from '../../components/MiniBoard.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import type { Match } from '../../room/match.svelte';
   import type { Teams } from '../../room/teams';
   import { text } from '../../text/es';
@@ -7,14 +8,15 @@
   let { match, teams, given }: { match: Match; teams: Teams; given: readonly number[] } = $props();
 
   const rival = $derived(teams.sides.find(({ isMine }) => !isMine));
-  const solved = $derived(match.ranking.find(({ team }) => team === rival?.team)?.solved ?? []);
+  const theirs = $derived(match.ranking.find(({ team }) => team === rival?.team));
   const me = $derived(teams.mates.length > 0 ? teams.mine?.name : text.you);
 </script>
 
 <div class="duel" style:--tint={rival?.tint} style:--pull={match.pull}>
   <div class="rival">
-    <div class="board"><MiniBoard {given} {solved} tint={rival?.tint} /></div>
+    <div class="board"><MiniBoard {given} solved={theirs?.solved ?? []} tint={rival?.tint} /></div>
     <span class="name">{rival?.name}</span>
+    <small>{(layout.name === 'wide' ? text.points : text.fewPoints)(theirs?.points ?? 0)}</small>
   </div>
   <div
     class="rope"
@@ -59,6 +61,13 @@
 
   .rival .name {
     margin-top: calc(10 * var(--u));
+  }
+
+  small {
+    display: block;
+    font-size: max(11px, calc(16 * var(--u)));
+    font-variant-numeric: tabular-nums;
+    color: var(--soft);
   }
 
   .mine {
@@ -160,17 +169,22 @@
     }
 
     .rival {
-      display: flex;
+      display: grid;
+      grid-template-columns: calc(60 * var(--u)) minmax(0, 1fr);
       flex: none;
-      align-items: center;
-      gap: calc(12 * var(--u));
+      align-content: center;
+      column-gap: calc(12 * var(--u));
       width: auto;
       max-width: 48%;
+      text-align: left;
     }
 
     .board {
-      flex: none;
-      width: calc(60 * var(--u));
+      grid-row: span 2;
+    }
+
+    .rival .name {
+      align-self: end;
     }
 
     .rival .name {

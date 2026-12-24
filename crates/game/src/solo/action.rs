@@ -25,49 +25,21 @@ pub enum Action {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Event {
-    Placed {
-        cell: Cell,
-        digit: Digit,
-    },
-    Scored {
-        cell: Cell,
-        award: Award,
-        multiplier: u32,
-    },
-    MistakeMade {
-        cell: Cell,
-        digit: Digit,
-    },
-    HouseCompleted {
-        house: House,
-    },
-    DigitCompleted {
-        digit: Digit,
-    },
-    Erased {
-        cells: CellSet,
-    },
-    NotesChanged {
-        cells: CellSet,
-    },
-    Reverted {
-        cells: CellSet,
-    },
-    Reapplied {
-        cells: CellSet,
-    },
-    HintGiven {
-        hint: Hint,
-    },
+    Placed { cell: Cell, digit: Digit },
+    Scored { cell: Cell, award: Award },
+    MistakeMade { cell: Cell, digit: Digit },
+    HouseCompleted { house: House },
+    DigitCompleted { digit: Digit },
+    Erased { cells: CellSet },
+    NotesChanged { cells: CellSet },
+    Reverted { cells: CellSet },
+    Reapplied { cells: CellSet },
+    HintGiven { hint: Hint },
     FilledWithMistakes,
     Paused,
     Resumed,
-    Won {
-        elapsed: Millis,
-    },
-    Lost {
-        elapsed: Millis,
-    },
+    Won { elapsed: Millis },
+    Lost { elapsed: Millis },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Error)]

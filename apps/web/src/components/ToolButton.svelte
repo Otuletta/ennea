@@ -31,7 +31,7 @@
   button {
     display: flex;
     align-items: center;
-    gap: calc(16 * var(--u));
+    gap: calc(11 * var(--u));
     border-radius: calc(30 * var(--u));
     font-size: max(13px, calc(17 * var(--u)));
     color: var(--soft);

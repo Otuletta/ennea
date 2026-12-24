@@ -148,7 +148,7 @@ test('a stall is studied from its card', async ({ page, table }) => {
   }
   await page.clock.runFor(2_000);
   await page.getByRole('button', { name: 'Repasar' }).tap();
-  const stall = page.getByRole('listitem').getByRole('button').first();
+  const stall = page.getByRole('button', { name: /sin avanzar/ }).first();
   const technique = await stall.locator('span').innerText();
   await stall.tap();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();

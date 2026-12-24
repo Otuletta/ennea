@@ -1,10 +1,12 @@
 import type {
   Command,
   ContestView,
+  MemberView,
   Mode,
   PlayerId,
   RoomEvent,
   RoomRejection,
+  Score,
   Square,
   Standing,
   TeamId,
@@ -61,13 +63,10 @@ export class Match extends Play {
     const team = this.#link.teams.mine?.team;
     return this.#contest.teams.find((side) => side.team === team);
   });
-  readonly ranking: TeamView[] = $derived(
-    this.#contest.teams.toSorted((a, b) => gap(a, b) || a.mistakes - b.mistakes),
-  );
-  readonly place = $derived.by(() => {
-    const { mine } = this;
-    return mine ? this.ranking.filter((side) => gap(side, mine) < 0).length + 1 : 0;
-  });
+  readonly ranking: TeamView[] = $derived(this.#contest.teams);
+  readonly score: Score = $derived(this.#contest.score);
+  readonly members: MemberView[] = $derived(this.#contest.members);
+  readonly place = $derived(this.mine?.place ?? 0);
   readonly lead = $derived.by(() => {
     const rivals = this.#contest.teams.filter((side) => side !== this.mine);
     return (this.mine?.points ?? 0) - Math.max(0, ...rivals.map(({ points }) => points));
@@ -75,6 +74,13 @@ export class Match extends Play {
   readonly pull = $derived.by(() => {
     const rope = this.#contest.rope ?? Infinity;
     return Math.min(1, Math.max(-1, this.lead / rope));
+  });
+  readonly blockCounts = $derived.by(() => {
+    const counts = new Map<TeamId, number>();
+    for (const owner of this.#contest.blocks ?? []) {
+      if (owner !== null) counts.set(owner, (counts.get(owner) ?? 0) + 1);
+    }
+    return counts;
   });
   readonly untilCut = $derived(
     this.#contest.nextCut === null ? null : Math.max(0, this.#contest.nextCut - this.#now),
@@ -85,7 +91,7 @@ export class Match extends Play {
     const rivals = this.ranking.filter(
       (side) => side !== mine && !side.eliminated && !side.forfeited,
     );
-    return rivals.length > 0 && rivals.every((side) => gap(side, mine) < 0);
+    return rivals.length > 0 && rivals.every((side) => side.place < mine.place);
   });
   readonly blocks: BlockState[] = $derived.by(() => {
     const { blocks, teams } = this.#contest;
@@ -103,11 +109,16 @@ export class Match extends Play {
   });
   readonly #owners = $derived.by(() => {
     const owners = new Map<number, string>();
-    const { sharesBoard, hasRivals } = TRAITS[this.#link.mode];
-    if (!sharesBoard || !hasRivals) return owners;
-    for (const { team, solved } of this.#contest.teams) {
-      const side = this.#link.teams.of(team);
-      if (side && !side.isMine) solved.forEach((cell) => owners.set(cell, side.tint));
+    if (TRAITS[this.#link.mode].sharesBoard) {
+      for (const { team, solved } of this.#contest.teams) {
+        const side = this.#link.teams.of(team);
+        if (side && !side.isMine) solved.forEach((cell) => owners.set(cell, side.tint));
+      }
+    }
+    for (const { player, solved } of this.members) {
+      if (player === this.#link.you) continue;
+      const tint = this.#link.teams.tintOfPlayer(player);
+      solved.forEach((cell) => owners.set(cell, tint));
     }
     return owners;
   });
@@ -245,13 +256,4 @@ export class Match extends Play {
       this.#link.send({ type: 'aim', cell: this.selected });
     }, wait);
   }
-}
-
-function gap(a: TeamView, b: TeamView): number {
-  return (
-    Number(a.forfeited) - Number(b.forfeited) ||
-    Number(a.eliminated) - Number(b.eliminated) ||
-    b.points - a.points ||
-    b.solved.length - a.solved.length
-  );
 }
