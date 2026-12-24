@@ -8,11 +8,13 @@ import type {
   RoomRejection,
   Square,
   Standing,
+  TeamId,
   TeamView,
 } from '@sudoku/model';
 
 import { CELLS, blockOf, cellsOf, columnOf, rowOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
+import { TRAITS } from './modes';
 import type { Teams } from './teams';
 
 const AIM_INTERVAL = 90;
@@ -24,6 +26,11 @@ export interface Spark {
   tint: string;
   name: string;
   award: Award | null;
+}
+
+export interface BlockState {
+  owner: TeamId | null;
+  leader: TeamId | null;
 }
 
 export interface MatchLink {
@@ -54,33 +61,57 @@ export class Match extends Play {
   readonly frozenFor = $derived(Math.max(0, (this.#contest.frozenUntil ?? 0) - this.#now));
   readonly phase: Phase = $derived.by(() => {
     if (this.standings) return this.standings[0]?.team === this.mine?.team ? 'solved' : 'over';
-    return this.untilStart > 0 ? 'hidden' : 'playing';
+    if (this.untilStart > 0) return 'hidden';
+    return this.mine?.eliminated ? 'over' : 'playing';
   });
   readonly mine = $derived.by(() => {
     const team = this.#link.teams.mine?.team;
     return this.#contest.teams.find((side) => side.team === team);
   });
   readonly ranking: TeamView[] = $derived(
-    this.#contest.teams.toSorted(
-      (a, b) =>
-        Number(a.forfeited) - Number(b.forfeited) ||
-        b.points - a.points ||
-        b.solved.length - a.solved.length ||
-        a.mistakes - b.mistakes,
-    ),
+    this.#contest.teams.toSorted((a, b) => gap(a, b) || a.mistakes - b.mistakes),
   );
   readonly place = $derived.by(() => {
     const { mine } = this;
-    if (!mine) return 0;
-    const isAhead = (side: TeamView) =>
-      !side.forfeited &&
-      (side.points > mine.points ||
-        (side.points === mine.points && side.solved.length > mine.solved.length));
-    return this.ranking.filter(isAhead).length + 1;
+    return mine ? this.ranking.filter((side) => gap(side, mine) < 0).length + 1 : 0;
+  });
+  readonly lead = $derived.by(() => {
+    const rivals = this.#contest.teams.filter((side) => side !== this.mine);
+    return (this.mine?.points ?? 0) - Math.max(0, ...rivals.map(({ points }) => points));
+  });
+  readonly pull = $derived.by(() => {
+    const rope = this.#contest.rope ?? Infinity;
+    return Math.min(1, Math.max(-1, this.lead / rope));
+  });
+  readonly untilCut = $derived(
+    this.#contest.nextCut === null ? null : Math.max(0, this.#contest.nextCut - this.#now),
+  );
+  readonly isInDanger = $derived.by(() => {
+    const { mine } = this;
+    if (!mine || mine.eliminated) return false;
+    const rivals = this.ranking.filter(
+      (side) => side !== mine && !side.eliminated && !side.forfeited,
+    );
+    return rivals.length > 0 && rivals.every((side) => gap(side, mine) < 0);
+  });
+  readonly blocks: BlockState[] = $derived.by(() => {
+    const { blocks, teams } = this.#contest;
+    return (blocks ?? []).map((owner, block) => {
+      const counts = teams
+        .map(({ team, solved }) => ({
+          team,
+          count: solved.filter((cell) => blockOf(cell) === block).length,
+        }))
+        .sort((a, b) => b.count - a.count);
+      const [first, second] = counts;
+      const isAhead = first !== undefined && first.count > (second?.count ?? 0);
+      return { owner, leader: isAhead ? first.team : null };
+    });
   });
   readonly #owners = $derived.by(() => {
     const owners = new Map<number, string>();
-    if (this.#link.mode !== 'conquest') return owners;
+    const { sharesBoard, hasRivals } = TRAITS[this.#link.mode];
+    if (!sharesBoard || !hasRivals) return owners;
     for (const { team, solved } of this.#contest.teams) {
       const side = this.#link.teams.of(team);
       if (side && !side.isMine) solved.forEach((cell) => owners.set(cell, side.tint));
@@ -109,7 +140,9 @@ export class Match extends Play {
   }
 
   update(contest: ContestView, standings: Standing[] | null, events: RoomEvent[]): void {
+    const mistakes = this.mine?.mistakes;
     this.#contest = contest;
+    if (this.mine?.mistakes !== mistakes) this.#forgetInFlight();
     this.sawFinish ||= events.some(({ type }) => type === 'finished');
     this.standings = standings;
     this.tick();
@@ -122,9 +155,7 @@ export class Match extends Play {
         this.#show(event);
         break;
       case 'mistakeMade':
-        if (event.player !== this.#link.you) break;
-        this.forgetInFlight();
-        this.mistakes += 1;
+        if (event.player === this.#link.you) this.mistakes += 1;
         break;
       case 'aimed':
         if (event.player === this.#link.you) break;
@@ -134,14 +165,14 @@ export class Match extends Play {
         this.#spark('ping', event.cell, event.player);
         break;
       case 'finished':
-        this.forgetInFlight();
+        this.#forgetInFlight();
         this.light(this.selected, this.phase === 'solved' ? CELLS : [], true);
         break;
     }
   }
 
   refuse({ reason }: RoomRejection): void {
-    if (reason !== 'cellTaken') this.forgetInFlight();
+    if (reason !== 'cellTaken') this.#forgetInFlight();
     if (reason === 'frozen' || reason === 'cellTaken') this.refusals += 1;
   }
 
@@ -175,8 +206,10 @@ export class Match extends Play {
     this.sparks = this.sparks.filter((spark) => spark.id !== id);
   }
 
-  forgetInFlight(): void {
-    this.#inFlight = new Map();
+  resume(): void {
+    const unsettled = [...this.#inFlight].filter(([cell]) => !this.isSettled(cell));
+    this.#inFlight = new Map(unsettled);
+    for (const [cell, digit] of unsettled) this.#link.send({ type: 'place', cell, digit });
   }
 
   protected override findGhosts(): ReadonlyMap<number, number> {
@@ -192,6 +225,10 @@ export class Match extends Play {
     if (digit !== null) this.light(cell, this.#completedBy(cell, digit));
     if (isMine && award) this.#spark('award', cell, player, award);
     else if (!isOwn) this.#spark('glint', cell, player);
+  }
+
+  #forgetInFlight(): void {
+    this.#inFlight = new Map();
   }
 
   #completedBy(cell: number, digit: number): number[] {
@@ -222,4 +259,13 @@ export class Match extends Play {
       this.#link.send({ type: 'aim', cell: this.selected });
     }, wait);
   }
+}
+
+function gap(a: TeamView, b: TeamView): number {
+  return (
+    Number(a.forfeited) - Number(b.forfeited) ||
+    Number(a.eliminated) - Number(b.eliminated) ||
+    b.points - a.points ||
+    b.solved.length - a.solved.length
+  );
 }

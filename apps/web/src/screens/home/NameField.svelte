@@ -1,0 +1,40 @@
+<script lang="ts">
+  import { LONGEST_NAME, identity } from '../../room/identity.svelte';
+  import { text } from '../../text/es';
+</script>
+
+<label>
+  {text.yourName}
+  <input
+    maxlength={LONGEST_NAME}
+    autocomplete="nickname"
+    spellcheck="false"
+    value={identity.name}
+    onchange={(event) => (identity.name = event.currentTarget.value)}
+  />
+</label>
+
+<style>
+  label {
+    display: block;
+    margin-top: calc(26 * var(--u));
+    font-size: max(13px, calc(16 * var(--u)));
+  }
+
+  input {
+    display: block;
+    width: 100%;
+    padding: calc(4 * var(--u)) 0 calc(8 * var(--u));
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    font-size: max(18px, calc(30 * var(--u)));
+    font-weight: 400;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+
+  input:focus {
+    border-color: var(--ink);
+  }
+</style>

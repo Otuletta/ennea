@@ -8,9 +8,12 @@
   import type { Room } from '../../room/room.svelte';
   import { OWN_TINT } from '../../room/teams';
   import { text } from '../../text/es';
+  import BlockMap from './BlockMap.svelte';
   import Ranking from './Ranking.svelte';
+  import Rope from './Rope.svelte';
 
-  const CROWDS = [2, 6, 9, Infinity];
+  const CROWDS = [2, 6, Infinity];
+  const BLOCKS_IN_LINE = 3;
 
   let { match, room }: { match: Match; room: Room } = $props();
 
@@ -22,20 +25,27 @@
       return !team || team.isMine ? [] : [{ ...side, tint: team.tint, name: team.name }];
     }),
   );
-  const columns = $derived(CROWDS.findIndex((most) => rivals.length <= most) + 1);
-</script>
-
-{#if room.mode === 'conquest'}
-  <Ranking
-    rows={match.ranking.map(({ team, points, forfeited }) => ({
+  const rows = $derived(
+    match.ranking.map(({ team, points, forfeited }) => ({
       id: team,
       name: room.teams.of(team)?.name ?? '',
       tint: room.teams.of(team)?.tint ?? OWN_TINT,
       score: String(points),
-      share: points / Math.max(1, match.ranking[0]!.points),
+      share: Math.min(1, points / shareBase),
       note: forfeited ? text.gaveUp : '',
-    }))}
-  />
+    })),
+  );
+  const shareBase = $derived(
+    room.mode === 'lines' ? BLOCKS_IN_LINE : Math.max(1, match.ranking[0]!.points),
+  );
+  const columns = $derived(CROWDS.findIndex((most) => rivals.length <= most) + 1);
+</script>
+
+{#if room.mode === 'duel'}
+  <Rope {match} teams={room.teams} {given} />
+{:else if room.mode === 'conquest' || room.mode === 'lines'}
+  {#if room.mode === 'lines'}<BlockMap {match} teams={room.teams} />{/if}
+  <Ranking {rows} />
 {:else if room.mode === 'coop'}
   <ul class="mates" aria-label={text.team}>
     {#each room.teams.mates as { id, name, presence } (id)}
@@ -49,15 +59,21 @@
   </ul>
 {:else}
   <ul class="boards" style:--columns={columns} aria-label={text.rivals}>
-    {#each rivals as { team, solved, forfeited, tint, name } (team)}
+    {#each rivals as { team, solved, forfeited, eliminated, tint, name } (team)}
       <li
-        class={{ away: forfeited }}
+        class={{ away: forfeited || eliminated }}
         animate:flip={{ duration: 420, easing: cubicOut }}
         style:--tint={tint}
       >
         <MiniBoard {given} {solved} {tint} />
         <span class="name">{name}</span>
-        <small>{forfeited ? text.gaveUp : `${solved.length} / ${total}`}</small>
+        <small>
+          {#if forfeited}
+            {text.gaveUp}
+          {:else}
+            {eliminated ? text.eliminated : `${solved.length} / ${total}`}
+          {/if}
+        </small>
       </li>
     {/each}
   </ul>
@@ -121,11 +137,9 @@
     }
 
     .boards {
-      grid-template-columns: repeat(auto-fill, calc(76 * var(--u)));
+      grid-template-columns: repeat(7, minmax(0, calc(76 * var(--u))));
       flex: 1;
-      max-height: calc(150 * var(--u));
-      gap: calc(14 * var(--u));
-      overflow-y: auto;
+      gap: calc(10 * var(--u));
     }
 
     .boards li {

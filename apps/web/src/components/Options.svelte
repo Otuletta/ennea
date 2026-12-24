@@ -3,11 +3,11 @@
     label: string;
     options: Record<Value, string>;
     value: Value;
-    disabled: boolean;
+    disabled?: boolean;
     onpick: (value: Value) => void;
   }
 
-  let { label, options, value, disabled, onpick }: Props = $props();
+  let { label, options, value, disabled = false, onpick }: Props = $props();
 
   const entries = $derived(Object.entries(options) as [Value, string][]);
 </script>
@@ -57,13 +57,17 @@
 
   @media (max-aspect-ratio: 11/10) {
     .options {
+      position: relative;
       flex-flow: row wrap;
       align-items: baseline;
       column-gap: calc(22 * var(--u));
+      padding-left: calc(82 * var(--u));
     }
 
     .label {
-      width: calc(60 * var(--u));
+      position: absolute;
+      top: calc(8 * var(--u));
+      left: 0;
       margin: 0;
     }
   }

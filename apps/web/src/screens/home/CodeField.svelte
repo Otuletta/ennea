@@ -39,7 +39,7 @@
   input {
     position: absolute;
     inset: auto 0 0;
-    height: 25%;
+    height: 50%;
     width: 100%;
     color: transparent;
     caret-color: transparent;

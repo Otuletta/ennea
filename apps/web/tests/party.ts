@@ -42,16 +42,18 @@ export class Party {
     const guests = await Promise.all(names.map((name) => this.guest(name)));
     const [host, ...others] = guests as [Guest, ...Guest[]];
     await host.page.goto('/');
-    await host.page.getByRole('radio', { name: 'Con otros' }).click();
-    await host.press(new RegExp(`^${MODES[mode]}`));
+    await host.page.getByRole('radio', { name: 'Con amigos' }).click();
+    await host.press(/^Crear sala/);
     await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(host.name);
 
     for (const guest of others) {
       await guest.page.goto(new URL(host.page.url()).pathname);
       await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(guest.name);
     }
-    await host.page.getByRole('radio', { name: LEVELS[level] }).click();
-    await expect(others[0]!.page.getByRole('radio', { name: LEVELS[level] })).toBeChecked();
+    for (const choice of [MODES[mode], LEVELS[level]]) {
+      await host.page.getByRole('radio', { name: choice }).click();
+      await expect(others[0]!.page.getByRole('radio', { name: choice })).toBeChecked();
+    }
     return guests;
   }
 

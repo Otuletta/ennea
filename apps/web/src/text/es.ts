@@ -22,13 +22,19 @@ export const LEVEL_DETAILS: Record<Level, string> = {
 
 export const MODES: Record<Mode, string> = {
   race: 'Carrera',
+  duel: 'Duelo',
   conquest: 'Conquista',
+  lines: 'Tres en raya',
+  survival: 'Supervivencia',
   coop: 'En equipo',
 };
 
 export const MODE_DETAILS: Record<Mode, string> = {
   race: 'Cada uno en su tablero. Gana quien lo llena antes.',
+  duel: 'Uno contra uno. Cada acierto tira de la cuerda, y los difíciles tiran más.',
   conquest: 'Un tablero para todos. Cada casilla es de quien la resuelve.',
+  lines: 'Un tablero para todos. Gana quien se queda tres bloques en línea.',
+  survival: 'Cada uno en su tablero. Cada poco cae quien va último.',
   coop: 'Todos juntos en el mismo tablero.',
 };
 
@@ -69,16 +75,21 @@ export const text = {
   title: 'Sudoku',
   home: 'Inicio',
   alone: 'Solo',
-  together: 'Con otros',
+  friends: 'Con amigos',
+  world: 'Con el mundo',
   levels: 'Niveles',
   modes: 'Modos de juego',
   chooseLevel: '¿Cuánto quieres pensar hoy?',
-  chooseMode: 'Crea una sala o entra con un código.',
+  chooseRoom: 'Crea una sala o entra con un código.',
+  chooseWorld: 'Te emparejamos con quien busque el mismo modo y nivel.',
+  rooms: 'Salas',
+  createRoom: 'Crear sala',
+  createDetail: 'Dentro eliges el modo y el nivel, e invitas a quien quieras. Hasta 8.',
   haveCode: 'Tengo un código',
   roomCode: 'Código de la sala',
   yourName: 'Tu nombre',
   continueGame: 'Seguir la partida',
-  roomFailed: 'No se ha podido crear la sala. Prueba otra vez.',
+  notOpened: 'No se ha podido conectar. Prueba otra vez.',
 
   review: 'Repasar',
   leaveReview: 'Salir del repaso',
@@ -113,14 +124,36 @@ export const text = {
   start: 'Empezar',
   ready: 'Estoy listo',
   notReady: 'Todavía no',
+  duelInTeams: 'Dos equipos. Cada acierto tira de la cuerda, y los difíciles tiran más.',
   needsRivals: 'Falta un rival',
   waitingFor: (names: string[]) =>
     `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length > 3 ? names.length : list(names)}`,
   waitingForHost: (name: string) => `${name} empieza la partida.`,
   leaveRoom: 'Salir de la sala',
 
+  findMatch: 'Buscar partida',
+  lookingFor: 'Buscamos a alguien que quiera jugar a lo mismo.',
+  nobodyYet: 'Ahora mismo no hay nadie más buscando esto. Empezáis en cuanto llegue alguien.',
+  startsSoon: (seconds: number) =>
+    seconds > 0 ? `Empieza en ${seconds} s. Aún puede entrar más gente.` : 'Empieza ya.',
+  stopSearching: 'Dejar de buscar',
+  searchAnother: 'Buscar otra',
+
   position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
   points: (points: number) => count(points, 'punto', 'puntos'),
+  blocks: (blocks: number) => count(blocks, 'bloque', 'bloques'),
+  lead: (points: number) => {
+    if (points === 0) return 'Igualados';
+    return points > 0 ? `Ganas por ${points}` : `Pierdes por ${-points}`;
+  },
+  rope: 'Cuerda',
+  blockMap: 'Bloques conquistados',
+  you: 'Tú',
+  cutIn: (time: string) => `Próxima caída en ${time}`,
+  inDanger: 'Vas último',
+  eliminated: 'Eliminado',
+  keepWatching: (place: number, sides: number) =>
+    `Has quedado ${place} de ${sides}. Puedes quedarte a mirar.`,
   frozen: (seconds: number) => `Congelado ${seconds} s`,
   ping: 'Señalar',
   rivals: 'Rivales',
@@ -143,7 +176,7 @@ export const text = {
   reconnecting: 'Sin conexión. Reintentando.',
   ends: {
     missing: { title: 'Esta sala no existe', body: 'Puede que haya caducado. Revisa el código.' },
-    full: { title: 'La sala está llena', body: 'Caben 16 jugadores.' },
+    full: { title: 'La sala está llena', body: 'Caben 8 jugadores.' },
     started: { title: 'Ya están jugando', body: 'Podrás entrar cuando terminen esta partida.' },
     replaced: {
       title: 'Sala abierta en otra pestaña',

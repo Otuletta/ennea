@@ -2,25 +2,31 @@
   import type { Player } from '@sudoku/model';
 
   import { dissolve, land } from '../../components/transitions';
+  import { TRAITS } from '../../room/modes';
   import type { Room } from '../../room/room.svelte';
   import { text } from '../../text/es';
-
-  const MOST_PER_SIDE = 4;
 
   let { room }: { room: Room } = $props();
 
   const side = $derived(
-    Math.min(MOST_PER_SIDE, Math.max(2, Math.ceil(Math.sqrt(room.players.length + 1)))),
+    Math.max(2, Math.ceil(Math.sqrt(Math.min(room.players.length + 1, room.seats)))),
   );
   const vacant = $derived(
-    Array.from({ length: side * side - room.players.length }, (_, index) => index),
+    Array.from(
+      { length: Math.min(side * side, room.seats) - room.players.length },
+      (_, index) => index,
+    ),
   );
-  const canPair = $derived(room.settings.mode !== 'coop' && room.players.length > 2);
+  const canPair = $derived(
+    room.access === 'invited' && TRAITS[room.settings.mode].hasRivals && room.players.length > 2,
+  );
   const isPaired = $derived(room.teams.mates.length > 0);
 
   function offerFor(player: Player): (() => void) | null {
     if (!canPair) return null;
-    if (player === room.me) return isPaired ? () => room.goAlone() : null;
+    if (player === room.me) {
+      return isPaired && room.freeTeam !== undefined ? () => room.goAlone() : null;
+    }
     return player.team === room.me?.team ? null : () => room.joinTeam(player.team);
   }
 
@@ -31,7 +37,7 @@
   }
 </script>
 
-<ul class="seats" style:--side={side} aria-label={text.players}>
+<ul class={['seats', { pair: room.seats === 2 }]} style:--side={side} aria-label={text.players}>
   {#each room.players as player (player.id)}
     {const offer = $derived(offerFor(player))}
     <li
@@ -76,6 +82,10 @@
     margin: 0;
     padding: calc(12 * var(--u));
     list-style: none;
+  }
+
+  .pair {
+    grid-template-rows: 1fr;
   }
 
   li {

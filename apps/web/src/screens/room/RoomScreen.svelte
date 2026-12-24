@@ -1,15 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
-  import type { Recap } from '@sudoku/model';
+  import type { Recap, Settings } from '@sudoku/model';
 
   import { rise } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
   import { identity } from '../../room/identity.svelte';
   import type { Match } from '../../room/match.svelte';
+  import { search } from '../../room/search.svelte';
   import { Room } from '../../room/room.svelte';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
+  import Gathering from './Gathering.svelte';
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
   import NameForm from './NameForm.svelte';
@@ -21,6 +23,7 @@
     | { screen: 'connecting' }
     | { screen: 'end' }
     | { screen: 'lobby' }
+    | { screen: 'gathering' }
     | { screen: 'match'; match: Match }
     | { screen: 'results'; match: Match; recap: Recap };
 
@@ -30,11 +33,16 @@
 
   let room = $state.raw(untrack(() => (identity.name ? new Room(code) : null)));
   let savoured = $state(false);
+  let isSearching = $state(false);
 
+  const finished = $derived(room?.match?.standings ? room.match : null);
   const next: Shown = $derived.by(() => {
     if (!room) return { screen: 'name' };
+    if (isSearching) return { screen: 'connecting' };
     if (room.end) return { screen: 'end' };
-    if (room.stage === 'lobby') return { screen: 'lobby' };
+    if (room.stage === 'lobby') {
+      return { screen: room.access === 'world' ? 'gathering' : 'lobby' };
+    }
     if (!room.match) return { screen: 'connecting' };
     const { match, recap } = room;
     if (recap && (savoured || !match.sawFinish)) return { screen: 'results', match, recap };
@@ -50,7 +58,7 @@
 
   $effect(() => {
     savoured = false;
-    if (!room?.match?.standings) return;
+    if (!finished) return;
     const timer = setTimeout(() => (savoured = true), SAVOUR);
     return () => clearTimeout(timer);
   });
@@ -59,6 +67,27 @@
     const open = room;
     return () => open?.close();
   });
+
+  $effect(() => {
+    const cameLate = room?.end === 'full' || room?.end === 'started';
+    const settings = search.settingsOf(code);
+    if (cameLate && settings) untrack(() => searchFor(settings));
+  });
+
+  async function searchFor(settings: Settings) {
+    if (!room || isSearching) return;
+    isSearching = true;
+    if (!room.end) room.leave();
+    try {
+      const found = await search.find(settings);
+      if (found === code) room = new Room(code);
+      else router.replace({ screen: 'room', code: found });
+    } catch {
+      router.go({ screen: 'home' });
+    } finally {
+      isSearching = false;
+    }
+  }
 
   function enter(name: string) {
     identity.name = name;
@@ -72,13 +101,15 @@
 </script>
 
 {#if shown.screen === 'name' || !room}
-  <NameForm {code} onenter={enter} />
+  <NameForm title={search.settingsOf(code) ? text.findMatch : text.invited(code)} onenter={enter} />
 {:else if shown.screen === 'lobby'}
   <Lobby {room} onleave={leave} />
+{:else if shown.screen === 'gathering'}
+  <Gathering {room} onleave={leave} />
 {:else if shown.screen === 'match'}
   <MatchScreen {room} match={shown.match} onleave={leave} />
 {:else if shown.screen === 'results'}
-  <Results {room} match={shown.match} recap={shown.recap} onleave={leave} />
+  <Results {room} match={shown.match} recap={shown.recap} onleave={leave} onsearch={searchFor} />
 {:else}
   <Notice end={shown.screen === 'end' ? room.end : null} onretry={() => (room = new Room(code))} />
 {/if}

@@ -23,10 +23,10 @@
 
   let { rows, watched, onpick }: Props = $props();
 
-  const isDense = $derived(rows.length > 8);
+  const isLong = $derived(rows.length > 4);
 </script>
 
-<ol class={{ dense: isDense }} aria-label={text.standings}>
+<ol class={{ long: isLong }} aria-label={text.standings}>
   {#each rows as { id, name, tint, score, share, note } (id)}
     <li
       class={{ watched: id === watched, away: note !== '' }}
@@ -60,10 +60,6 @@
     padding: 0;
     list-style: none;
     line-height: 1.3;
-  }
-
-  .dense {
-    gap: calc(4 * var(--u));
   }
 
   .row {
@@ -109,10 +105,6 @@
     font-weight: 600;
   }
 
-  .dense .name {
-    font-size: max(13px, calc(17 * var(--u)));
-  }
-
   .score {
     font-size: max(14px, calc(21 * var(--u)));
     font-weight: 500;
@@ -151,6 +143,14 @@
       margin: 0;
       gap: calc(8 * var(--u));
       overflow-y: auto;
+    }
+
+    .long {
+      display: grid;
+      grid-template-rows: repeat(4, auto);
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      column-gap: calc(28 * var(--u));
     }
   }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
-  import type { Recap } from '@sudoku/model';
+  import type { Recap, Settings, TeamId } from '@sudoku/model';
 
   import Board from '../../components/Board.svelte';
   import Panel from '../../components/Panel.svelte';
@@ -12,6 +12,7 @@
   import { Replay } from '../../replay/replay.svelte';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
+  import { TRAITS } from '../../room/modes';
   import { OWN_TINT } from '../../room/teams';
   import { LEVELS, MODES, clock, text } from '../../text/es';
   import { techniqueName } from '../../text/lessons';
@@ -30,18 +31,20 @@
     match: Match;
     recap: Recap;
     onleave: () => void;
+    onsearch: (settings: Settings) => void;
   }
 
-  let { room, match, recap, onleave }: Props = $props();
+  let { room, match, recap, onleave, onsearch }: Props = $props();
 
   const mode = $derived(room.mode);
+  const { sharesBoard, paysPoints } = $derived(TRAITS[mode]);
   const standings = $derived(match.standings ?? []);
   const turningPoint = $derived(recap.turningPoint?.at ?? null);
 
   const replay = untrack(() => {
     const tracks =
       mode === 'coop' ? playerTracks(recap, room.teams) : teamTracks(recap, room.teams);
-    return new Replay(match.board, tracks, mode !== 'race');
+    return new Replay(match.board, tracks, sharesBoard);
   });
 
   const rows = $derived.by(() => {
@@ -55,16 +58,23 @@
         note: '',
       }));
     }
-    const best = Math.max(1, standings[0]?.points ?? 0);
+    const countsPoints = paysPoints || mode === 'lines';
+    const best = Math.max(1, ...standings.map(({ points }) => points));
     return standings.map(({ team, points, solved, forfeited }) => ({
       id: team,
       name: room.teams.of(team)?.name ?? '',
       tint: room.teams.of(team)?.tint ?? OWN_TINT,
-      score: mode === 'conquest' ? String(points) : `${solved} / ${replay.total}`,
-      share: mode === 'conquest' ? points / best : solved / replay.total,
-      note: forfeited ? text.gaveUp : '',
+      score: countsPoints ? String(points) : `${solved} / ${replay.total}`,
+      share: countsPoints ? points / best : solved / replay.total,
+      note: noteOn(team, forfeited),
     }));
   });
+
+  function noteOn(team: TeamId, forfeited: boolean): string {
+    if (forfeited) return text.gaveUp;
+    const wasEliminated = match.ranking.some((side) => side.team === team && side.eliminated);
+    return wasEliminated ? text.eliminated : '';
+  }
 
   const moves = $derived(
     bestMoves(recap, LEAST_POINTS, MOST_MOVES).map(({ at, player, award }) => ({
@@ -86,7 +96,7 @@
           {text.turningPoint}, {clock(Math.floor(turningPoint / 1000))}
         </button>
       {/if}
-      {#if mode !== 'conquest'}
+      {#if mode === 'coop' || !sharesBoard}
         <Moments {replay} />
       {:else if moves.length > 0}
         <MomentList title={text.bestMoves} moments={moves} tone="var(--soft)" />
@@ -101,11 +111,13 @@
   {#snippet side()}
     <Ranking
       {rows}
-      watched={mode === 'race' ? replay.track.id : undefined}
-      onpick={mode === 'race' ? (team) => replay.watch(team) : undefined}
+      watched={sharesBoard ? undefined : replay.track.id}
+      onpick={sharesBoard ? undefined : (team) => replay.watch(team)}
     />
     <div class="next">
-      {#if room.isHost}
+      {#if room.access === 'world'}
+        <Pill large main onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
+      {:else if room.isHost}
         <Pill large main onclick={() => room.send({ type: 'backToLobby' })}>
           {text.backToRoom}
         </Pill>

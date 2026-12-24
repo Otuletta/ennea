@@ -14,11 +14,13 @@ export interface Side {
 
 export const OWN_TINT = 'var(--ink)';
 const tint = (index: number) => `var(--tint-${index % TINTS})`;
+const ALL_TINTS = Array.from({ length: TINTS }, (_, index) => tint(index));
 
 export class Teams {
   readonly sides: Side[];
   readonly #roster: Roster;
   readonly #you: PlayerId;
+  readonly #mateTints: string[];
 
   constructor(roster: Roster, you: PlayerId) {
     this.#roster = roster;
@@ -35,6 +37,8 @@ export class Teams {
         tint: team === mine ? OWN_TINT : tint(team),
       };
     });
+    const taken = new Set(this.sides.map((side) => side.tint));
+    this.#mateTints = ALL_TINTS.filter((candidate) => !taken.has(candidate));
   }
 
   get mine(): Side | undefined {
@@ -54,7 +58,7 @@ export class Teams {
     const player = this.#roster.players.find((candidate) => candidate.id === id);
     if (!player) return OWN_TINT;
     if (player.team !== this.mine?.team) return tint(player.team);
-    return tint(this.#roster.players.indexOf(player));
+    return this.#mateTints[this.mine!.players.indexOf(player) % this.#mateTints.length]!;
   }
 
   nameOf(id: PlayerId): string {

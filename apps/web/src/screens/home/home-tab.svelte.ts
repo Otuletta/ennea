@@ -1,3 +1,3 @@
-export type HomeTab = 'alone' | 'together';
+export type HomeTab = 'alone' | 'friends' | 'world';
 
 export const homeTab = $state<{ current: HomeTab }>({ current: 'alone' });

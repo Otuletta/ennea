@@ -1,3 +1,4 @@
+import { blockOf } from '../src/play/cells';
 import { expect, test } from './support';
 
 test.describe.configure({ timeout: 45_000 });
@@ -20,6 +21,19 @@ test('a race ends for everyone when somebody fills the board', async ({ party })
   await expect(leo.page.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
 });
 
+test('the results stay on screen when somebody leaves', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo', 'Mar']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  await puzzle.finish(ana);
+  const timeline = ana.page.getByRole('slider');
+  await expect(timeline).toBeVisible();
+
+  await leo.press('Salir de la sala');
+  await ana.page.waitForTimeout(800);
+  expect(await timeline.isVisible()).toBe(true);
+});
+
 test('in conquest every cell belongs to whoever solves it', async ({ party }) => {
   const guests = await party.gather('conquest', 'beginner', ['Ana', 'Leo']);
   const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
@@ -33,6 +47,56 @@ test('in conquest every cell belongs to whoever solves it', async ({ party }) =>
 
   await puzzle.finish(ana, rest);
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+});
+
+test('a duel ends when somebody pulls the whole rope', async ({ party }) => {
+  const guests = await party.gather('duel', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+
+  await puzzle.finish(ana, puzzle.open.slice(0, 2));
+  await expect(ana.page.getByText('Ganas por 20')).toBeVisible();
+  await expect(leo.page.getByText('Pierdes por 20')).toBeVisible();
+  await puzzle.finish(leo, puzzle.open.slice(0, 2));
+  await expect(leo.page.getByText('Igualados')).toBeVisible();
+
+  await puzzle.finish(ana, puzzle.open.slice(2, 15));
+  await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+  await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
+  expect((await ana.digits()).includes(0)).toBe(true);
+});
+
+test('three blocks in a line win before the board is full', async ({ party }) => {
+  const guests = await party.gather('lines', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const inBlock = (block: number) => puzzle.open.filter((cell) => blockOf(cell) === block);
+
+  await puzzle.finish(leo, inBlock(4));
+  await expect(leo.page.getByText('1 bloque', { exact: true })).toBeVisible();
+  for (const block of [0, 1, 2]) await puzzle.finish(ana, inBlock(block));
+  await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+  await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
+  expect((await leo.digits()).includes(0)).toBe(true);
+});
+
+test('whoever is last when time runs out is eliminated and can watch', async ({ party }) => {
+  test.setTimeout(100_000);
+  const guests = await party.gather('survival', 'beginner', ['Ana', 'Leo', 'Mar']);
+  const [ana, leo, mar] = guests as [(typeof guests)[0], (typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+
+  await puzzle.finish(ana, puzzle.open.slice(0, 3));
+  await puzzle.finish(leo, puzzle.open.slice(0, 2));
+  await expect(mar.page.getByText('Vas último')).toBeVisible();
+  await expect(mar.page.getByRole('heading', heading('Eliminado'))).toBeVisible({
+    timeout: 65_000,
+  });
+  await expect(ana.page.getByText('Puesto 1 de 3')).toBeVisible();
+
+  await leo.press('Salir de la sala');
+  await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+  await expect(mar.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
 });
 
 test('a team shares the board, sees each other and wins together', async ({ party }) => {
@@ -93,7 +157,7 @@ test('a mistake freezes only the player who made it', async ({ party }) => {
   await expect(ana.cell(second)).not.toHaveAccessibleName(/vacía$/);
 });
 
-test('reloading or losing the network keeps the seat and the board', async ({ party }) => {
+test('reloading keeps the seat and the board', async ({ party }) => {
   const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
   const [ana] = guests as [(typeof guests)[0]];
   const puzzle = await party.start(guests);
@@ -104,6 +168,36 @@ test('reloading or losing the network keeps the seat and the board', async ({ pa
   await expect(ana.cell(first)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(first)}$`));
   await ana.place(second, puzzle.answer(second));
   await expect(ana.cell(second)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(second)}$`));
+});
+
+test('moves made without network arrive when it comes back', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
+  const [ana] = guests as [(typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const cells = puzzle.open.slice(0, 3);
+
+  let isDown = false;
+  let cut = () => {};
+  await ana.page.routeWebSocket(/\/api\/rooms/, (socket) => {
+    if (isDown) return void socket.close();
+    const server = socket.connectToServer();
+    cut = () => void Promise.all([socket.close(), server.close()]);
+  });
+  await ana.page.reload();
+  await expect(ana.cell(0)).toBeAttached();
+
+  isDown = true;
+  cut();
+  await expect(ana.page.getByText(/^Sin conexión/)).toBeVisible();
+  await puzzle.finish(ana, cells);
+  isDown = false;
+
+  for (const cell of cells) {
+    await expect(ana.cell(cell)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(cell)}$`), {
+      timeout: 10_000,
+    });
+  }
+  await expect(ana.page.getByText(/^Sin conexión/)).toBeHidden();
 });
 
 test('two windows of the same browser are two players', async ({ party }) => {

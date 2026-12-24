@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
@@ -8,7 +9,6 @@
   import { land } from '../../components/transitions';
   import type { Room } from '../../room/room.svelte';
   import { LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
-  import Options from './Options.svelte';
   import Seats from './Seats.svelte';
 
   const NOTICE_TIME = 1_800;
@@ -23,6 +23,11 @@
     return room.needsRivals ? text.needsRivals : null;
   });
 
+  const detail = $derived(
+    room.settings.mode === 'duel' && room.players.length > 2
+      ? text.duelInTeams
+      : MODE_DETAILS[room.settings.mode],
+  );
   const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
 
   async function copyLink() {
@@ -75,7 +80,7 @@
         disabled={!room.isHost}
         onpick={(mode) => room.configure({ mode })}
       />
-      <p>{MODE_DETAILS[room.settings.mode]}</p>
+      <p>{detail}</p>
       <Options
         label={text.level}
         options={LEVELS}

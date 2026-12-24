@@ -20,11 +20,11 @@ The engine is pure Rust with no I/O, clocks or global randomness, so the same ru
 
 Each crate depends only on the ones above it, and the two sets of bindings never on each other.
 
-| Package                           | Responsibility                                                       |
-| --------------------------------- | -------------------------------------------------------------------- |
-| [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                                   |
-| [`@sudoku/server`](apps/server)   | Multiplayer rooms on Cloudflare Workers, one Durable Object per room |
-| [`@sudoku/model`](packages/model) | Types shared by both, including the network messages                 |
+| Package                           | Responsibility                                       |
+| --------------------------------- | ---------------------------------------------------- |
+| [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                   |
+| [`@sudoku/server`](apps/server)   | Multiplayer rooms on Node and Postgres               |
+| [`@sudoku/model`](packages/model) | Types shared by both, including the network messages |
 
 The apps draw, animate and carry messages. Every rule comes from the engine.
 
@@ -47,15 +47,23 @@ Rotating, reflecting or relabelling a puzzle never changes its rating, so every 
 
 ## Multiplayer
 
-| Mode     | Rules                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| Race     | Each team has its own board. The first to fill it wins.                                               |
-| Conquest | One shared board. Each cell belongs to whoever solves it first and pays by the technique it required. |
-| Co-op    | Everyone solves one board together.                                                                   |
+| Mode        | Rules                                                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| Race        | Each team has its own board. The first to fill it wins.                                               |
+| Duel        | Two sides, one rope. Each cell pulls by the technique it required, and pulling the whole rope wins.   |
+| Conquest    | One shared board. Each cell belongs to whoever solves it first and pays by the technique it required. |
+| Tic-tac-toe | One shared board. Whoever solves most of a block keeps it, and three blocks in a line win.            |
+| Survival    | Each team has its own board. Every so often, whoever is last is out.                                  |
+| Co-op       | Everyone solves one board together.                                                                   |
 
 A wrong digit never lands on the board. It freezes the player for 5 seconds, and 5 more for each further mistake, up to 30.
 
-Up to 16 players share a room. They enter with a six digit code and can pair up before starting. Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
+There are two ways in:
+
+- **With friends.** Somebody opens a room and shares its six digit code or its link. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
+- **With the world.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
+
+Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 
 The server checks every move and sends the result to each player, without the digits of other boards. When a match ends, everyone can replay it, see where each team got stuck and study the step that was missing.
 
@@ -69,7 +77,7 @@ npm install
 npm run dev
 ```
 
-The game opens at `http://localhost:5173` with the room server included. To try multiplayer alone, open the same room in two windows.
+The game opens at `http://localhost:5173` with the room server and an in-memory database included. To try multiplayer alone, open the same room in two windows.
 
 ```sh
 npm run check
@@ -78,7 +86,23 @@ npm test
 npm run build
 ```
 
-Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. Add `-- --project=chromium` to `npm test` for a quicker pass.
+Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. For a quicker pass, run `npm test --workspace @sudoku/web -- --project=chromium`.
+
+The server tests use the in-memory database. Set `TEST_DATABASE_URL` to an empty Postgres database to run them there too, along with the ones that cut its connections.
+
+## Rooms
+
+Players of the same room can be connected to different server instances, so no instance owns it. Each room is a journal of actions in Postgres: an instance adds an entry only if it has seen all the previous ones, and the others hear about it through `LISTEN` and replay it. The engine is deterministic, so every copy ends up identical.
+
+Connections have a limited life. The server announces the end of each one, and the client opens the next before letting go. Moves made while offline are sent when the connection comes back.
+
+## Deploying to Vercel
+
+1. Import the repository in Vercel. [`vercel.json`](vercel.json) has all the settings.
+2. In the project, add a Neon database from the Storage tab, in the same region as the functions. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. Deploy. The build installs Rust, compiles the engine and creates the tables.
+
+Functions run in Frankfurt. To move them, change `regions`.
 
 ## Engine
 

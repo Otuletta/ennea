@@ -10,8 +10,10 @@
   import { hasSystemKey, playCommand, runKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
+  import { TRAITS } from '../../room/modes';
   import { LEVELS, MODES, clock, text } from '../../text/es';
   import { describeOutcome } from './outcome';
+  import BlockWashes from './BlockWashes.svelte';
   import Countdown from './Countdown.svelte';
   import Frost from './Frost.svelte';
   import MateLenses from './MateLenses.svelte';
@@ -32,6 +34,12 @@
   const isPlaying = $derived(match.phase === 'playing');
   const hasMates = $derived(room.teams.mates.length > 0);
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
+  const score = $derived.by(() => {
+    const points = match.mine?.points ?? 0;
+    if (room.mode === 'duel') return text.lead(match.lead);
+    if (room.mode === 'lines') return text.blocks(points);
+    return room.mode === 'conquest' ? text.points(points) : null;
+  });
 
   $effect(() => {
     const timer = setInterval(() => match.tick(), TICK);
@@ -52,13 +60,21 @@
       {#snippet label()}{MODES[room.mode]}, {LEVELS[room.settings.level].toLowerCase()}{/snippet}
       {#if verdict}
         <Message title={verdict} delay={300} />
+      {:else if match.mine?.eliminated}
+        <Message
+          title={text.eliminated}
+          body={text.keepWatching(match.place, match.ranking.length)}
+        />
       {:else}
-        {#if room.mode === 'conquest'}
-          <div class="standing">{text.points(match.mine?.points ?? 0)}</div>
+        {#if score}<div class="standing">{score}</div>{/if}
+        {#if match.untilCut !== null && isPlaying}
+          <div class={['standing', { danger: match.isInDanger }]}>
+            {match.isInDanger ? text.inDanger : text.position(match.place, match.ranking.length)}
+          </div>
+          <div role="timer">{text.cutIn(clock(Math.ceil(match.untilCut / 1000)))}</div>
+        {:else if TRAITS[room.mode].hasRivals && room.mode !== 'duel' && isPlaying}
+          <div>{text.position(match.place, match.ranking.length)}</div>
         {/if}
-        {#if room.mode !== 'coop' && isPlaying}<div>
-            {text.position(match.place, match.ranking.length)}
-          </div>{/if}
         <div>{text.remaining(match.remaining)}</div>
       {/if}
     </Panel>
@@ -67,6 +83,7 @@
   {#snippet slab()}
     <Board play={match}>
       {#snippet layer()}
+        <BlockWashes {match} teams={room.teams} />
         <MateLenses {match} teams={room.teams} />
         <Sparks {match} />
       {/snippet}
@@ -111,6 +128,10 @@
     font-size: max(18px, calc(28 * var(--u)));
     font-weight: 500;
     color: var(--ink);
+  }
+
+  .danger {
+    color: var(--amber);
   }
 
   .tools {

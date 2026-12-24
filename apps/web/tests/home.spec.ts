@@ -35,7 +35,7 @@ test('the browser back button returns to the previous screen', async ({ page }) 
 
 test('typing a code anywhere opens that room', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Con otros' }).click();
+  await page.getByRole('radio', { name: 'Con amigos' }).click();
   await page.keyboard.type('481527');
   await expect(page).toHaveURL('/481527');
   await expect(page.getByText('Sala 481527')).toBeVisible();
@@ -43,7 +43,7 @@ test('typing a code anywhere opens that room', async ({ page }) => {
 
 test('pasted codes are cleaned up', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Con otros' }).click();
+  await page.getByRole('radio', { name: 'Con amigos' }).click();
   await page.getByRole('textbox', { name: 'Código de la sala' }).fill(' 481-527 ');
   await expect(page).toHaveURL('/481527');
 });

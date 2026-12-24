@@ -8,7 +8,7 @@
   import { LONGEST_NAME } from '../../room/identity.svelte';
   import { text } from '../../text/es';
 
-  let { code, onenter }: { code: string; onenter: (name: string) => void } = $props();
+  let { title, onenter }: { title: string; onenter: (name: string) => void } = $props();
 
   const FORM = 'name-form';
 
@@ -27,7 +27,7 @@
 
   {#snippet slab()}
     <form id={FORM} onsubmit={submit} in:rise|global={{ delay: 120 }}>
-      <p>{text.invited(code)}</p>
+      <p>{title}</p>
       <label for="name">{text.askName}</label>
       <input
         id="name"

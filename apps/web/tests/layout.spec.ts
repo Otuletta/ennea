@@ -22,8 +22,10 @@ const SIZES = [
 test('the home screen fits every window', async ({ page }) => {
   await page.goto('/');
   await expectToFit(page, 'levels');
-  await page.getByRole('radio', { name: 'Con otros' }).click();
+  await page.getByRole('radio', { name: 'Con amigos' }).click();
   await expectToFit(page, 'rooms');
+  await page.getByRole('radio', { name: 'Con el mundo' }).click();
+  await expectToFit(page, 'modes');
 });
 
 test('a game with a long hint fits every window', async ({ page, table }) => {
@@ -32,10 +34,20 @@ test('a game with a long hint fits every window', async ({ page, table }) => {
   await expectToFit(page, 'hint');
 });
 
-for (const mode of ['race', 'conquest', 'coop'] as const) {
+const NAMES = ['Ana', 'Leo', 'Mar', 'Noa', 'Iker', 'Vera', 'Hugo', 'Sol'];
+const ROOMS = [
+  ['race', 3],
+  ['duel', 2],
+  ['conquest', 3],
+  ['lines', 8],
+  ['survival', 8],
+  ['coop', 3],
+] as const;
+
+for (const [mode, size] of ROOMS) {
   test(`a ${mode} room fits every window from start to finish`, async ({ party }) => {
     test.setTimeout(60_000);
-    const guests = await party.gather(mode, 'beginner', ['Ana', 'Leo', 'Mar']);
+    const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size));
     const { page } = guests[0]!;
     await expectToFit(page, 'lobby');
     const puzzle = await party.start(guests);

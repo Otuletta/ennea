@@ -14,6 +14,11 @@ class Router {
     this.#show(route);
   }
 
+  replace(route: Route): void {
+    history.replaceState(null, '', pathOf(route));
+    this.#show(route);
+  }
+
   sync(): void {
     this.#show(parse(location.pathname));
   }

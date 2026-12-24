@@ -1,5 +1,6 @@
 import {
   CloseCode,
+  type Access,
   type Command,
   type Mode,
   type PlayerId,
@@ -16,6 +17,7 @@ import { socketUrl } from './api';
 import { Connection } from './connection';
 import { forgetSeat, identity, seatIn, type Seat } from './identity.svelte';
 import { Match, type MatchLink } from './match.svelte';
+import { MOST_PLAYERS, TRAITS } from './modes';
 import { ServerClock } from './server-clock';
 import { Teams } from './teams';
 
@@ -38,6 +40,7 @@ export class Room implements MatchLink {
   readonly #seat: Seat;
   readonly #clock = new ServerClock();
   readonly #connection: Connection;
+  #isReturning = false;
   #view = $state.raw<RoomView | null>(null);
   #you = $state<PlayerId>(0);
 
@@ -56,22 +59,40 @@ export class Room implements MatchLink {
   readonly isHost = $derived(this.me !== undefined && this.me === this.host);
   readonly teams = $derived(
     new Teams(
-      this.#view?.roster ?? { settings: this.settings, host: null, players: [] },
+      this.#view?.roster ?? {
+        access: 'invited',
+        settings: this.settings,
+        host: null,
+        players: [],
+        departsAt: null,
+      },
       this.#you,
     ),
   );
   readonly unready = $derived(
     this.players.filter((player) => player !== this.host && !player.ready),
   );
-  readonly needsRivals = $derived(this.settings.mode !== 'coop' && this.teams.sides.length < 2);
+  readonly needsRivals = $derived(
+    TRAITS[this.settings.mode].hasRivals && this.teams.sides.length < 2,
+  );
+  readonly access = $derived<Access>(this.#view?.roster.access ?? 'invited');
+  readonly departsAt = $derived(this.#view?.roster.departsAt ?? null);
+  readonly seats = $derived(
+    this.access === 'world' && this.settings.mode === 'duel' ? 2 : MOST_PLAYERS,
+  );
+  readonly freeTeam = $derived.by(() => {
+    const taken = new Set(this.players.map(({ team }) => team));
+    const { mostTeams } = TRAITS[this.settings.mode];
+    return Array.from({ length: mostTeams }, (_, team) => team).find((team) => !taken.has(team));
+  });
 
   constructor(code: string) {
     this.code = code;
     this.#seat = seatIn(code);
     this.#connection = new Connection(socketUrl(code), {
-      onOpen: () => this.#enter(),
+      greeting: () => ({ type: 'join', name: identity.name, ...this.#seat }),
       onMessage: (message) => this.#receive(message),
-      onDrop: () => (this.isOnline = false),
+      onDrop: () => this.#lose(),
       onEnd: (reason) => this.#finish(ENDS[reason] ?? 'failed'),
     });
   }
@@ -101,10 +122,7 @@ export class Room implements MatchLink {
   }
 
   goAlone(): void {
-    const taken = new Set(this.players.map(({ team }) => team));
-    let free = 0;
-    while (taken.has(free)) free += 1;
-    this.joinTeam(free);
+    if (this.freeTeam !== undefined) this.joinTeam(this.freeTeam);
   }
 
   toggleReady(): void {
@@ -120,9 +138,9 @@ export class Room implements MatchLink {
     this.#connection.close();
   }
 
-  #enter(): void {
+  #lose(): void {
+    this.isOnline = false;
     this.#clock.forget();
-    this.#connection.send({ type: 'join', name: identity.name, ...this.#seat });
   }
 
   #receive(message: ServerMessage): void {
@@ -130,8 +148,8 @@ export class Room implements MatchLink {
     switch (message.type) {
       case 'welcome':
         this.#you = message.you;
+        this.#isReturning ||= !this.isOnline;
         this.isOnline = true;
-        this.match?.forgetInFlight();
         break;
       case 'update':
         this.#update(message.view, message.events);
@@ -150,7 +168,10 @@ export class Room implements MatchLink {
       events.forEach((event) => this.match?.react(event));
       return;
     }
+    if (this.#view && view.version < this.#view.version) return;
     this.#view = view;
+    const isReturning = this.#isReturning;
+    this.#isReturning = false;
     const { stage } = view;
     if (stage.type === 'lobby') {
       this.match = null;
@@ -161,6 +182,7 @@ export class Room implements MatchLink {
     const standings = stage.type === 'finished' ? stage.standings : null;
     if (this.match?.startsAt === stage.contest.startsAt) {
       this.match.update(stage.contest, standings, events);
+      if (isReturning) this.match.resume();
     } else {
       this.recap = null;
       this.match = new Match(this, stage.contest, standings);
