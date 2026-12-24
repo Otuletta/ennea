@@ -4,28 +4,32 @@
   import Choices from '../../components/Choices.svelte';
   import CodeField from '../../components/CodeField.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
+  import type { CodeEntry } from '../../components/code-entry.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
   import { text } from '../../text/es';
-  import type { CodeEntry } from './code-entry.svelte';
 
   const ITEMS = [
-    { id: 'create', title: text.createRoom },
-    { id: 'join', title: text.haveCode },
+    { id: 'search', title: text.findMatch, detail: text.searchDetail },
+    { id: 'create', title: text.createRoom, detail: text.createDetail },
+    { id: 'join', title: text.haveCode, detail: '' },
   ] as const;
+  const CODE_ROW = ITEMS.findIndex(({ id }) => id === 'join');
 
   interface Props {
     entry: CodeEntry;
+    onsearch: () => void;
     oncreate: () => void;
   }
 
-  let { entry, oncreate }: Props = $props();
+  let { entry, onsearch, oncreate }: Props = $props();
 
   let current = $state(0);
   let field = $state<CodeField>();
 
   function pick(id: (typeof ITEMS)[number]['id']) {
-    if (id === 'create') oncreate();
+    if (id === 'search') onsearch();
+    else if (id === 'create') oncreate();
     else if (layout.isPhone) entry.isOpen = true;
     else field?.focus();
   }
@@ -46,12 +50,12 @@
     <CodeSlots code={entry.code} />
   </div>
 {:else}
-  <Choices items={ITEMS} label={text.rooms} stacked bind:current onpick={({ id }) => pick(id)}>
-    {#snippet detail({ id })}
+  <Choices items={ITEMS} label={text.waysToPlay} stacked bind:current onpick={({ id }) => pick(id)}>
+    {#snippet detail({ id, detail })}
       {#if id === 'join'}
         <span class="code"><CodeSlots code={entry.code} /></span>
       {:else}
-        {text.createDetail}
+        {detail}
       {/if}
     {/snippet}
   </Choices>
@@ -62,8 +66,8 @@
         bind:code={entry.code}
         length={CODE_LENGTH}
         aria-label={text.roomCode}
-        onfocus={() => (current = 1)}
-        onpointerenter={() => (current = 1)}
+        onfocus={() => (current = CODE_ROW)}
+        onpointerenter={() => (current = CODE_ROW)}
         oncomplete={() => entry.submit()}
       />
     </div>
@@ -77,7 +81,7 @@
 
   .field {
     position: absolute;
-    inset: 50% 0 0;
+    inset: calc(200% / 3) 0 0;
   }
 
   .entry {

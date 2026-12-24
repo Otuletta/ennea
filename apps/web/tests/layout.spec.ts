@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import type { FriendsView, Invitation, Person } from '@sudoku/model';
 
+import { Member } from './member';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { expect, test } from './support';
 
@@ -52,6 +53,10 @@ test('the home screen fits every window', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/');
   await expectToFit(page, 'levels');
+  await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
+  await page.reload();
+  await expect(page.getByRole('img', { name: '3 en línea' })).toBeVisible();
+  await expectToFit(page, 'levels with friends online');
 });
 
 test('the home screen fits every window with an unfinished game', async ({ page, table }) => {
@@ -62,26 +67,31 @@ test('the home screen fits every window with an unfinished game', async ({ page,
   await expectToFit(page, 'unfinished game');
 });
 
-test('the screens to play together fit every window', async ({ page }) => {
+test('the online screens fit every window', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/amigos');
-  await expectToFit(page, 'rooms');
-  await page.getByRole('radio', { name: 'Online' }).click();
-  await expectToFit(page, 'modes');
+  await page.goto('/online');
+  await expectToFit(page, 'online');
+  await page.getByRole('button', { name: /^Buscar partida/ }).click();
+  await expectToFit(page, 'search');
 });
 
 test('the friends fit every window', async ({ page }) => {
   test.setTimeout(120_000);
-  await mockFriends(page, [...NAMES, 'Maximiliano Fernández'], []);
   await page.goto('/amigos');
+  await expectToFit(page, 'friends without an account');
+  await Member.signIn(page, 'Ana');
+  await page.reload();
+  await expectToFit(page, 'no friends yet');
+  await mockFriends(page, [...NAMES, 'Maximiliano Fernández'], []);
+  await page.reload();
   await expectToFit(page, 'friends');
   await page.getByRole('button', { name: /^Maximiliano/ }).click();
   await expectToFit(page, 'a friend');
   await page.getByRole('button', { name: 'Volver' }).click();
-  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await page.getByRole('button', { name: 'Agregar amigo' }).click();
   await expectToFit(page, 'adding a friend');
   await page.getByRole('button', { name: 'Volver' }).click();
-  await page.getByRole('button', { name: /^Crear sala/ }).click();
+  await page.getByRole('button', { name: 'Invitar a Leo' }).click();
   await page.getByRole('button', { name: 'Invitar amigos' }).click();
   await expectToFit(page, 'inviting');
 });
@@ -91,9 +101,10 @@ test('an invitation fits every window', async ({ page }) => {
   await mockFriends(page, ['Leo'], [{ room: '111111', host: 'Maximiliano Fernández' }]);
   await page.goto('/');
   const notice = page.getByRole('alert');
+  await expect(notice).toBeVisible();
   for (const [width, height] of Object.values(LAYOUTS).flat()) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(120);
+    await stillness(page);
     for (const part of [notice, ...(await notice.getByRole('button').all())]) {
       const { x, y, ...size } = (await part.boundingBox())!;
       const fits = x >= 0 && y >= 0 && x + size.width <= width && y + size.height <= height;
@@ -197,8 +208,8 @@ async function mockFriends(page: Page, names: string[], invitations: Invitation[
   const people = names.map((name, index): Person => ({
     id: name,
     name,
-    bond: index === 0 && names.length > 1 ? 'asks' : 'friend',
-    isOnline: index % 2 === 0,
+    bond: index === 0 && names.length > 3 ? 'asks' : 'friend',
+    isOnline: index % 4 !== 3,
     isHere: false,
     isInvited: index === 1,
   }));
@@ -218,9 +229,19 @@ async function expectToFit(
       await page.setViewportSize({ width, height });
       await expect(page.locator('html')).toHaveAttribute('data-layout', layout);
       await page.waitForTimeout(index === 0 ? 900 : 120);
+      await stillness(page);
       expect.soft(await misplaced(page), `${screen} at ${width}×${height}`).toEqual([]);
     }
   }
+}
+
+async function stillness(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const passing = document
+      .getAnimations()
+      .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(passing.map(({ finished }) => finished));
+  });
 }
 
 function misplaced(page: Page): Promise<string[]> {

@@ -40,7 +40,7 @@
         <Pill
           main={person.isOnline}
           disabled={sending !== null}
-          aria-label="{text.invite} a {name}"
+          aria-label={text.invitePerson(name)}
           onclick={() => invite(person)}
         >
           {text.invite}

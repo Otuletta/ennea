@@ -10,6 +10,7 @@ export async function codeFor(email: string): Promise<string> {
   let code = '';
   await expect(async () => {
     code = await readFile(pathOf(email), 'utf8');
+    expect(code).toMatch(/^\d{6}$/);
   }).toPass({ timeout: 4_000 });
   await rm(pathOf(email));
   return code;

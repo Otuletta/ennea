@@ -6,10 +6,11 @@
   import { layout } from './layout/layout.svelte';
   import { router } from './navigation/router.svelte';
   import AccountScreen from './screens/account/AccountScreen.svelte';
+  import Friends from './screens/friends/Friends.svelte';
   import Home from './screens/home/Home.svelte';
+  import Online from './screens/online/Online.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
-  import Together from './screens/together/Together.svelte';
 
   const route = $derived(router.current);
   const room = $derived(route.screen === 'room' ? route.code : null);
@@ -31,8 +32,10 @@
   <SoloScreen />
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
-{:else if route.screen === 'friends' || route.screen === 'world'}
-  <Together company={route.screen} number={route.screen === 'friends' ? route.number : undefined} />
+{:else if route.screen === 'online' || route.screen === 'search'}
+  <Online isSearching={route.screen === 'search'} />
+{:else if route.screen === 'friends'}
+  <Friends number={route.number} />
 {:else if route.screen === 'account'}
   <AccountScreen />
 {:else}

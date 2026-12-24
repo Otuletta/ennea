@@ -26,7 +26,11 @@
 
 {#key step}
   <Actions>
-    <Pill large onclick={() => desk.back()}>{step === 'removing' ? text.cancel : text.back}</Pill>
+    {#if step === 'list'}
+      <Pill large main onclick={() => desk.add()}>{text.addFriend}</Pill>
+    {:else}
+      <Pill large onclick={() => desk.back()}>{step === 'removing' ? text.cancel : text.back}</Pill>
+    {/if}
     {#if step === 'adding'}
       {#if layout.isPhone}
         <Pill large disabled={entry.code === ''} onclick={() => entry.erase()}>{text.erase}</Pill>

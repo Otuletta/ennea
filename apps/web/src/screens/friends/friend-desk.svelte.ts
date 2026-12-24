@@ -1,9 +1,9 @@
 import { FRIEND_NUMBER_LENGTH, type FriendAction, type Person } from '@sudoku/model';
 
+import { CodeEntry } from '../../components/code-entry.svelte';
 import { friends } from '../../friends/friends.svelte';
 import { RequestFailed } from '../../network/request';
 import { text } from '../../text/es';
-import { CodeEntry } from './code-entry.svelte';
 
 const NOT_FOUND = 404;
 
@@ -25,7 +25,7 @@ export class FriendDesk {
   });
   readonly message = $derived.by(() => {
     if (this.problem) return this.problem;
-    if (this.isAdding) return this.#isFromLink ? text.fromLink : text.addAdvice;
+    if (this.isAdding) return this.#isFromLink ? text.fromLink : text.typeTheirs;
     if (!this.person) return this.#news;
     const name = nameOf(this.person);
     return this.#isRemoving ? text.askRemove(name) : text.aboutPerson(this.person, name);

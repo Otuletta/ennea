@@ -77,8 +77,9 @@ export class Rooms {
   }
 }
 
-function blankRoom({ settings, access }: RoomRequest): ReturnType<typeof Replica.blank> {
+function blankRoom(request: RoomRequest): ReturnType<typeof Replica.blank> {
   try {
+    const { settings, access } = request;
     return Replica.blank(settings, access);
   } catch (cause) {
     throw new InvalidRequest('The room cannot be opened', { cause });

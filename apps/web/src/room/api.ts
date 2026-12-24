@@ -1,10 +1,16 @@
-import type { RoomRequest } from '@sudoku/model';
+import type { RoomRequest, Settings } from '@sudoku/model';
 
-export async function openRoom(request: RoomRequest): Promise<string> {
-  const response = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify(request) });
-  if (!response.ok) throw new Error(`The room could not be opened (${response.status})`);
-  const { code } = (await response.json()) as { code: string };
+import { request } from '../network/request';
+
+const FIRST_SETTINGS: Settings = { mode: 'race', level: 'medium' };
+
+export async function openRoom(opening: RoomRequest): Promise<string> {
+  const { code } = await request<{ code: string }>('rooms', opening);
   return code;
+}
+
+export function createRoom(): Promise<string> {
+  return openRoom({ access: 'invited', settings: FIRST_SETTINGS });
 }
 
 export function socketUrl(code: string): string {

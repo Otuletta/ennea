@@ -128,7 +128,7 @@ test('a swipe goes to the next level and stops at the last one', async ({ page }
 
 test('a room code is typed on its own keypad', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Amigos' }).tap();
+  await page.getByRole('button', { name: 'Online' }).tap();
   await page.getByRole('button', { name: /^Tengo un código/ }).tap();
   const entry = page.getByRole('status');
   for (const digit of [1, 1, 1, 2]) await page.getByRole('button', { name: `${digit}` }).tap();
@@ -163,7 +163,7 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   await ana.page.addInitScript(() => {
     navigator.share = async ({ url } = {}) => void (document.title = `shared ${url}`);
   });
-  await ana.page.goto('/amigos');
+  await ana.page.goto('/online');
   await ana.press(/^Crear sala/);
   await ana.press('Compartir enlace');
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);

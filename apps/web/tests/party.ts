@@ -41,7 +41,7 @@ export class Party {
   async gather(mode: Mode, level: Level, names: string[]): Promise<Guest[]> {
     const guests = await Promise.all(names.map((name) => this.guest(name)));
     const [host, ...others] = guests as [Guest, ...Guest[]];
-    await host.page.goto('/amigos');
+    await host.page.goto('/online');
     await host.press(/^Crear sala/);
     await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(host.name);
 

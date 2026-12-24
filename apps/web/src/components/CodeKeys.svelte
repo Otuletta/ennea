@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Keypad, { FULL_KEY } from '../../components/Keypad.svelte';
-  import { DIGITS } from '../../play/cells';
+  import { DIGITS } from '../play/cells';
+  import Keypad, { FULL_KEY } from './Keypad.svelte';
 
   interface Props {
     onpress: (digit: number) => void;

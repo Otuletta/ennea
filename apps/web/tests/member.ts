@@ -9,12 +9,11 @@ import { codeFor } from './mailbox';
 export class Member {
   constructor(readonly page: Page) {}
 
-  static async enter(page: Page, name: string, path = '/amigos'): Promise<Member> {
+  static async signIn(page: Page, name: string): Promise<Member> {
     const member = new Member(page);
     const email = `${randomUUID()}@example.com`;
     await member.#post('auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
     await member.#post('auth/sign-in/email-otp', { email, otp: await codeFor(email), name });
-    await page.goto(path);
     return member;
   }
 
@@ -41,4 +40,12 @@ export class Member {
     expect(response.ok(), `${path} answered ${response.status()}`).toBe(true);
     return response.json();
   }
+}
+
+export async function signInByEmail(page: Page): Promise<void> {
+  const email = `${randomUUID()}@example.com`;
+  await page.getByRole('textbox', { name: '¿Cuál es tu correo?' }).fill(email);
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await expect(page.getByRole('textbox', { name: 'Código del correo' })).toBeFocused();
+  await page.keyboard.type(await codeFor(email));
 }

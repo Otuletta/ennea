@@ -2,6 +2,7 @@
   import type { Level } from '@sudoku/model';
 
   import AccountButton from '../../components/AccountButton.svelte';
+  import Avatar from '../../components/Avatar.svelte';
   import Logo from '../../components/Logo.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { friends } from '../../friends/friends.svelte';
@@ -17,8 +18,11 @@
   import { swipe } from './swipe';
 
   const ITEMS = Object.keys(LEVELS) as Level[];
+  const MOST_FACES = 3;
 
   let unfinished = $state.raw(unfinishedGame());
+
+  const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline));
 
   function step(by: 1 | -1) {
     const next = ITEMS[ITEMS.indexOf(chosenLevel.current) + by];
@@ -43,13 +47,19 @@
 
 {#snippet ways()}
   <nav aria-label={text.together}>
+    <button onclick={() => router.go({ screen: 'online' })}>{text.online}</button>
     <button onclick={() => router.go({ screen: 'friends' })}>
       {text.friends}
       {#if friends.requests > 0}
         <small aria-label={text.pendingRequests(friends.requests)}>{friends.requests}</small>
+      {:else if online.length > 0}
+        <span class="faces" role="img" aria-label={text.onlineNow(online.length)}>
+          {#each online.slice(0, MOST_FACES) as { id, name } (id)}
+            <Avatar {id} name={name || text.nameless} isOnline />
+          {/each}
+        </span>
       {/if}
     </button>
-    <button onclick={() => router.go({ screen: 'world' })}>{text.world}</button>
   </nav>
 {/snippet}
 
@@ -164,6 +174,19 @@
     font-weight: 700;
     line-height: 1.6;
     text-align: center;
+  }
+
+  .faces {
+    --avatar: 1.5em;
+
+    display: inline-flex;
+    margin-left: 0.35em;
+    vertical-align: middle;
+  }
+
+  .faces > :global(.avatar + .avatar) {
+    margin-left: -0.45em;
+    box-shadow: 0 0 0 2px var(--sky);
   }
 
   @media (hover: hover) {

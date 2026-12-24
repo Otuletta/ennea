@@ -300,6 +300,7 @@ describe.concurrent('nonsense', () => {
     const requests: [unknown, number][] = [
       ['{', 400],
       [{}, 400],
+      ['null', 400],
       [{ access: 'invited', settings: { mode: 'chess', level: 'easy' } }, 400],
       [{ access: 'everyone', settings }, 400],
       [{ access: 'invited', settings, padding: 'x'.repeat(5_000) }, 413],

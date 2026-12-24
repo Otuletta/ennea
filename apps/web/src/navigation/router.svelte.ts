@@ -2,7 +2,7 @@ import { CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
 
 import { transition } from '../theme/transition';
 
-type Place = 'home' | 'solo' | 'friends' | 'world' | 'account';
+type Place = 'home' | 'solo' | 'online' | 'search' | 'friends' | 'account';
 
 export type Route =
   | { screen: Exclude<Place, 'friends'> }
@@ -12,13 +12,16 @@ export type Route =
 const PATHS: Record<Place, string> = {
   home: '/',
   solo: '/solo',
+  online: '/online',
+  search: '/online/buscar',
   friends: '/amigos',
-  world: '/online',
   account: '/cuenta',
 };
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 const FRIEND_PATH = new RegExp(`^${PATHS.friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`);
+
+const RETURN_KEY = 'sudoku.return';
 
 class Router {
   current = $state.raw<Route>(parse(location.pathname));
@@ -31,6 +34,24 @@ class Router {
   replace(route: Route): void {
     history.replaceState(null, '', pathOf(route));
     this.#show(route);
+  }
+
+  signIn(): void {
+    sessionStorage.setItem(RETURN_KEY, location.pathname);
+    this.go({ screen: 'account' });
+  }
+
+  get hasReturn(): boolean {
+    return sessionStorage.getItem(RETURN_KEY) !== null;
+  }
+
+  comeBack(): void {
+    const path = sessionStorage.getItem(RETURN_KEY);
+    if (path) this.replace(parse(path));
+  }
+
+  forgetReturn(): void {
+    sessionStorage.removeItem(RETURN_KEY);
   }
 
   sync(): void {

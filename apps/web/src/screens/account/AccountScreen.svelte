@@ -2,7 +2,6 @@
   import { account } from '../../account/account.svelte';
   import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { takeNumber } from '../../friends/kept-number';
   import { pathOf, router } from '../../navigation/router.svelte';
   import { text } from '../../text/es';
   import Entrance from './Entrance.svelte';
@@ -18,13 +17,16 @@
     if (account.status === 'ready' && !account.isOffered) router.replace({ screen: 'home' });
   });
 
+  const isPassing = $derived(account.profile !== null && router.hasReturn);
+
   $effect(() => {
-    const number = account.profile && takeNumber();
-    if (number) router.replace({ screen: 'friends', number });
+    if (account.profile) router.comeBack();
   });
+
+  $effect(() => () => router.forgetReturn());
 </script>
 
-{#if account.profile}
+{#if account.profile && !isPassing}
   <Profile profile={account.profile} />
 {:else if account.isOffered}
   <SignIn back={PATH} {wasRefused} />

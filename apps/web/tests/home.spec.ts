@@ -73,11 +73,12 @@ test('the unfinished game is thrown away only after asking', async ({ page, tabl
 
 test('the browser back button returns to the previous screen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Amigos' }).click();
-  await expect(page).toHaveURL('/amigos');
-  await page.getByRole('radio', { name: 'Online' }).click();
+  await page.getByRole('button', { name: 'Online' }).click();
   await expect(page).toHaveURL('/online');
-  await expect(page.getByRole('group', { name: 'Modos de juego' })).toBeVisible();
+  await page.getByRole('button', { name: /^Buscar partida/ }).click();
+  await expect(page).toHaveURL('/online/buscar');
+  await page.goBack();
+  await expect(page.getByRole('group', { name: 'Formas de jugar' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('radiogroup', { name: 'Niveles' })).toBeVisible();
 });
@@ -116,15 +117,15 @@ test('the browser is told to keep the chosen theme as it is', async ({ page }) =
 });
 
 test('typing a code anywhere opens that room', async ({ page }) => {
-  await page.goto('/amigos');
-  await expect(page.getByRole('group', { name: 'Salas' })).toBeVisible();
+  await page.goto('/online');
+  await expect(page.getByRole('group', { name: 'Formas de jugar' })).toBeVisible();
   await page.keyboard.type('481527');
   await expect(page).toHaveURL('/481527');
   await expect(page.getByText('Sala 481527')).toBeVisible();
 });
 
 test('pasted codes are cleaned up', async ({ page }) => {
-  await page.goto('/amigos');
+  await page.goto('/online');
   await page.getByRole('textbox', { name: 'Código de la sala' }).fill(' 481-527 ');
   await expect(page).toHaveURL('/481527');
 });

@@ -1,25 +1,27 @@
-import { randomUUID } from 'node:crypto';
-
-import { codeFor } from './mailbox';
-import { Member } from './member';
-import type { Party } from './party';
+import { Member, signInByEmail } from './member';
+import type { Guest, Party } from './party';
 import { expect, test } from './support';
 
 const LOOK = { timeout: 8_000 };
 
+async function enter({ page, name }: Guest): Promise<Member> {
+  const member = await Member.signIn(page, name);
+  await page.goto('/amigos');
+  return member;
+}
+
 async function pair(party: Party): Promise<[Member, Member]> {
   const [ana, leo] = await Promise.all([party.guest('Ana'), party.guest('Leo')]);
-  return Promise.all([Member.enter(ana.page, 'Ana'), Member.enter(leo.page, 'Leo')]);
+  return Promise.all([enter(ana), enter(leo)]);
 }
 
 test('two people become friends with a number and meet in a room', async ({ party }) => {
   test.setTimeout(40_000);
   const [ana, leo] = await pair(party);
-  await ana.page.getByRole('button', { name: 'Agregar', exact: true }).click();
   const number = (await ana.page.locator('output').innerText()).replace(/\D/g, '');
   await ana.page.getByRole('button', { name: 'Inicio' }).click();
 
-  await leo.page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await leo.page.getByRole('button', { name: 'Agregar amigo' }).click();
   await leo.page.keyboard.type(number);
   await leo.page.getByRole('button', { name: 'Enviar solicitud' }).click();
   await expect(leo.page.getByText('Solicitud enviada a Ana.')).toBeVisible();
@@ -27,11 +29,11 @@ test('two people become friends with a number and meet in a room', async ({ part
 
   await ana.lookAgain();
   await ana.page.getByRole('button', { name: 'Amigos 1 solicitud' }).click();
-  await ana.page.getByRole('button', { name: /^Leo\s+Solicitud/ }).click();
-  await expect(ana.page.getByText('Leo quiere agregarte.')).toBeVisible();
-  await ana.page.getByRole('button', { name: 'Aceptar' }).click();
+  await ana.page.getByRole('button', { name: 'Aceptar a Leo' }).click();
   await expect(ana.page.getByText('Leo ya está entre tus amigos.')).toBeVisible();
 
+  await ana.page.getByRole('button', { name: 'Inicio' }).click();
+  await ana.page.getByRole('button', { name: 'Online' }).click();
   await ana.page.getByRole('button', { name: /^Crear sala/ }).click();
   await ana.page.getByRole('button', { name: 'Invitar amigos' }).click();
   await ana.page.getByRole('button', { name: 'Invitar a Leo' }).click();
@@ -53,8 +55,7 @@ test('an invited friend can say no, and be removed after asking', async ({ party
   const [ana, leo] = await pair(party);
   await ana.befriend(leo);
   await ana.lookAgain();
-  await ana.page.getByRole('button', { name: /^Leo\s+En línea/ }).click();
-  await ana.page.getByRole('button', { name: 'Invitar', exact: true }).click();
+  await ana.page.getByRole('button', { name: 'Invitar a Leo' }).click();
   await expect(ana.page.getByRole('list', { name: 'Jugadores' })).toContainText('Ana');
 
   await leo.lookAgain();
@@ -64,30 +65,26 @@ test('an invited friend can say no, and be removed after asking', async ({ party
   await expect(ana.page.getByRole('button', { name: 'Invitar a Leo' })).toBeVisible(LOOK);
 
   await ana.page.getByRole('button', { name: 'Salir de la sala' }).click();
-  await ana.page.getByRole('button', { name: /^Leo/ }).click();
+  await expect(ana.page).toHaveURL('/online');
+  await ana.page.goto('/amigos');
+  await ana.page.getByRole('button', { name: /^Leo\s+En línea/ }).click();
   await ana.page.getByRole('button', { name: 'Quitar' }).click();
   await expect(ana.page.getByText('¿Quitar a Leo de tus amigos?')).toBeVisible();
   await ana.page.getByRole('button', { name: 'Cancelar' }).click();
   await expect(ana.page.getByText('Leo está en línea.')).toBeVisible();
   await ana.page.getByRole('button', { name: 'Quitar' }).click();
   await ana.page.getByRole('button', { name: 'Quitar' }).click();
-  await expect(ana.page.getByText('Aquí verás a tus amigos')).toBeVisible();
+  await expect(ana.page.getByRole('heading', { name: 'Aún no tienes amigos' })).toBeVisible();
 });
 
 test('a link adds its owner, also for somebody without an account', async ({ party }) => {
-  const [ana, guest] = await Promise.all([party.guest('Ana'), party.guest('Noa')]);
-  const { number } = await (await Member.enter(ana.page, 'Ana')).friends();
-  const { page } = guest;
+  const [ana, { page }] = await Promise.all([party.guest('Ana'), party.guest('Noa')]);
+  const { number } = await (await enter(ana)).friends();
   await page.goto(`/amigos/${number}`);
   await expect(page.getByText('Entra en tu cuenta para agregar')).toBeVisible();
   await page.getByText('Entrar en tu cuenta').click();
 
-  const email = `${randomUUID()}@example.com`;
-  await page.getByRole('textbox', { name: '¿Cuál es tu correo?' }).fill(email);
-  await page.getByRole('button', { name: 'Enviar código' }).click();
-  await expect(page.getByRole('textbox', { name: 'Código del correo' })).toBeFocused();
-  await page.keyboard.type(await codeFor(email));
-
+  await signInByEmail(page);
   await expect(page).toHaveURL(`/amigos/${number}`);
   await expect(page.getByRole('textbox', { name: 'Su número' })).toHaveValue(number);
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
@@ -95,9 +92,20 @@ test('a link adds its owner, also for somebody without an account', async ({ par
   await expect(page).toHaveURL('/amigos');
 });
 
+test('a request can be declined', async ({ party }) => {
+  const [ana, leo] = await pair(party);
+  await leo.friends({ type: 'ask', number: (await ana.friends()).number });
+  await ana.lookAgain();
+  await ana.page.getByRole('button', { name: /^Leo\s+Solicitud/ }).click();
+  await expect(ana.page.getByText('Leo quiere agregarte.')).toBeVisible();
+  await ana.page.getByRole('button', { name: 'Rechazar' }).click();
+  await expect(ana.page.getByRole('heading', { name: 'Aún no tienes amigos' })).toBeVisible();
+});
+
 test('a wrong number is explained and can be corrected', async ({ page }) => {
-  const { number } = await (await Member.enter(page, 'Ana')).friends();
-  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  const { number } = await (await Member.signIn(page, 'Ana')).friends();
+  await page.goto('/amigos');
+  await page.getByRole('button', { name: 'Agregar amigo' }).click();
   const field = page.getByRole('textbox', { name: 'Su número' });
   await expect(field).toBeFocused();
   await page.keyboard.type(number);
@@ -107,5 +115,5 @@ test('a wrong number is explained and can be corrected', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText('Nadie tiene ese número.');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: /^Crear sala/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Agregar amigo' })).toBeVisible();
 });

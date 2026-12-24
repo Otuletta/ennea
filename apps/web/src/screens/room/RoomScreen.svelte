@@ -84,7 +84,7 @@
       if (found === code) room = new Room(code);
       else router.replace({ screen: 'room', code: found });
     } catch {
-      router.go({ screen: 'world' });
+      router.go({ screen: 'search' });
     } finally {
       isSearching = false;
     }
@@ -96,9 +96,9 @@
   }
 
   function leave() {
-    const company = room?.access === 'world' ? 'world' : 'friends';
+    const origin = room?.access === 'world' ? 'search' : 'online';
     room?.leave();
-    router.go({ screen: company });
+    router.go({ screen: origin });
   }
 </script>
 

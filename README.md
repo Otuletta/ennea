@@ -79,8 +79,8 @@ A wrong digit never lands on the board. It freezes the player for 5 seconds, and
 
 There are two ways in:
 
-- **Friends.** Somebody opens a room and shares its six digit code or its link, or invites friends from inside. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
-- **Online.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
+- **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
+- **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 
@@ -88,7 +88,7 @@ The server checks every move and sends the result to each player, without the di
 
 ## Accounts
 
-Nobody needs one to play. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
+Nobody needs one to play, alone or online. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
 
 There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results and friends go with it.
 
@@ -131,7 +131,7 @@ Connections have a limited life. The server announces the end of each one, and t
 
 1. Import the repository in Vercel. [`vercel.json`](vercel.json) has all the settings.
 2. In the project, add a Neon database from the Storage tab, in the same region as the functions. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-3. Set `AUTH_SECRET` to a long random value, such as the output of `openssl rand -base64 32`. Without it the game works, but offers no accounts.
+3. Set `AUTH_SECRET` to a long random value, such as the output of `openssl rand -base64 32`. Without it the game works, but offers no accounts or friends.
 4. Add the keys of the ways to sign in that you want.
 5. Deploy. The build installs Rust, compiles the engine and creates the tables.
 
