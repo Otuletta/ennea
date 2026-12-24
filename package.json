@@ -1,0 +1,24 @@
+{
+  "name": "sudoku",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "engine": "scripts/build-engine.sh",
+    "dev": "npm run dev --workspace @sudoku/web",
+    "build": "npm run build --workspace @sudoku/web",
+    "check": "npm run check --workspaces --if-present && prettier --check .",
+    "format": "prettier --write .",
+    "test": "npm run test --workspace @sudoku/web"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "typescript": "^6.0.3"
+  }
+}

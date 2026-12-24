@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { columnOf, distance, rowOf } from '../game/cells';
-  import type { Game, Wave } from '../game/game.svelte';
+  import { columnOf, distance, rowOf } from '../play/cells';
+  import type { Play, Wave } from '../play/play.svelte';
 
   const STEP = 55;
   const GRAND_STEP = 70;
   const GLOW = 720;
 
-  let { game }: { game: Game } = $props();
+  let { play }: { play: Play } = $props();
 
   const delayOf = (wave: Wave, cell: number) =>
     distance(cell, wave.origin) * (wave.grand ? GRAND_STEP : STEP);
@@ -14,13 +14,13 @@
   function expire(wave: Wave) {
     return () => {
       const longest = Math.max(...wave.cells.map((cell) => delayOf(wave, cell)));
-      const timer = setTimeout(() => game.endWave(wave.id), longest + GLOW);
+      const timer = setTimeout(() => play.endWave(wave.id), longest + GLOW);
       return () => clearTimeout(timer);
     };
   }
 </script>
 
-{#each game.waves as wave (wave.id)}
+{#each play.waves as wave (wave.id)}
   <div class="wave" {@attach expire(wave)}>
     {#each wave.cells as cell (cell)}
       <span

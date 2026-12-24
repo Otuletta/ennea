@@ -1,6 +1,0 @@
-node_modules
-dist
-src/engine/wasm
-test-results
-playwright-report
-package-lock.json

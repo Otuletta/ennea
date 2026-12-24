@@ -1,0 +1,30 @@
+import type { Play } from './play.svelte';
+
+export type Command = () => void;
+
+const MOVES: Record<string, [rows: number, columns: number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+export const hasSystemKey = (event: KeyboardEvent) =>
+  event.metaKey || event.ctrlKey || event.altKey;
+
+export function runKey(event: KeyboardEvent, command: Command | undefined): void {
+  if (!command || event.target instanceof HTMLInputElement) return;
+  event.preventDefault();
+  command();
+}
+
+export function playCommand(event: KeyboardEvent, play: Play): Command | undefined {
+  if (hasSystemKey(event) || play.phase !== 'playing') return;
+
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
+  if (digit) return () => play.enter(Number(digit), event.shiftKey || play.noting);
+
+  const move = MOVES[event.code];
+  if (move) return () => play.move(...move);
+  if (event.code === 'KeyN') return () => play.toggleNoting();
+}

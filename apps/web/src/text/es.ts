@@ -1,4 +1,6 @@
-import type { Candidate, Hint, House, Level, Step, Technique } from '../engine';
+import type { Level, Mode } from '@sudoku/model';
+
+import { count, list } from './lists';
 
 export const LEVELS: Record<Level, string> = {
   beginner: 'Principiante',
@@ -9,14 +11,26 @@ export const LEVELS: Record<Level, string> = {
   master: 'Maestro',
 };
 
-export interface Explanation {
-  title: string;
-  body: string;
-  action: string;
-}
+export const LEVEL_DETAILS: Record<Level, string> = {
+  beginner: 'Un solo hueco por bloque',
+  easy: 'Filas, columnas y descartes',
+  medium: 'Parejas, tríos y líneas',
+  hard: 'X-Wing, rascacielos y cuartetos',
+  expert: 'Cadenas y peces',
+  master: 'Cadenas alternas',
+};
 
-const count = (amount: number, one: string, many: string) =>
-  `${amount} ${amount === 1 ? one : many}`;
+export const MODES: Record<Mode, string> = {
+  race: 'Carrera',
+  conquest: 'Conquista',
+  coop: 'En equipo',
+};
+
+export const MODE_DETAILS: Record<Mode, string> = {
+  race: 'Cada uno en su tablero. Gana quien lo llena antes.',
+  conquest: 'Un tablero para todos. Cada casilla es de quien la resuelve.',
+  coop: 'Todos juntos en el mismo tablero.',
+};
 
 export const text = {
   newGame: 'Nueva partida',
@@ -52,6 +66,92 @@ export const text = {
     return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
   },
   outOfMistakes: (limit: number) => `Has llegado a ${count(limit, 'fallo', 'fallos')}.`,
+  title: 'Sudoku',
+  home: 'Inicio',
+  alone: 'Solo',
+  together: 'Con otros',
+  levels: 'Niveles',
+  modes: 'Modos de juego',
+  chooseLevel: '¿Cuánto quieres pensar hoy?',
+  chooseMode: 'Crea una sala o entra con un código.',
+  haveCode: 'Tengo un código',
+  roomCode: 'Código de la sala',
+  yourName: 'Tu nombre',
+  continueGame: 'Seguir la partida',
+  roomFailed: 'No se ha podido crear la sala. Prueba otra vez.',
+
+  review: 'Repasar',
+  leaveReview: 'Salir del repaso',
+  timeline: 'Momento de la partida',
+  playReplay: 'Ver la partida',
+  pauseReplay: 'Parar',
+  stalls: 'Atascos',
+  noStalls: 'Sin atascos.',
+  stallsOf: (name: string) => `Atascos de ${name}`,
+  noStallsOf: (name: string) => `${name}: sin atascos.`,
+  stalled: (time: string, lasted: string) => `${lasted} sin avanzar desde ${time}`,
+  turningPoint: 'Momento decisivo',
+  bestMoves: 'Mejores jugadas',
+  bestMove: (points: number, name: string, time: string) => `+${points}, ${name}, ${time}`,
+
+  room: 'Sala',
+  askName: '¿Cómo te llamas?',
+  invited: (code: string) => `Sala ${code}`,
+  enter: 'Entrar',
+  copyLink: 'Copiar enlace',
+  copied: 'Copiado',
+  share: 'Entra quien tenga el código o el enlace.',
+  mode: 'Modo',
+  level: 'Nivel',
+  players: 'Jugadores',
+  hosting: 'Anfitrión',
+  isReady: 'Listo',
+  offline: 'Sin conexión',
+  joinTeam: (name: string) => `Ir con ${name}`,
+  goAlone: 'Ir por libre',
+  start: 'Empezar',
+  ready: 'Estoy listo',
+  notReady: 'Todavía no',
+  needsRivals: 'Falta un rival',
+  waitingFor: (names: string[]) =>
+    `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length > 3 ? names.length : list(names)}`,
+  waitingForHost: (name: string) => `${name} empieza la partida.`,
+  leaveRoom: 'Salir de la sala',
+
+  position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
+  points: (points: number) => count(points, 'punto', 'puntos'),
+  frozen: (seconds: number) => `Congelado ${seconds} s`,
+  ping: 'Señalar',
+  rivals: 'Rivales',
+  team: 'Equipo',
+  gaveUp: 'Se ha ido',
+  startsIn: (seconds: number) => `Empieza en ${seconds}`,
+
+  victory: 'Has ganado',
+  teamVictory: 'Habéis ganado',
+  coopVictory: 'Resuelto entre todos',
+  coopAbandoned: 'Partida terminada',
+  defeat: (name: string) => `Gana ${name}`,
+  teamDefeat: (names: string) => `Ganan ${names}`,
+  tie: 'Empate',
+  standings: 'Clasificación',
+  backToRoom: 'Volver a la sala',
+  hostDecides: (name: string) => `Cuando ${name} vuelva a la sala, irás también.`,
+
+  connecting: 'Entrando en la sala',
+  reconnecting: 'Sin conexión. Reintentando.',
+  ends: {
+    missing: { title: 'Esta sala no existe', body: 'Puede que haya caducado. Revisa el código.' },
+    full: { title: 'La sala está llena', body: 'Caben 16 jugadores.' },
+    started: { title: 'Ya están jugando', body: 'Podrás entrar cuando terminen esta partida.' },
+    replaced: {
+      title: 'Sala abierta en otra pestaña',
+      body: 'Sigue jugando allí, o vuelve a entrar desde aquí.',
+    },
+    left: { title: 'Has salido de la sala', body: 'Puedes volver mientras siga abierta.' },
+    failed: { title: 'Algo ha fallado', body: 'La sala ha cortado la conexión.' },
+  },
+
   cell: (row: number, column: number, content: string) =>
     `Fila ${row}, columna ${column}, ${content}`,
   emptyCell: 'vacía',
@@ -69,155 +169,7 @@ export function clock(seconds: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${rest}` : `${minutes}:${rest}`;
 }
 
-export function explain(hint: Hint): Explanation {
-  switch (hint.type) {
-    case 'fixMistakes':
-      return hint.cells.length === 1
-        ? { title: 'Hay un fallo', body: 'Este número no va aquí.', action: 'Borrarlo' }
-        : { title: 'Hay fallos', body: 'Estos números no van aquí.', action: 'Borrarlos' };
-    case 'reveal':
-      return {
-        title: 'Sin atajo',
-        body: 'Ninguna técnica conocida resuelve esta posición. Te doy un número.',
-        action: `Poner el ${hint.candidate.digit}`,
-      };
-    case 'deduce':
-      return { ...TECHNIQUES[hint.step.technique](hint.step), action: actionFor(hint.step) };
-  }
-}
-
-type Lesson = (step: Step) => Omit<Explanation, 'action'>;
-
-const TECHNIQUES: Record<Technique, Lesson> = {
-  fullHouse: (step) => ({
-    title: 'Última casilla',
-    body: `En ${house(step)} solo falta el ${placed(step)}.`,
-  }),
-  hiddenSingleInBlock: (step) => ({
-    title: 'Único sitio',
-    body: `En este bloque, el ${placed(step)} solo cabe aquí.`,
-  }),
-  hiddenSingleInLine: (step) => ({
-    title: 'Único sitio',
-    body: `En ${house(step)}, el ${placed(step)} solo cabe aquí.`,
-  }),
-  nakedSingle: (step) => ({
-    title: 'Único número',
-    body: `Descartados los demás, aquí solo puede ir el ${placed(step)}.`,
-  }),
-  pointing: (step) => ({
-    title: 'En línea',
-    body: `En el bloque, el ${reason(step)} solo cabe en una línea. El resto de esa línea se queda sin él.`,
-  }),
-  claiming: (step) => ({
-    title: 'Encerrado',
-    body: `En ${house(step)}, el ${reason(step)} solo cabe dentro de un bloque. El resto del bloque se queda sin él.`,
-  }),
-  nakedPair: (step) => ({ title: 'Pareja', body: shared(step, 'dos') }),
-  nakedTriple: (step) => ({ title: 'Trío', body: shared(step, 'tres') }),
-  nakedQuad: (step) => ({ title: 'Cuarteto', body: shared(step, 'cuatro') }),
-  hiddenPair: (step) => ({ title: 'Pareja oculta', body: reserved(step, 'dos') }),
-  hiddenTriple: (step) => ({ title: 'Trío oculto', body: reserved(step, 'tres') }),
-  hiddenQuad: (step) => ({ title: 'Cuarteto oculto', body: reserved(step, 'cuatro') }),
-  xWing: (step) => ({ title: 'X-Wing', body: fish(step, 'dos') }),
-  swordfish: (step) => ({ title: 'Pez espada', body: fish(step, 'tres') }),
-  jellyfish: (step) => ({ title: 'Medusa', body: fish(step, 'cuatro') }),
-  skyscraper: (step) => ({
-    title: 'Rascacielos',
-    body: `El ${reason(step)} tiene dos sitios en cada línea marcada, y dos de ellos se ven entre sí. Al menos uno de los otros dos lo lleva: lo que ven ambos se queda sin él.`,
-  }),
-  twoStringKite: (step) => ({
-    title: 'Cometa',
-    body: `El ${reason(step)} tiene dos sitios en la fila y dos en la columna, y un bloque las une. Una de las puntas lo lleva: lo que ven ambas se queda sin él.`,
-  }),
-  xyWing: (step) => ({
-    title: 'XY-Wing',
-    body: `Cada casilla marcada tiene dos opciones. Sea cual sea la del centro, una de las otras dos será el ${removed(step)}.`,
-  }),
-  xyzWing: (step) => ({
-    title: 'XYZ-Wing',
-    body: `Una de las tres casillas marcadas será el ${removed(step)}. Lo que ven las tres se queda sin él.`,
-  }),
-  wWing: (step) => ({
-    title: 'W-Wing',
-    body: `Las dos casillas iguales no pueden ser a la vez el ${bridge(step)}. Una de ellas será el ${removed(step)}.`,
-  }),
-  uniqueRectangle: () => ({
-    title: 'Rectángulo único',
-    body: 'Si las cuatro esquinas quedaran con los mismos dos números, habría dos soluciones. Este sudoku solo tiene una.',
-  }),
-  bugPlusOne: (step) => ({
-    title: 'La que sobra',
-    body: `Todas las casillas libres tienen dos opciones menos esta. Para que haya una sola solución, aquí va el ${placed(step)}.`,
-  }),
-  xChain: (step) => ({
-    title: 'Cadena',
-    body: `Sigue la línea: si un extremo no es ${reason(step)}, el otro sí. Lo que ven ambos se queda sin él.`,
-  }),
-  xyChain: (step) => ({
-    title: 'Cadena de parejas',
-    body: `Sigue la línea: uno de los dos extremos será el ${removed(step)}. Lo que ven ambos se queda sin él.`,
-  }),
-  alternatingChain: () => ({
-    title: 'Cadena alterna',
-    body: 'Sigue la línea: uno de los dos extremos es cierto. Lo que choca con ambos queda descartado.',
-  }),
-};
-
-function shared(step: Step, amount: string): string {
-  return `Estas ${amount} casillas se reparten ${eachReason(step)}. Las demás de la zona se quedan sin ellos.`;
-}
-
-function reserved(step: Step, amount: string): string {
-  return `En estas ${amount} casillas van ${eachReason(step)}, porque no caben en otro sitio. Los demás números sobran ahí.`;
-}
-
-function fish(step: Step, amount: string): string {
-  const inRows = step.evidence.houses[0]?.kind === 'row';
-  const [bases, covers] = inRows ? ['filas', 'columnas'] : ['columnas', 'filas'];
-  return `En ${amount} ${bases}, el ${reason(step)} solo cabe en las mismas ${amount} ${covers}. El resto de esas ${covers} se queda sin él.`;
-}
-
-function house(step: Step): string {
-  const [{ kind, index }] = step.evidence.houses as [House];
-  if (kind === 'block') return 'este bloque';
-  return `la ${kind === 'row' ? 'fila' : 'columna'} ${index + 1}`;
-}
-
-function placed({ conclusion }: Step): number | undefined {
-  return conclusion.type === 'place' ? conclusion.candidates.digit : undefined;
-}
-
-function removed({ conclusion }: Step): string {
-  return conclusion.type === 'eliminate' ? digitsOf(conclusion.candidates) : '';
-}
-
-function bridge({ conclusion, evidence }: Step): string {
-  const gone = conclusion.type === 'eliminate' ? conclusion.candidates[0]?.digit : undefined;
-  return digitsOf(evidence.candidates.filter(({ digit }) => digit !== gone));
-}
-
-function reason({ evidence }: Step): string {
-  return digitsOf(evidence.candidates);
-}
-
-function eachReason({ evidence }: Step): string {
-  return list(distinct(evidence.candidates).map((digit) => `el ${digit}`));
-}
-
-function digitsOf(candidates: Candidate[]): string {
-  return list(distinct(candidates));
-}
-
-function distinct(candidates: Candidate[]): number[] {
-  return [...new Set(candidates.map(({ digit }) => digit))].sort();
-}
-
-function list(items: (number | string)[]): string {
-  return new Intl.ListFormat('es').format(items.map(String));
-}
-
-function actionFor({ conclusion }: Step): string {
-  if (conclusion.type === 'place') return `Poner el ${conclusion.candidates.digit}`;
-  return conclusion.candidates.length === 1 ? 'Descartarlo' : 'Descartarlos';
+export function duration(milliseconds: number): string {
+  const seconds = Math.round(milliseconds / 1000);
+  return seconds < 60 ? `${seconds} s` : clock(seconds);
 }

@@ -7,6 +7,7 @@
   --ground: linear-gradient(172deg, #05070d 0%, #091320 38%, #0f2733 74%, #1b434b 100%);
   --ink: #f3fafc;
   --soft: #a3b8c2;
+  --faint: #71858f;
   --rest: #afc2cb;
   --slab: linear-gradient(
     155deg,
@@ -17,6 +18,7 @@
   --sheet: rgb(16 32 44 / 0.92);
   --edge: rgb(255 255 255 / 0.26);
   --hair: rgb(255 255 255 / 0.09);
+  --rule: rgb(255 255 255 / 0.28);
   --beam: rgb(178 236 246 / 0.17);
   --halo: rgb(110 205 222 / 0.3);
   --lens: #f4fcfe;
@@ -28,6 +30,16 @@
   --wrong-lens: #b3261e;
   --amber: #ffb15c;
   --amber-ink: #241300;
+  --frost: rgb(214 244 252 / 0.5);
+
+  --tint-0: oklch(0.84 0.12 350);
+  --tint-1: oklch(0.86 0.15 148);
+  --tint-2: oklch(0.8 0.12 292);
+  --tint-3: oklch(0.88 0.14 102);
+  --tint-4: oklch(0.8 0.12 245);
+  --tint-5: oklch(0.82 0.13 48);
+  --tint-6: oklch(0.8 0.16 325);
+  --tint-7: oklch(0.86 0.1 195);
 }
 
 :root[data-theme='light'] {
@@ -36,6 +48,7 @@
   --ground: linear-gradient(172deg, #f7f8f6 0%, #e6eef0 45%, #c9dbe1 100%);
   --ink: #0b2630;
   --soft: #48626d;
+  --faint: #667e88;
   --rest: #56707b;
   --slab: linear-gradient(
     155deg,
@@ -46,6 +59,7 @@
   --sheet: rgb(250 252 252 / 0.96);
   --edge: #ffffff;
   --hair: rgb(11 38 48 / 0.09);
+  --rule: rgb(11 38 48 / 0.3);
   --beam: rgb(28 122 142 / 0.13);
   --halo: rgb(255 255 255 / 0.95);
   --lens: #0c3340;
@@ -57,6 +71,16 @@
   --wrong-lens: #ffaa9c;
   --amber: #a34d00;
   --amber-ink: #ffffff;
+  --frost: rgb(255 255 255 / 0.85);
+
+  --tint-0: oklch(0.52 0.19 355);
+  --tint-1: oklch(0.5 0.13 150);
+  --tint-2: oklch(0.48 0.19 290);
+  --tint-3: oklch(0.52 0.11 95);
+  --tint-4: oklch(0.5 0.16 250);
+  --tint-5: oklch(0.54 0.15 45);
+  --tint-6: oklch(0.5 0.2 325);
+  --tint-7: oklch(0.52 0.09 200);
 }
 
 @media (max-aspect-ratio: 11/10) {
@@ -100,8 +124,35 @@ button:disabled {
   outline-offset: 3px;
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
+input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:root[data-transition='screen'] {
+  view-transition-name: none;
+}
+
+:root[data-transition='screen'] :is(.panel, .slab, .deck, .side, .corner) {
+  view-transition-name: var(--part);
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--glide);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.42s;
+}
+
+:root[data-transition='theme']::view-transition-old(root),
+:root[data-transition='theme']::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }

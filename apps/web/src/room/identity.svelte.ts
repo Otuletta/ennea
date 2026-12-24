@@ -1,0 +1,38 @@
+const NAME_KEY = 'sudoku.name';
+const seatKey = (code: string) => `sudoku.seat.${code}`;
+
+export const LONGEST_NAME = 20;
+
+class Identity {
+  #name = $state(localStorage.getItem(NAME_KEY) ?? '');
+
+  get name(): string {
+    return this.#name;
+  }
+
+  set name(name: string) {
+    this.#name = name.trim().slice(0, LONGEST_NAME);
+    localStorage.setItem(NAME_KEY, this.#name);
+  }
+}
+
+export const identity = new Identity();
+
+export interface Seat {
+  token: string;
+  previous: string | null;
+}
+
+export function seatIn(code: string): Seat {
+  const key = seatKey(code);
+  const previous = localStorage.getItem(key);
+  const token = sessionStorage.getItem(key) ?? crypto.randomUUID();
+  sessionStorage.setItem(key, token);
+  localStorage.setItem(key, token);
+  return { token, previous: previous === token ? null : previous };
+}
+
+export function forgetSeat(code: string): void {
+  sessionStorage.removeItem(seatKey(code));
+  localStorage.removeItem(seatKey(code));
+}

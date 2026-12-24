@@ -1,8 +1,9 @@
-import type { Action, GameView, Level, Outcome, SavedGame } from './types';
+import type { Action, GameView, Level, Outcome, Review, SavedGame } from '@sudoku/model';
+
 import init, { Game } from './wasm/sudoku_web.js';
 import wasmUrl from './wasm/sudoku_web_bg.wasm?url';
 
-export type * from './types';
+export type * from '@sudoku/model';
 
 export async function loadEngine(): Promise<void> {
   await init({ module_or_path: wasmUrl });
@@ -36,6 +37,10 @@ export class Session {
 
   view(): GameView {
     return this.#game.view();
+  }
+
+  review(): Review {
+    return this.#game.review();
   }
 
   elapsed(): number {

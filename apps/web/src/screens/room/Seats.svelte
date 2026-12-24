@@ -1,0 +1,189 @@
+<script lang="ts">
+  import type { Player } from '@sudoku/model';
+
+  import { dissolve, land } from '../../components/transitions';
+  import type { Room } from '../../room/room.svelte';
+  import { text } from '../../text/es';
+
+  const MOST_PER_SIDE = 4;
+
+  let { room }: { room: Room } = $props();
+
+  const side = $derived(
+    Math.min(MOST_PER_SIDE, Math.max(2, Math.ceil(Math.sqrt(room.players.length + 1)))),
+  );
+  const vacant = $derived(
+    Array.from({ length: side * side - room.players.length }, (_, index) => index),
+  );
+  const canPair = $derived(room.settings.mode !== 'coop' && room.players.length > 2);
+  const isPaired = $derived(room.teams.mates.length > 0);
+
+  function offerFor(player: Player): (() => void) | null {
+    if (!canPair) return null;
+    if (player === room.me) return isPaired ? () => room.goAlone() : null;
+    return player.team === room.me?.team ? null : () => room.joinTeam(player.team);
+  }
+
+  function statusOf(player: Player): string {
+    if (player.presence === 'offline') return text.offline;
+    if (player === room.host) return text.hosting;
+    return player.ready ? text.isReady : '';
+  }
+</script>
+
+<ul class="seats" style:--side={side} aria-label={text.players}>
+  {#each room.players as player (player.id)}
+    {const offer = $derived(offerFor(player))}
+    <li
+      class={{
+        lit: player.ready || player === room.host,
+        offline: player.presence === 'offline',
+      }}
+      style:--tint={room.teams.tintOfPlayer(player.id)}
+      in:land|global
+      out:dissolve
+    >
+      <svelte:element
+        this={offer ? 'button' : 'div'}
+        class="seat"
+        role={offer ? undefined : 'presentation'}
+        onclick={offer}
+      >
+        <span class="initial" aria-hidden="true">{[...player.name][0]!.toUpperCase()}</span>
+        <span class="name">{player.name}</span>
+        <span class="status">{statusOf(player)}</span>
+        {#if offer}
+          <span class="offer">
+            {player === room.me ? text.goAlone : text.joinTeam(player.name)}
+          </span>
+        {/if}
+      </svelte:element>
+    </li>
+  {/each}
+  {#each vacant as seat (seat)}
+    <li class="vacant" aria-hidden="true">
+      <span class={['dot', { next: seat === 0 }]}></span>
+    </li>
+  {/each}
+</ul>
+
+<style>
+  .seats {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: repeat(var(--side), 1fr) / repeat(var(--side), 1fr);
+    margin: 0;
+    padding: calc(12 * var(--u));
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    display: grid;
+    min-width: 0;
+  }
+
+  .vacant {
+    place-items: center;
+  }
+
+  .dot {
+    width: calc(12 * var(--u));
+    height: calc(12 * var(--u));
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0.12;
+  }
+
+  .next {
+    animation: beckon 1.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes beckon {
+    to {
+      opacity: 0.6;
+      transform: scale(1.5);
+    }
+  }
+
+  .seat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    border-radius: calc(32 * var(--u));
+    color: var(--tint);
+    transition: color 0.35s ease;
+  }
+
+  .seat::before {
+    content: '';
+    position: absolute;
+    inset: calc(8 * var(--u));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tint);
+    box-shadow: 0 calc(8 * var(--u)) calc(44 * var(--u)) calc(-6 * var(--u)) var(--tint);
+    opacity: 0;
+    scale: 0.55;
+    transition:
+      opacity 0.3s ease,
+      scale 0.5s var(--bounce);
+  }
+
+  .lit .seat {
+    color: var(--lens-ink);
+  }
+
+  .lit .seat::before {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .offline {
+    opacity: 0.45;
+  }
+
+  .initial {
+    font-size: calc(300 / var(--side) * var(--u));
+    font-weight: 250;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .name {
+    max-width: 82%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: calc(10 * var(--u));
+    font-size: max(13px, calc((14 + 20 / var(--side)) * var(--u)));
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .status,
+  .offer {
+    min-height: 1.4em;
+    font-size: max(12px, calc((11 + 11 / var(--side)) * var(--u)));
+    line-height: 1.4;
+  }
+
+  .offer {
+    position: absolute;
+    bottom: calc(18 * var(--u));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  button.seat:is(:hover, :focus-visible) .offer {
+    opacity: 1;
+  }
+
+  button.seat:is(:hover, :focus-visible) .status {
+    opacity: 0;
+  }
+</style>

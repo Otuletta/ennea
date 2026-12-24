@@ -1,18 +1,18 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { prefersReducedMotion, Spring } from 'svelte/motion';
 
-  import { CELLS, DIGITS } from '../game/cells';
-  import type { Game } from '../game/game.svelte';
+  import { DIGITS } from '../play/cells';
+  import type { Play } from '../play/play.svelte';
   import { text } from '../text/es';
-  import { dissolve, land } from './transitions';
 
   const FIRST_CHIP = 45;
   const PITCH = 72;
 
-  let { game }: { game: Game } = $props();
+  let { play, children }: { play: Play; children?: Snippet } = $props();
 
-  const isPlaying = $derived(game.view.status === 'playing');
-  const radius = $derived(game.digit === null ? 0 : game.noting ? 27 : 37);
+  const isPlaying = $derived(play.phase === 'playing');
+  const radius = $derived(play.digit === null ? 0 : play.noting ? 27 : 37);
 
   const position = new Spring(4, { stiffness: 0.18, damping: 0.68 });
   const size = new Spring(0, { stiffness: 0.18, damping: 0.68 });
@@ -20,27 +20,21 @@
   $effect(() => {
     const instant = prefersReducedMotion.current;
     size.set(radius, { instant });
-    if (game.digit !== null) position.set(game.digit - 1, { instant });
+    if (play.digit !== null) position.set(play.digit - 1, { instant });
   });
-
-  function missing(digit: number): number {
-    return 9 - CELLS.filter((cell) => game.isSettled(cell) && game.digitAt(cell) === digit).length;
-  }
 </script>
 
 <div
-  class={['dock', { noting: game.noting, resting: !isPlaying }]}
+  class={['dock', { noting: play.noting, resting: !isPlaying }]}
   role="group"
   aria-label={text.digits}
-  in:land
-  out:dissolve
 >
   {#each DIGITS as digit (digit)}
     <button
-      class={{ complete: game.completed.has(digit) }}
+      class={{ complete: play.completed.has(digit) }}
       disabled={!isPlaying}
-      aria-label={text.digit(digit, missing(digit))}
-      onclick={() => game.enter(digit)}
+      aria-label={text.digit(digit, 9 - play.placed.get(digit)!)}
+      onclick={() => play.enter(digit)}
     >
       {digit}
     </button>
@@ -53,6 +47,7 @@
   >
     {#each DIGITS as digit (digit)}<span>{digit}</span>{/each}
   </div>
+  {@render children?.()}
 </div>
 
 <style>

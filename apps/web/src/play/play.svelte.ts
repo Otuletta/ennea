@@ -1,0 +1,107 @@
+import type { Hint, Square } from '../engine';
+import { CELLS, CENTER, DIGITS, columnOf, distance, rowOf } from './cells';
+import { placementIn } from './hints';
+
+export type Phase = 'playing' | 'hidden' | 'review' | 'solved' | 'over';
+
+export interface Wave {
+  id: number;
+  origin: number;
+  cells: number[];
+  grand: boolean;
+}
+
+export abstract class Play {
+  #waveCount = 0;
+
+  round = $state(0);
+  selected = $state(CENTER);
+  digit = $state<number | null>(null);
+  noting = $state(false);
+  mistakes = $state(0);
+  refusals = $state(0);
+  waves = $state.raw<Wave[]>([]);
+
+  abstract readonly board: Square[];
+  abstract readonly phase: Phase;
+
+  readonly wrong: number[] = $derived(this.findWrong());
+  readonly hint: Hint | null = $derived(this.findHint());
+  readonly ghosts: ReadonlyMap<number, number> = $derived(this.findGhosts());
+  readonly remaining = $derived(CELLS.filter((cell) => !this.isSettled(cell)).length);
+  readonly placed = $derived.by(() => {
+    const counts = new Map(DIGITS.map((digit) => [digit, 0]));
+    for (const cell of CELLS) {
+      const digit = this.digitAt(cell);
+      if (digit !== null && this.isSettled(cell)) counts.set(digit, counts.get(digit)! + 1);
+    }
+    return counts;
+  });
+  readonly completed = $derived(new Set(DIGITS.filter((digit) => this.placed.get(digit) === 9)));
+
+  abstract enter(digit: number, asNote?: boolean): void;
+
+  tintOf(_cell: number): string | null {
+    return null;
+  }
+
+  digitAt(cell: number): number | null {
+    const square = this.board[cell]!;
+    return square.kind === 'notes' ? null : square.value;
+  }
+
+  isSettled(cell: number): boolean {
+    return this.board[cell]!.kind !== 'notes' && !this.wrong.includes(cell);
+  }
+
+  select(cell: number): void {
+    this.selected = cell;
+    this.digit = this.digitAt(cell) ?? this.digit;
+  }
+
+  move(rows: number, columns: number): void {
+    const clamp = (value: number) => Math.min(8, Math.max(0, value));
+    const row = clamp(rowOf(this.selected) + rows);
+    const column = clamp(columnOf(this.selected) + columns);
+    this.select(row * 9 + column);
+  }
+
+  toggleNoting(): void {
+    this.noting = !this.noting;
+  }
+
+  endWave(id: number): void {
+    this.waves = this.waves.filter((wave) => wave.id !== id);
+  }
+
+  protected findWrong(): number[] {
+    return [];
+  }
+
+  protected findHint(): Hint | null {
+    return null;
+  }
+
+  protected findGhosts(): ReadonlyMap<number, number> {
+    const suggestion = this.hint && placementIn(this.hint);
+    return new Map(suggestion ? [[suggestion.cell, suggestion.digit]] : []);
+  }
+
+  protected deal(): void {
+    this.noting = false;
+    this.digit = null;
+    this.waves = [];
+    this.round += 1;
+    this.selected = CELLS.filter((cell) => this.digitAt(cell) === null).reduce(
+      (closest, cell) => (distance(cell, CENTER) < distance(closest, CENTER) ? cell : closest),
+      0,
+    );
+  }
+
+  protected light(origin: number, cells: Iterable<number>, grand = false): void {
+    const lit = [...new Set(cells)];
+    if (lit.length === 0) return;
+    this.#waveCount += 1;
+    this.waves = [...this.waves, { id: this.#waveCount, origin, cells: lit, grand }];
+  }
+}

@@ -1,0 +1,117 @@
+<script lang="ts">
+  import Panel from '../../components/Panel.svelte';
+  import Pill from '../../components/Pill.svelte';
+  import RoundButton from '../../components/RoundButton.svelte';
+  import Scene from '../../components/Scene.svelte';
+  import ThemeButton from '../../components/ThemeButton.svelte';
+  import Icon from '../../components/Icon.svelte';
+  import { land } from '../../components/transitions';
+  import type { Room } from '../../room/room.svelte';
+  import { LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import Options from './Options.svelte';
+  import Seats from './Seats.svelte';
+
+  const COPIED_FOR = 1_800;
+
+  let { room, onleave }: { room: Room; onleave: () => void } = $props();
+
+  let copied = $state(false);
+
+  const obstacle = $derived.by(() => {
+    if (room.unready.length > 0) return text.waitingFor(room.unready.map(({ name }) => name));
+    return room.needsRivals ? text.needsRivals : null;
+  });
+
+  const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(location.href);
+    copied = true;
+    setTimeout(() => (copied = false), COPIED_FOR);
+  }
+</script>
+
+<Scene>
+  {#snippet panel()}
+    <Panel hero={room.code}>
+      {#snippet label()}{text.room}{/snippet}
+      <div>{waitsForHost ? text.waitingForHost(room.host!.name) : text.share}</div>
+      <div class="copy">
+        <Pill onclick={copyLink}>
+          <Icon name={copied ? 'check' : 'link'} size={22} />
+          <span aria-live="polite">{copied ? text.copied : text.copyLink}</span>
+        </Pill>
+      </div>
+    </Panel>
+  {/snippet}
+
+  {#snippet slab()}<Seats {room} />{/snippet}
+
+  {#snippet deck()}
+    <div in:land|global>
+      {#if room.isHost}
+        <Pill large main disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
+          {obstacle ?? text.start}
+        </Pill>
+      {:else}
+        <Pill large main={!room.me?.ready} onclick={() => room.toggleReady()}>
+          {room.me?.ready ? text.notReady : text.ready}
+        </Pill>
+      {/if}
+    </div>
+  {/snippet}
+
+  {#snippet side()}
+    <div class="settings">
+      <Options
+        label={text.mode}
+        options={MODES}
+        value={room.settings.mode}
+        disabled={!room.isHost}
+        onpick={(mode) => room.configure({ mode })}
+      />
+      <p>{MODE_DETAILS[room.settings.mode]}</p>
+      <Options
+        label={text.level}
+        options={LEVELS}
+        value={room.settings.level}
+        disabled={!room.isHost}
+        onpick={(level) => room.configure({ level })}
+      />
+    </div>
+  {/snippet}
+
+  {#snippet corner()}
+    <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
+    <ThemeButton />
+  {/snippet}
+</Scene>
+
+<style>
+  .copy {
+    margin-top: calc(20 * var(--u));
+  }
+
+  .settings {
+    text-align: right;
+  }
+
+  p {
+    max-width: calc(250 * var(--u));
+    margin: calc(8 * var(--u)) 0 calc(38 * var(--u)) auto;
+    font-size: max(13px, calc(16 * var(--u)));
+    line-height: 1.4;
+    color: var(--soft);
+    text-wrap: balance;
+  }
+
+  @media (max-aspect-ratio: 11/10) {
+    .settings {
+      text-align: left;
+    }
+
+    p {
+      display: none;
+    }
+  }
+</style>

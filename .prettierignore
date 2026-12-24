@@ -1,0 +1,10 @@
+node_modules
+dist
+target
+.cloudflare
+.claude
+apps/web/src/engine/wasm
+apps/server/src/engine/wasm
+test-results
+playwright-report
+package-lock.json

@@ -1,0 +1,154 @@
+import { expect, test } from './support';
+
+test.describe.configure({ timeout: 45_000 });
+
+const heading = (name: string) => ({ name, exact: true });
+
+test('a race ends for everyone when somebody fills the board', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+
+  await puzzle.finish(leo);
+  await expect(leo.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+  await expect(ana.page.getByRole('heading', heading('Gana Leo'))).toBeVisible();
+
+  await ana.page.getByRole('button', { name: /^Leo/ }).click();
+  await expect.poll(async () => (await ana.digits()).includes(0)).toBe(false);
+
+  await ana.press('Volver a la sala');
+  await expect(leo.page.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
+});
+
+test('in conquest every cell belongs to whoever solves it', async ({ party }) => {
+  const guests = await party.gather('conquest', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const [first, ...rest] = puzzle.open as [number, ...number[]];
+
+  await ana.place(first, puzzle.answer(first));
+  await expect(leo.cell(first)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(first)}$`));
+  await expect(ana.page.getByText('10 puntos')).toBeVisible();
+  await expect(leo.page.getByText('Puesto 2 de 2')).toBeVisible();
+
+  await puzzle.finish(ana, rest);
+  await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
+});
+
+test('a team shares the board, sees each other and wins together', async ({ party }) => {
+  const guests = await party.gather('coop', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+
+  await leo.cell(puzzle.open[0]!).click();
+  await expect(ana.page.locator('.lens').getByText('Leo')).toBeVisible();
+  await leo.press('Señalar');
+  await expect(ana.page.locator('.ping')).toBeVisible();
+
+  const half = Math.floor(puzzle.open.length / 2);
+  await Promise.all([
+    puzzle.finish(ana, puzzle.open.slice(0, half)),
+    puzzle.finish(leo, puzzle.open.slice(half)),
+  ]);
+  for (const { page } of guests) {
+    await expect(page.getByRole('heading', heading('Resuelto entre todos'))).toBeVisible();
+  }
+});
+
+test('moves typed faster than the network answers are all kept', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
+  const [ana] = guests as [(typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const moves = puzzle.open.slice(0, 12).map((cell) => [cell, puzzle.answer(cell)] as const);
+
+  await ana.page.evaluate((moves) => {
+    for (const [cell, digit] of moves) {
+      const square = document.querySelector(`#cell-${cell}`)!;
+      square.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: `${digit}`, code: `Digit${digit}` }),
+      );
+    }
+  }, moves);
+  await expect
+    .poll(async () => (await ana.digits()).filter((digit) => digit === 0).length)
+    .toBe(puzzle.open.length - moves.length);
+});
+
+test('a mistake freezes only the player who made it', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const [first, second] = puzzle.open as [number, number];
+
+  await ana.place(first, puzzle.wrong(first));
+  await expect(ana.page.getByText(/^Congelado \d s$/)).toBeVisible();
+  await ana.place(second, puzzle.answer(second));
+  await expect(ana.cell(second)).toHaveAccessibleName(/vacía$/);
+  await leo.place(second, puzzle.answer(second));
+  await expect(leo.cell(second)).not.toHaveAccessibleName(/vacía$/);
+
+  await expect(ana.page.getByText(/^Congelado/)).toBeHidden({ timeout: 8_000 });
+  await ana.place(second, puzzle.answer(second));
+  await expect(ana.cell(second)).not.toHaveAccessibleName(/vacía$/);
+});
+
+test('reloading or losing the network keeps the seat and the board', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo']);
+  const [ana] = guests as [(typeof guests)[0]];
+  const puzzle = await party.start(guests);
+  const [first, second] = puzzle.open as [number, number];
+  await ana.place(first, puzzle.answer(first));
+
+  await ana.page.reload();
+  await expect(ana.cell(first)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(first)}$`));
+  await ana.place(second, puzzle.answer(second));
+  await expect(ana.cell(second)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(second)}$`));
+});
+
+test('two windows of the same browser are two players', async ({ party }) => {
+  const [ana] = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  const second = await ana!.page.context().newPage();
+  await second.goto(ana!.page.url());
+  await expect(second.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
+  await expect(ana!.page.getByRole('listitem').filter({ hasText: 'Ana' })).toHaveCount(2);
+});
+
+test('players can pair up and split again before starting', async ({ party }) => {
+  const guests = await party.gather('conquest', 'easy', ['Ana', 'Leo', 'Mar']);
+  const leo = guests[1]!;
+  await leo.press(/Ir con Ana/);
+  await leo.press(/Ir por libre/);
+  await expect(leo.page.getByRole('button', { name: /Ir con Ana/ })).toBeVisible();
+});
+
+test('the host waits until everyone is ready', async ({ party }) => {
+  const guests = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  await expect(ana.page.getByRole('button', { name: 'Falta Leo' })).toBeDisabled();
+  await leo.press('Estoy listo');
+  await expect(ana.page.getByRole('button', { name: 'Empezar' })).toBeEnabled();
+  await leo.press('Salir de la sala');
+  await expect(ana.page.getByRole('button', { name: 'Falta un rival' })).toBeDisabled();
+});
+
+test('the link can be copied and leads to the room', async ({ party }) => {
+  const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
+  await ana!.press('Copiar enlace');
+  await expect(ana!.page.getByText('Copiado')).toBeVisible();
+  expect(await ana!.page.evaluate(() => navigator.clipboard.readText())).toBe(ana!.page.url());
+});
+
+test('a room that does not exist says so', async ({ party }) => {
+  const ana = await party.guest('Ana');
+  await ana.page.goto('/111111');
+  await expect(ana.page.getByRole('heading', heading('Esta sala no existe'))).toBeVisible();
+});
+
+test('latecomers are told to wait', async ({ party }) => {
+  const guests = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  await party.start(guests);
+  const mar = await party.guest('Mar');
+  await mar.page.goto(guests[0]!.page.url());
+  await expect(mar.page.getByRole('heading', heading('Ya están jugando'))).toBeVisible();
+});

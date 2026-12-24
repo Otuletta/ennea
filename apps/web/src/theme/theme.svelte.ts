@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from 'svelte/motion';
+import { transition } from './transition';
 
 export type Theme = 'dark' | 'light';
 
@@ -16,12 +16,9 @@ class ThemeSwitch {
     this.current = this.current === 'dark' ? 'light' : 'dark';
     localStorage.setItem(KEY, this.current);
 
-    if (!document.startViewTransition || prefersReducedMotion.current) {
-      this.#paint();
-      return;
-    }
-    const transition = document.startViewTransition(() => this.#paint());
-    transition.ready.then(() => reveal(origin)).catch(() => undefined);
+    transition('theme', () => this.#paint())
+      ?.ready.then(() => reveal(origin))
+      .catch(() => undefined);
   }
 
   #paint(): void {

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
 
-  import { areaOf, pointOf } from '../game/cells';
-  import type { Game } from '../game/game.svelte';
+  import { areaOf, pointOf } from '../play/cells';
+  import type { Play } from '../play/play.svelte';
   import { land } from './transitions';
 
-  let { game }: { game: Game } = $props();
+  let { play }: { play: Play } = $props();
 
-  const step = $derived(game.hint?.type === 'deduce' ? game.hint.step : null);
+  const step = $derived(play.hint?.type === 'deduce' ? play.hint.step : null);
   const discarded = $derived(
     step?.conclusion.type === 'eliminate' ? step.conclusion.candidates : [],
   );

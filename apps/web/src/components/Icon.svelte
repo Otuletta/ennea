@@ -10,13 +10,19 @@
     play: 'M8.5 5.5v13l10-6.5-10-6.5Z',
     chevron: 'm7 10 5 5 5-5',
     close: 'm7 7 10 10M17 7 7 17',
+    home: 'M4.5 11 12 4.5l7.5 6.5M6.5 9.5V19h11V9.5',
+    leave: 'M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10M14.5 8l4 4-4 4M18.5 12H9.5',
+    ping: 'M12 12h.01M8.8 15.2a4.5 4.5 0 0 1 0-6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4M6 18a8.5 8.5 0 0 1 0-12M18 6a8.5 8.5 0 0 1 0 12',
+    check: 'm5.5 12.5 4.2 4.2L18.5 8',
+    link: 'M10.5 13.5a3.8 3.8 0 0 0 5.4 0l2.9-2.9a3.8 3.8 0 0 0-5.4-5.4l-.9.9M13.5 10.5a3.8 3.8 0 0 0-5.4 0l-2.9 2.9a3.8 3.8 0 0 0 5.4 5.4l.9-.9',
+    replay: 'M5 12a7 7 0 1 0 2.2-5.1M7 3.5v3.7h3.7',
   };
+
+  export type IconName = keyof typeof PATHS | 'theme';
 </script>
 
 <script lang="ts">
-  type Name = keyof typeof PATHS | 'theme';
-
-  let { name, size = 24 }: { name: Name; size?: number } = $props();
+  let { name, size = 24 }: { name: IconName; size?: number } = $props();
 </script>
 
 <svg

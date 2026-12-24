@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { beforeSkyscraper } from './puzzles';
 import { expect, test } from './support';
 
@@ -17,39 +19,64 @@ const SIZES = [
   [960, 1080],
 ] as const;
 
-for (const [width, height] of SIZES) {
-  test(`everything fits at ${width}×${height}`, async ({ table, page }) => {
-    await page.setViewportSize({ width, height });
-    await table.open(beforeSkyscraper());
-    await table.askUntil('Rascacielos');
-    await page.waitForTimeout(500);
+test('the home screen fits every window', async ({ page }) => {
+  await page.goto('/');
+  await expectToFit(page, 'levels');
+  await page.getByRole('radio', { name: 'Con otros' }).click();
+  await expectToFit(page, 'rooms');
+});
 
-    const problems = await page.evaluate(() => {
-      const boxes = [
-        ...document.querySelectorAll('.slab, .deck, .status, .heading, .tools, .corner'),
-      ];
-      const rects = boxes.map((box) => ({
-        name: box.className,
-        rect: box.getBoundingClientRect(),
-      }));
-      const outside = rects
+test('a game with a long hint fits every window', async ({ page, table }) => {
+  await table.open(beforeSkyscraper());
+  await table.askUntil('Rascacielos');
+  await expectToFit(page, 'hint');
+});
+
+for (const mode of ['race', 'conquest', 'coop'] as const) {
+  test(`a ${mode} room fits every window from start to finish`, async ({ party }) => {
+    test.setTimeout(60_000);
+    const guests = await party.gather(mode, 'beginner', ['Ana', 'Leo', 'Mar']);
+    const { page } = guests[0]!;
+    await expectToFit(page, 'lobby');
+    const puzzle = await party.start(guests);
+    await expectToFit(page, 'match');
+    await puzzle.finish(guests[0]!);
+    await expect(page.getByRole('slider')).toBeVisible();
+    await expectToFit(page, 'results');
+  });
+}
+
+async function expectToFit(page: Page, screen: string): Promise<void> {
+  await page.waitForTimeout(700);
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(120);
+    expect.soft(await misplaced(page), `${screen} at ${width}×${height}`).toEqual([]);
+  }
+}
+
+function misplaced(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const parts = '.slab, .deck, .panel .status, .panel .heading, .side > *, .corner';
+    const boxes = [...document.querySelectorAll(parts)]
+      .map((box) => ({ name: box.classList[0]!, rect: box.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0);
+    const outside = boxes
+      .filter(
+        ({ rect }) =>
+          rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight,
+      )
+      .map(({ name }) => `${name} is cut off`);
+    const overlaps = boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
         .filter(
-          ({ rect }) =>
-            rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight,
+          (b) =>
+            Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 1 &&
+            Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top) > 1,
         )
-        .map(({ name }) => `${name} is cut off`);
-      const overlaps = rects.flatMap((a, index) =>
-        rects
-          .slice(index + 1)
-          .filter(
-            (b) =>
-              Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 1 &&
-              Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top) > 1,
-          )
-          .map((b) => `${a.name} overlaps ${b.name}`),
-      );
-      return [...outside, ...overlaps];
-    });
-    expect(problems).toEqual([]);
+        .map((b) => `${a.name} overlaps ${b.name}`),
+    );
+    return [...outside, ...overlaps];
   });
 }

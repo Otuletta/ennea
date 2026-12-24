@@ -1,4 +1,4 @@
-import type { Action, SavedGame } from '../src/engine/types';
+import type { Action, SavedGame } from '@sudoku/model';
 
 export interface Fixture {
   level: SavedGame['puzzle']['level'];
