@@ -104,9 +104,31 @@ test('the edge that tints the browser bar follows the theme and the sheet', asyn
   await expect.poll(edge).toBe('rgb(27, 67, 75)');
 });
 
+test('a swipe goes to the next level and stops at the last one', async ({ page }) => {
+  const chosen = page.getByRole('radio', { checked: true });
+  const swipe = (distance: number) =>
+    page.locator('main').evaluate((surface, distance) => {
+      const touch = { pointerType: 'touch', isPrimary: true, bubbles: true };
+      const send = (type: string, clientX: number) =>
+        surface.dispatchEvent(new PointerEvent(type, { ...touch, clientX }));
+      send('pointerdown', 200);
+      send('pointermove', 200 + distance);
+      send('pointerup', 200 + distance);
+    }, distance);
+  await page.goto('/');
+  await expect(chosen).toHaveText('Medio');
+  await swipe(-80);
+  await expect(chosen).toHaveText('Difícil');
+  await expect(page.getByText('X-Wing, rascacielos y cuartetos')).toBeVisible();
+  await swipe(20);
+  await expect(chosen).toHaveText('Difícil');
+  for (let times = 0; times < 4; times += 1) await swipe(80);
+  await expect(chosen).toHaveText('Principiante');
+});
+
 test('a room code is typed on its own keypad', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Con amigos' }).tap();
+  await page.getByRole('button', { name: 'Con amigos' }).tap();
   await page.getByRole('button', { name: /^Tengo un código/ }).tap();
   const entry = page.getByRole('status');
   for (const digit of [1, 1, 1, 2]) await page.getByRole('button', { name: `${digit}` }).tap();
@@ -141,8 +163,7 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   await ana.page.addInitScript(() => {
     navigator.share = async ({ url } = {}) => void (document.title = `shared ${url}`);
   });
-  await ana.page.goto('/');
-  await ana.page.getByRole('radio', { name: 'Con amigos' }).click();
+  await ana.page.goto('/amigos');
   await ana.press(/^Crear sala/);
   await ana.press('Compartir enlace');
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);

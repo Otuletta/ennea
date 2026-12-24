@@ -159,7 +159,7 @@ test.describe('with Google and Apple', () => {
 test('without the server the game still works and says what happens', async ({ page }) => {
   await page.route('**/api/account', (route) => route.abort());
   await page.goto('/');
-  await expect(page.getByRole('group', { name: 'Niveles' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Niveles' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Entrar en tu cuenta' })).toBeHidden();
   await page.goto('/cuenta');
   await expect(page.getByRole('status')).toHaveText('No se ha podido conectar. Prueba otra vez.');

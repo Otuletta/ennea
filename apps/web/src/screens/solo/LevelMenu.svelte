@@ -5,6 +5,7 @@
   import { rise } from '../../components/transitions';
   import type { Level } from '../../engine';
   import { layout } from '../../layout/layout.svelte';
+  import { startGame } from '../../solo/current-game.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { LEVELS, text } from '../../text/es';
 
@@ -20,7 +21,7 @@
 
   function choose(level: Level) {
     open = false;
-    game.start(level);
+    startGame(level);
   }
 
   function closeFromOutside(event: PointerEvent) {

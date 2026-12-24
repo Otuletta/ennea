@@ -1,4 +1,4 @@
-type LayoutName = 'wide' | 'tall' | 'phone upright' | 'phone turned';
+export type LayoutName = 'wide' | 'tall' | 'phone upright' | 'phone turned';
 
 const turnedPhone = matchMedia('(max-height: 500px) and (min-aspect-ratio: 3/2)');
 const uprightPhone = matchMedia('(max-width: 600px) and (max-aspect-ratio: 11/10)');
@@ -13,6 +13,7 @@ function currentLayout(): LayoutName {
 class Layout {
   name = $state(currentLayout());
   readonly isPhone = $derived(this.name.startsWith('phone'));
+  readonly isUpright = $derived(this.name === 'phone upright');
   readonly isTurned = $derived(this.name === 'phone turned');
 
   constructor() {

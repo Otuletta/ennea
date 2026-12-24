@@ -7,6 +7,7 @@ const GROUND: Record<Theme, string> = { dark: '#05070d', light: '#f7f8f6' };
 
 class ThemeSwitch {
   current = $state<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  painted = $state<Theme>(this.current);
   settled = $state<Theme>(this.current);
 
   constructor() {
@@ -23,6 +24,7 @@ class ThemeSwitch {
   }
 
   #paint(): void {
+    this.painted = this.current;
     document.documentElement.dataset.theme = this.current;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', GROUND[this.current]);
   }

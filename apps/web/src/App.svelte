@@ -6,6 +6,7 @@
   import Home from './screens/home/Home.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
+  import Together from './screens/together/Together.svelte';
 
   const route = $derived(router.current);
 
@@ -20,6 +21,8 @@
   <SoloScreen />
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
+{:else if route.screen === 'friends' || route.screen === 'world'}
+  <Together company={route.screen} />
 {:else if route.screen === 'account'}
   <AccountScreen />
 {:else}

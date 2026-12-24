@@ -1,133 +1,308 @@
 <script lang="ts">
-  import { account } from '../../account/account.svelte';
-  import Actions from '../../components/Actions.svelte';
-  import NameField from '../../components/NameField.svelte';
+  import type { Level } from '@sudoku/model';
+
+  import AccountButton from '../../components/AccountButton.svelte';
   import Logo from '../../components/Logo.svelte';
-  import Options from '../../components/Options.svelte';
-  import Panel from '../../components/Panel.svelte';
-  import Pill from '../../components/Pill.svelte';
-  import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import Switch from '../../components/Switch.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { search } from '../../room/search.svelte';
-  import { unfinishedGame } from '../../solo/current-game.svelte';
-  import { LEVELS, text } from '../../text/es';
-  import CodeKeys from './CodeKeys.svelte';
-  import { CodeEntry } from './code-entry.svelte';
-  import Friends from './Friends.svelte';
-  import { homeTab } from './home-tab.svelte';
-  import ResumeCard from './ResumeCard.svelte';
-  import SoloLevels from './SoloLevels.svelte';
-  import WorldModes from './WorldModes.svelte';
+  import Relief from '../../relief/Relief.svelte';
+  import { chosenLevel } from '../../solo/chosen-level.svelte';
+  import { startGame, unfinishedGame } from '../../solo/current-game.svelte';
+  import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
+  import LevelPicker from './LevelPicker.svelte';
+  import PlayButton from './PlayButton.svelte';
+  import ResumePill from './ResumePill.svelte';
+  import { swipe } from './swipe';
 
-  const TABS = [
-    { id: 'alone', title: text.alone },
-    { id: 'friends', title: text.friends },
-    { id: 'world', title: text.world },
-  ] as const;
-  const INVITATIONS = {
-    alone: text.chooseLevel,
-    friends: text.chooseRoom,
-    world: text.chooseWorld,
-  };
+  const ITEMS = Object.keys(LEVELS) as Level[];
 
   const unfinished = unfinishedGame();
-  const entry = new CodeEntry();
 
-  let isOpening = $state(false);
-  let failed = $state(false);
+  function step(by: 1 | -1) {
+    const next = ITEMS[ITEMS.indexOf(chosenLevel.current) + by];
+    if (next) chosenLevel.current = next;
+  }
 
-  const isTypingCode = $derived(layout.isPhone && homeTab.current === 'friends' && entry.isOpen);
-
-  $effect(() => {
-    void homeTab.current;
-    failed = false;
-  });
+  function play() {
+    startGame(chosenLevel.current);
+    router.go({ screen: 'solo' });
+  }
 
   function resume() {
     if (unfinished?.phase === 'hidden') unfinished.togglePause();
     router.go({ screen: 'solo' });
   }
-
-  async function enter(open: () => Promise<string>) {
-    if (isOpening) return;
-    isOpening = true;
-    failed = false;
-    try {
-      router.go({ screen: 'room', code: await open() });
-    } catch {
-      failed = true;
-    } finally {
-      isOpening = false;
-    }
-  }
 </script>
 
-<Scene fluid>
-  {#snippet mark()}<Logo />{/snippet}
+{#snippet ways()}
+  <nav aria-label={text.together}>
+    <button onclick={() => router.go({ screen: 'friends' })}>{text.friends}</button>
+    <button onclick={() => router.go({ screen: 'world' })}>{text.world}</button>
+  </nav>
+{/snippet}
 
-  {#snippet panel()}
-    <Panel hero={text.title} size="large">
-      <div role={failed ? 'alert' : undefined}>
-        {failed ? text.notOpened : INVITATIONS[homeTab.current]}
-      </div>
-      {#snippet beside()}
-        {#if homeTab.current !== 'alone'}<NameField />{/if}
-      {/snippet}
-    </Panel>
-  {/snippet}
+<main {@attach swipe(step)}>
+  <div class="landscape">
+    <h1>{text.title}</h1>
+    <Relief level={chosenLevel.current} />
+    <div class="veil"></div>
+  </div>
 
-  {#snippet strip()}
-    {#if homeTab.current === 'alone' && unfinished}
-      <ResumeCard game={unfinished} onresume={resume} />
-    {/if}
-  {/snippet}
+  <div class="mark"><Logo /></div>
 
-  {#snippet slab()}
-    {#if homeTab.current === 'alone'}
-      <SoloLevels />
-    {:else if homeTab.current === 'friends'}
-      <Friends {entry} onopen={enter} />
-    {:else}
-      <WorldModes onopen={enter} />
-    {/if}
-  {/snippet}
-
-  {#snippet deck()}
-    {#if isTypingCode}
-      <Actions>
-        <Pill large onclick={() => entry.close()}>{text.back}</Pill>
-        <Pill large disabled={entry.code === ''} onclick={() => entry.erase()}>{text.erase}</Pill>
-      </Actions>
-    {:else}
-      <Switch options={TABS} label={text.options} bind:value={homeTab.current} />
-    {/if}
-  {/snippet}
-
-  {#snippet side()}
-    {#if homeTab.current === 'world'}
-      <Options
-        label={text.level}
-        options={LEVELS}
-        value={search.level}
-        onpick={(level) => (search.level = level)}
-      />
-    {:else if isTypingCode}
-      <CodeKeys onpress={(digit) => entry.type(digit)} />
-    {/if}
-  {/snippet}
-
-  {#snippet corner()}
-    {#if account.isOffered}
-      <RoundButton
-        icon="person"
-        label={account.profile ? text.account : text.signIn}
-        onclick={() => router.go({ screen: 'account' })}
-      />
-    {/if}
+  <div class="corner">
+    {#if !layout.isUpright}{@render ways()}{/if}
+    <AccountButton />
     <ThemeButton />
-  {/snippet}
-</Scene>
+  </div>
+
+  <div class="deck">
+    {#if unfinished}<ResumePill game={unfinished} onresume={resume} />{/if}
+    <div class="dock">
+      <LevelPicker
+        level={chosenLevel.current}
+        onstep={step}
+        onpick={(level) => (chosenLevel.current = level)}
+        onplay={play}
+      />
+      {#if layout.isUpright}<p>{LEVEL_DETAILS[chosenLevel.current]}</p>{/if}
+      <PlayButton label={unfinished ? text.newGame : text.play} onclick={play} />
+    </div>
+    {#if layout.isUpright}{@render ways()}{/if}
+  </div>
+</main>
+
+<style>
+  main {
+    position: relative;
+    height: 100dvh;
+    overflow: clip;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .landscape {
+    --part: landscape;
+
+    position: absolute;
+    inset: 0;
+  }
+
+  h1 {
+    margin: calc(20 * var(--u)) 0 0;
+    font-size: calc(430 * var(--u));
+    font-weight: 250;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    text-align: center;
+  }
+
+  .veil {
+    position: absolute;
+    inset: 66% 0 0;
+    background: linear-gradient(transparent, var(--sea));
+  }
+
+  .mark {
+    --part: mark;
+
+    position: absolute;
+    top: calc(44 * var(--u));
+    left: calc(64 * var(--u));
+    width: calc(46 * var(--u));
+  }
+
+  .corner {
+    --part: corner;
+
+    position: absolute;
+    top: calc(40 * var(--u));
+    right: calc(64 * var(--u));
+    display: flex;
+    gap: calc(8 * var(--u));
+  }
+
+  nav {
+    display: flex;
+    gap: calc(8 * var(--u));
+    margin-right: calc(10 * var(--u));
+  }
+
+  nav button {
+    min-height: max(40px, calc(54 * var(--u)));
+    padding: 0 calc(14 * var(--u));
+    border-radius: calc(30 * var(--u));
+    font-size: max(14px, calc(20 * var(--u)));
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    nav button:hover {
+      background: var(--chip);
+    }
+  }
+
+  .deck {
+    --part: deck;
+
+    position: absolute;
+    bottom: calc(38 * var(--u));
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(16 * var(--u));
+    translate: -50%;
+  }
+
+  .dock {
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    padding: calc(10 * var(--u));
+    border-radius: calc(60 * var(--u));
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(1.3);
+    box-shadow:
+      inset 0 1px 0 var(--edge),
+      inset 0 0 0 1px var(--hair),
+      0 calc(30 * var(--u)) calc(60 * var(--u)) calc(-24 * var(--u)) var(--shade);
+  }
+
+  :global([data-layout='tall']) {
+    h1 {
+      margin-top: calc(110 * var(--u));
+      font-size: calc(275 * var(--u));
+    }
+
+    .mark {
+      top: calc(28 * var(--u));
+      left: calc(28 * var(--u));
+    }
+
+    .corner {
+      top: calc(24 * var(--u));
+      right: calc(28 * var(--u));
+    }
+
+    .deck {
+      bottom: calc(44 * var(--u));
+      width: calc(684 * var(--u));
+    }
+
+    .dock {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      padding: calc(14 * var(--u));
+      border-radius: calc(58 * var(--u));
+    }
+  }
+
+  :global([data-layout~='phone']) {
+    .mark {
+      top: calc(var(--top) + 6 * var(--u));
+      left: calc(var(--left) + 15 * var(--u));
+      width: calc(45 * var(--u));
+    }
+
+    .corner {
+      top: var(--top);
+      right: var(--right);
+      gap: 0;
+    }
+
+    .deck {
+      bottom: var(--bottom);
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    h1 {
+      margin-top: calc(12 * var(--u));
+      font-size: calc(233 * var(--u));
+    }
+
+    nav button {
+      min-height: var(--bar);
+      font-size: max(14px, calc(18 * var(--u)));
+    }
+
+    .deck {
+      gap: calc(10 * var(--u));
+    }
+
+    .dock {
+      gap: calc(6 * var(--u));
+      padding: calc(6 * var(--u));
+    }
+  }
+
+  :global([data-layout~='upright']) {
+    h1 {
+      margin-top: calc(var(--top) + 90 * var(--u));
+      font-size: calc(179 * var(--u));
+      font-weight: 270;
+    }
+
+    .veil {
+      top: 48%;
+      background: linear-gradient(
+        transparent,
+        color-mix(in srgb, var(--sea) 62%, var(--sky)) 44%,
+        var(--sea)
+      );
+    }
+
+    .deck {
+      right: calc(24 * var(--u) + env(safe-area-inset-right));
+      bottom: calc(var(--bottom) + 8 * var(--u));
+      left: calc(24 * var(--u) + env(safe-area-inset-left));
+      align-items: stretch;
+      gap: calc(14 * var(--u));
+      translate: none;
+    }
+
+    .deck > :global(button) {
+      align-self: center;
+    }
+
+    .dock {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    p {
+      margin: calc(8 * var(--u)) 0 calc(22 * var(--u));
+      font-size: max(14px, calc(20 * var(--u)));
+      font-weight: 480;
+      line-height: 1.3;
+      text-align: center;
+      color: var(--soft);
+    }
+
+    nav {
+      margin: 0;
+      gap: calc(12 * var(--u));
+    }
+
+    nav button {
+      flex: 1;
+      min-height: max(44px, calc(65 * var(--u)));
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+      font-size: max(15px, calc(21 * var(--u)));
+      font-weight: 550;
+    }
+  }
+</style>

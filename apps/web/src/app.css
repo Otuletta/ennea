@@ -18,6 +18,7 @@
     rgb(255 255 255 / 0.03) 55%,
     rgb(255 255 255 / 0.06)
   );
+  --glass: rgb(12 26 36 / 0.58);
   --sheet: rgb(16 32 44 / 0.92);
   --sheet-solid: #122430;
   --edge: rgb(255 255 255 / 0.26);
@@ -68,6 +69,7 @@
     rgb(255 255 255 / 0.5) 55%,
     rgb(255 255 255 / 0.7)
   );
+  --glass: rgb(255 255 255 / 0.62);
   --sheet: rgb(250 252 252 / 0.96);
   --sheet-solid: #fafcfc;
   --edge: #ffffff;
@@ -186,7 +188,8 @@ input {
   view-transition-name: none;
 }
 
-:root[data-transition='screen'] :is(.mark, .panel, .strip, .slab, .deck, .flank, .side, .corner) {
+:root[data-transition='screen']
+  :is(.landscape, .mark, .panel, .strip, .slab, .deck, .flank, .side, .corner) {
   view-transition-name: var(--part);
 }
 

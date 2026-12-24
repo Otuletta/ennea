@@ -1,13 +1,12 @@
 import { Session, type Level } from '../engine';
+import { chosenLevel } from './chosen-level.svelte';
 import { SoloGame } from './solo-game.svelte';
 import { resumeGame } from './storage';
-
-const FIRST_LEVEL: Level = 'medium';
 
 let current: SoloGame | null = null;
 
 export function currentGame(): SoloGame {
-  return current ?? open(resumeGame() ?? Session.start(FIRST_LEVEL));
+  return current ?? open(resumeGame() ?? Session.start(chosenLevel.current));
 }
 
 export function unfinishedGame(): SoloGame | null {
@@ -19,6 +18,7 @@ export function unfinishedGame(): SoloGame | null {
 }
 
 export function startGame(level: Level): void {
+  chosenLevel.current = level;
   if (current) current.start(level);
   else open(Session.start(level));
 }

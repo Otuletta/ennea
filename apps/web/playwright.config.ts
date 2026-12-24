@@ -28,7 +28,10 @@ export default defineConfig({
       use: {
         ...devices['Desktop Firefox'],
         viewport: VIEWPORT,
-        launchOptions: { env: { ...process.env, CFFIXED_USER_HOME: FIREFOX_HOME } },
+        launchOptions: {
+          env: { ...process.env, CFFIXED_USER_HOME: FIREFOX_HOME },
+          firefoxUserPrefs: { 'network.http.fast-fallback-to-IPv4': false },
+        },
       },
     },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: VIEWPORT } },

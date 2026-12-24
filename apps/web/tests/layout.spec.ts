@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { beforeSkyscraper } from './puzzles';
+import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { expect, test } from './support';
 
 const WINDOWS = [
@@ -48,7 +48,19 @@ test('the home screen fits every window', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/');
   await expectToFit(page, 'levels');
-  await page.getByRole('radio', { name: 'Con amigos' }).click();
+});
+
+test('the home screen fits every window with an unfinished game', async ({ page, table }) => {
+  test.setTimeout(60_000);
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeVisible();
+  await expectToFit(page, 'unfinished game');
+});
+
+test('the screens to play together fit every window', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/amigos');
   await expectToFit(page, 'rooms');
   await page.getByRole('radio', { name: 'Con el mundo' }).click();
   await expectToFit(page, 'modes');
@@ -143,6 +155,7 @@ function misplaced(page: Page): Promise<string[]> {
         name: part.innerText?.trim().split('\n')[0] || part.classList[0] || part.localName,
         rect: visibleRect(part),
         ink: inkOf(part),
+        isBackdrop: part.closest('.landscape') !== null,
       }));
       const boxes = parts.filter(({ rect, ink }) => rect.width * rect.height * ink.width > 0);
 
@@ -157,6 +170,8 @@ function misplaced(page: Page): Promise<string[]> {
           .slice(index + 1)
           .filter(
             (b) =>
+              !a.isBackdrop &&
+              !b.isBackdrop &&
               !a.part.contains(b.part) &&
               !b.part.contains(a.part) &&
               Math.min(a.ink.right, b.ink.right) - Math.max(a.ink.left, b.ink.left) > 1 &&

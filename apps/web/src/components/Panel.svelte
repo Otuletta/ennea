@@ -22,7 +22,7 @@
   <div class="heading">
     <div class="label">{@render label?.()}</div>
     <div
-      class={['hero', { long: hero.length > 5 }]}
+      class={['hero', { long: hero.length > 5 || !isNumeric }]}
       role={heroRole ?? 'img'}
       aria-label={hero}
       aria-level={heroRole === 'heading' ? 1 : undefined}

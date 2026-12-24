@@ -10,8 +10,7 @@ const OWN_LEVEL: Record<string, Level> = { chromium: 'hard', firefox: 'expert', 
 
 async function search(party: Party, name: string, mode: string, level: Level): Promise<Guest> {
   const guest = await party.guest(name);
-  await guest.page.goto('/');
-  await guest.page.getByRole('radio', { name: 'Con el mundo' }).click();
+  await guest.page.goto('/mundo');
   await guest.page.getByRole('radio', { name: LEVELS[level] }).click();
   await guest.press(new RegExp(`^${mode}`));
   await expect(guest.page.getByRole('list', { name: 'Jugadores' })).toContainText(name);
@@ -49,6 +48,6 @@ test('different levels are never mixed', async ({ party }, { project }) => {
 test('a search can be given up', async ({ party }, { project }) => {
   const ana = await search(party, 'Ana', 'En equipo', OWN_LEVEL[project.name]!);
   await ana.press('Dejar de buscar');
-  await expect(ana.page).toHaveURL('/');
-  await expect(ana.page.getByRole('group', { name: 'Modos' })).toBeVisible();
+  await expect(ana.page).toHaveURL('/mundo');
+  await expect(ana.page.getByRole('group', { name: 'Modos de juego' })).toBeVisible();
 });

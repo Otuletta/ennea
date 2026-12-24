@@ -2,11 +2,17 @@ import { CODE_LENGTH } from '@sudoku/model';
 
 import { transition } from '../theme/transition';
 
-type Place = 'home' | 'solo' | 'account';
+type Place = 'home' | 'solo' | 'friends' | 'world' | 'account';
 
 export type Route = { screen: Place } | { screen: 'room'; code: string };
 
-const PATHS: Record<Place, string> = { home: '/', solo: '/solo', account: '/cuenta' };
+const PATHS: Record<Place, string> = {
+  home: '/',
+  solo: '/solo',
+  friends: '/amigos',
+  world: '/mundo',
+  account: '/cuenta',
+};
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 

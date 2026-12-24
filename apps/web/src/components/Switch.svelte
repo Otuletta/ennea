@@ -5,9 +5,10 @@
     options: readonly { id: Id; title: string }[];
     label: string;
     value: Id;
+    onpick: (id: Id) => void;
   }
 
-  let { options, label, value = $bindable() }: Props = $props();
+  let { options, label, value, onpick }: Props = $props();
 
   const index = $derived(options.findIndex(({ id }) => id === value));
   const lens = new Spring(0, { stiffness: 0.16, damping: 0.68 });
@@ -26,7 +27,7 @@
 
 <div class="switch" role="radiogroup" aria-label={label}>
   {#each options as option (option.id)}
-    <button role="radio" aria-checked={option.id === value} onclick={() => (value = option.id)}>
+    <button role="radio" aria-checked={option.id === value} onclick={() => onpick(option.id)}>
       {option.title}
     </button>
   {/each}

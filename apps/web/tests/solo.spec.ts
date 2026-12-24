@@ -131,7 +131,8 @@ test('the board stays alive when another game starts after a reload', async ({ t
   await table.open(savedGame(MEDIUM));
   await page.reload();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await page.getByRole('button', { name: /^Fácil/ }).click();
+  await page.getByRole('radio', { name: 'Fácil' }).click();
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
   await expect(page.getByRole('button', { name: 'Fácil. Nueva partida' })).toBeVisible();
   const cell = (await table.digits()).indexOf(0);
   await table.place(cell, 5);

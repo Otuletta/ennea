@@ -13,25 +13,44 @@ test('has its name and its icons', async ({ page, request }) => {
   }
 });
 
-test('starts a game of the chosen level', async ({ page, table }) => {
+test('starts a game of the chosen level and remembers it', async ({ page, table }) => {
+  const chosen = page.getByRole('radio', { checked: true });
   await page.goto('/');
-  await page.getByRole('button', { name: /^Experto/ }).click();
+  await expect(chosen).toHaveText('Medio');
+  await page.getByRole('radio', { name: 'Experto' }).click();
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Experto. Nueva partida' })).toBeVisible();
   await expect(table.cell(0)).toBeAttached();
   await expect(page).toHaveURL('/solo');
+
+  await page.goto('/');
+  await expect(chosen).toHaveText('Experto');
 });
 
-test('levels can be chosen with the arrow keys', async ({ page }) => {
+test('a level chosen inside a game is remembered too', async ({ page, table }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: 'Medio. Nueva partida' }).click();
+  await page.getByRole('button', { name: 'Fácil', exact: true }).click();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('radio', { checked: true })).toHaveText('Fácil');
+});
+
+test('levels can be chosen and played from the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /^Principiante/ }).focus();
-  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radio', { checked: true })).toHaveText('Medio');
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('radio', { name: 'Difícil' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Experto' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Fácil. Nueva partida' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Difícil. Nueva partida' })).toBeVisible();
 });
 
 test('offers the unfinished game and goes back to it running', async ({ page, table }) => {
   await table.open(savedGame(MEDIUM));
   await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('button', { name: 'Nueva partida' })).toBeVisible();
   await page.getByRole('button', { name: /^Seguir la partida/ }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   expect(await table.digits()).toEqual([...MEDIUM.givens].map((given) => Number(given) || 0));
@@ -39,23 +58,49 @@ test('offers the unfinished game and goes back to it running', async ({ page, ta
 
 test('the browser back button returns to the previous screen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /^Fácil/ }).click();
-  await expect(page.getByRole('grid')).toBeVisible();
+  await page.getByRole('button', { name: 'Con amigos' }).click();
+  await expect(page).toHaveURL('/amigos');
+  await page.getByRole('radio', { name: 'Con el mundo' }).click();
+  await expect(page).toHaveURL('/mundo');
+  await expect(page.getByRole('group', { name: 'Modos de juego' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('group', { name: 'Niveles' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Niveles' })).toBeVisible();
+});
+
+test('the relief is drawn, follows the theme and changes with the level', async ({ page }) => {
+  await page.goto('/');
+  const light = () =>
+    page.evaluate(() => {
+      const relief = document.querySelector<HTMLCanvasElement>('.landscape canvas')!;
+      const gl = relief.getContext('webgl2');
+      if (!gl) return null;
+      const { width, height } = relief;
+      const row = new Uint8Array(width * 4);
+      gl.readPixels(0, Math.round(height / 2), width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+      return row.reduce((sum, value) => sum + value, 0) / row.length;
+    });
+  await page.waitForTimeout(2_000);
+  const first = await light();
+  test.skip(first === null, 'This browser has no graphics card to draw with');
+  expect(first).toBeGreaterThan(0);
+
+  await page.getByRole('radio', { name: 'Principiante' }).click();
+  await expect.poll(light).not.toBeCloseTo(first!, 0);
+  const before = (await light())!;
+  await page.getByRole('button', { name: /^Modo/ }).click();
+  await expect.poll(async () => Math.abs((await light())! - before)).toBeGreaterThan(20);
 });
 
 test('typing a code anywhere opens that room', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('radio', { name: 'Con amigos' }).click();
+  await page.goto('/amigos');
+  await expect(page.getByRole('group', { name: 'Salas' })).toBeVisible();
   await page.keyboard.type('481527');
   await expect(page).toHaveURL('/481527');
   await expect(page.getByText('Sala 481527')).toBeVisible();
 });
 
 test('pasted codes are cleaned up', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('radio', { name: 'Con amigos' }).click();
+  await page.goto('/amigos');
   await page.getByRole('textbox', { name: 'Código de la sala' }).fill(' 481-527 ');
   await expect(page).toHaveURL('/481527');
 });
