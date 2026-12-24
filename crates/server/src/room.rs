@@ -10,9 +10,10 @@ pub struct Room(multiplayer::Room);
 
 #[wasm_bindgen]
 impl Room {
-    pub fn open(settings: JsValue, seed: u64) -> Result<Self, JsError> {
+    pub fn open(settings: JsValue, access: JsValue, seed: u64) -> Result<Self, JsError> {
         let settings = serde_wasm_bindgen::from_value(settings)?;
-        Ok(Self(multiplayer::Room::new(settings, seed)))
+        let access = serde_wasm_bindgen::from_value(access)?;
+        Ok(Self(multiplayer::Room::new(settings, access, seed)))
     }
 
     pub fn restore(saved: &str) -> Result<Self, JsError> {
@@ -23,13 +24,14 @@ impl Room {
         Ok(serde_json::to_string(&self.0)?)
     }
 
-    pub fn join(&mut self, player: u32, name: String) -> Result<JsValue, JsError> {
-        let result = self.0.join(PlayerId(player), PlayerName::try_from(name)?);
+    pub fn join(&mut self, player: u32, name: String, now: u64) -> Result<JsValue, JsError> {
+        let name = PlayerName::try_from(name)?;
+        let result = self.0.join(PlayerId(player), name, Millis(now));
         to_js(&Outcome::new(&self.0, result))
     }
 
-    pub fn disconnect(&mut self, player: u32) -> Result<JsValue, JsError> {
-        let result = self.0.disconnect(PlayerId(player));
+    pub fn disconnect(&mut self, player: u32, now: u64) -> Result<JsValue, JsError> {
+        let result = self.0.disconnect(PlayerId(player), Millis(now));
         to_js(&Outcome::new(&self.0, result))
     }
 
@@ -39,8 +41,26 @@ impl Room {
         to_js(&Outcome::new(&self.0, result))
     }
 
+    pub fn tick(&mut self, now: u64) -> Result<JsValue, JsError> {
+        let result = self.0.tick(Millis(now));
+        to_js(&Outcome::new(&self.0, result))
+    }
+
+    #[wasm_bindgen(js_name = nextTick)]
+    pub fn next_tick(&self) -> Option<u64> {
+        self.0.next_tick().map(|due| due.0)
+    }
+
+    pub fn openings(&self) -> usize {
+        self.0.openings()
+    }
+
+    pub fn view(&self, player: u32) -> Result<JsValue, JsError> {
+        to_js(&self.0.view(PlayerId(player)).ok())
+    }
+
     pub fn recap(&self) -> Result<JsValue, JsError> {
-        to_js(&self.0.recap()?)
+        to_js(&self.0.recap().ok())
     }
 }
 

@@ -36,9 +36,10 @@ impl Recap {
             .map(|(team, side)| TeamRecap {
                 team,
                 solves: side.solves.clone(),
-                stalls: match contest.mode() {
-                    Mode::Race | Mode::Coop => stalls(contest.puzzle().givens(), &side.progress()),
-                    Mode::Conquest => Vec::new(),
+                stalls: if contest.mode().shares_one_board() {
+                    Vec::new()
+                } else {
+                    stalls(contest.puzzle().givens(), &side.progress())
                 },
             })
             .collect();
@@ -51,6 +52,9 @@ impl Recap {
 }
 
 fn turning_point(contest: &Contest) -> Option<TurningPoint> {
+    if contest.mode() == Mode::Lines {
+        return None;
+    }
     let standings = contest.standings();
     let [first, second, ..] = standings[..] else {
         return None;

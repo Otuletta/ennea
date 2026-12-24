@@ -4,15 +4,18 @@ use serde::{Deserialize, Serialize};
 use sudoku_core::{Cell, CellSet, Digit};
 use sudoku_puzzles::catalog;
 
-use super::contest::Attempt;
+use super::contest::{Attempt, BlockTaken};
 use super::view::{ContestView, RoomView, Roster, StageView};
 use super::{
-    Audience, CellNotes, Command, Contest, Event, Message, Mode, Player, PlayerId, PlayerName,
-    Presence, Recap, Rejection, Settings, TeamId, Update,
+    Access, Audience, CellNotes, Command, Contest, Event, Message, Mode, Player, PlayerId,
+    PlayerName, Presence, Recap, Rejection, Settings, TeamId, Update,
 };
 use crate::Millis;
 
 const COUNTDOWN: Millis = Millis::from_secs(3);
+const LONGEST_WAIT: Millis = Millis::from_secs(10);
+const LAST_CALL: Millis = Millis::from_secs(2);
+const FEWEST_STRANGERS: usize = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type", content = "contest")]
@@ -25,33 +28,42 @@ enum Stage {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Room {
+    access: Access,
     settings: Settings,
     seed: u64,
     round: u64,
     version: u64,
     host: Option<PlayerId>,
     players: BTreeMap<PlayerId, Player>,
+    departs_at: Option<Millis>,
     stage: Stage,
 }
 
 type Outcome = Result<Vec<Message>, Rejection>;
 
 impl Room {
-    pub const CAPACITY: u8 = 16;
+    pub const CAPACITY: u8 = 8;
 
-    pub fn new(settings: Settings, seed: u64) -> Self {
+    pub fn new(settings: Settings, access: Access, seed: u64) -> Self {
         Self {
+            access,
             settings,
             seed,
             round: 0,
             version: 0,
             host: None,
             players: BTreeMap::new(),
+            departs_at: None,
             stage: Stage::Lobby,
         }
     }
 
-    pub fn join(&mut self, id: PlayerId, name: PlayerName) -> Result<Update, Rejection> {
+    pub fn join(
+        &mut self,
+        id: PlayerId,
+        name: PlayerName,
+        now: Millis,
+    ) -> Result<Update, Rejection> {
         let is_member = self
             .players
             .get(&id)
@@ -59,12 +71,53 @@ impl Room {
         if !is_member {
             self.admit(id, name)?;
         }
-        self.set_presence(id, Presence::Online)
+        self.member_mut(id)?.presence = Presence::Online;
+        Ok(self.regroup(now))
     }
 
-    pub fn disconnect(&mut self, id: PlayerId) -> Result<Update, Rejection> {
-        self.member(id)?;
-        self.set_presence(id, Presence::Offline)
+    pub fn disconnect(&mut self, id: PlayerId, now: Millis) -> Result<Update, Rejection> {
+        self.member_mut(id)?.presence = Presence::Offline;
+        if self.is_gathering() {
+            self.players.remove(&id);
+        }
+        Ok(self.regroup(now))
+    }
+
+    pub fn tick(&mut self, now: Millis) -> Result<Update, Rejection> {
+        if self.next_tick().is_none_or(|due| now < due) {
+            return Err(Rejection::NothingToChange);
+        }
+        let messages = match &mut self.stage {
+            Stage::Lobby => self.launch(now),
+            Stage::Playing(contest) => {
+                let teams = contest.cut(now);
+                let next_cut = contest.next_cut();
+                let mut messages = vec![Message {
+                    to: Audience::Everyone,
+                    event: Event::TeamsCut { teams, next_cut },
+                }];
+                messages.extend(self.finish_if_over());
+                messages
+            }
+            Stage::Finished(_) => return Err(Rejection::NothingToChange),
+        };
+        Ok(self.publish(messages))
+    }
+
+    pub fn next_tick(&self) -> Option<Millis> {
+        match &self.stage {
+            Stage::Lobby => self.departs_at,
+            Stage::Playing(contest) => contest.next_cut(),
+            Stage::Finished(_) => None,
+        }
+    }
+
+    pub fn openings(&self) -> usize {
+        if self.is_gathering() {
+            self.seats() - self.players.len()
+        } else {
+            0
+        }
     }
 
     pub fn handle(
@@ -84,7 +137,7 @@ impl Room {
             Command::Aim { cell } => self.show_team(id, Event::Aimed { player: id, cell })?,
             Command::Ping { cell } => self.show_team(id, Event::Pinged { player: id, cell })?,
             Command::BackToLobby => self.back_to_lobby(id)?,
-            Command::Leave => self.leave(id),
+            Command::Leave => self.leave(id, now),
         };
         Ok(self.publish(messages))
     }
@@ -101,9 +154,11 @@ impl Room {
 
     pub fn roster(&self) -> Roster {
         Roster {
+            access: self.access,
             settings: self.settings,
             host: self.host,
             players: self.players.values().cloned().collect(),
+            departs_at: self.departs_at,
         }
     }
 
@@ -151,7 +206,7 @@ impl Room {
         if self.stage != Stage::Lobby {
             return Err(Rejection::LobbyOnly);
         }
-        if self.players.len() >= usize::from(Self::CAPACITY) {
+        if self.players.len() >= self.seats() {
             return Err(Rejection::RoomFull);
         }
         let player = Player {
@@ -165,11 +220,23 @@ impl Room {
         Ok(())
     }
 
-    fn set_presence(&mut self, id: PlayerId, presence: Presence) -> Result<Update, Rejection> {
-        self.member_mut(id)?.presence = presence;
+    fn regroup(&mut self, now: Millis) -> Update {
         self.choose_host();
+        self.plan_departure(now);
         let messages = vec![self.roster_changed()];
-        Ok(self.publish(messages))
+        self.publish(messages)
+    }
+
+    fn plan_departure(&mut self, now: Millis) {
+        let gathered = self.players.len();
+        self.departs_at = if !self.is_gathering() || gathered < FEWEST_STRANGERS {
+            None
+        } else if gathered == self.seats() {
+            let last_call = now + LAST_CALL;
+            Some(self.departs_at.map_or(last_call, |due| due.min(last_call)))
+        } else {
+            self.departs_at.or(Some(now + LONGEST_WAIT))
+        };
     }
 
     fn configure(&mut self, id: PlayerId, settings: Settings) -> Outcome {
@@ -181,13 +248,10 @@ impl Room {
 
         let mode_changed = settings.mode != self.settings.mode;
         self.settings = settings;
-        for (player, team) in self.players.values_mut().zip(0..) {
+        for (player, order) in self.players.values_mut().zip(0..) {
             player.ready = false;
             if mode_changed {
-                player.team = match settings.mode {
-                    Mode::Coop => TeamId(0),
-                    Mode::Race | Mode::Conquest => TeamId(team),
-                };
+                player.team = TeamId(order % settings.mode.most_teams());
             }
         }
         Ok(vec![self.roster_changed()])
@@ -195,7 +259,9 @@ impl Room {
 
     fn switch_team(&mut self, id: PlayerId, team: TeamId) -> Outcome {
         self.require_lobby()?;
-        if self.settings.mode == Mode::Coop || team.0 >= Self::CAPACITY {
+        self.require_invited()?;
+        let teams = self.settings.mode.most_teams().min(Self::CAPACITY);
+        if teams == 1 || team.0 >= teams {
             return Err(Rejection::UnknownTeam);
         }
         let player = self.member_mut(id)?;
@@ -208,6 +274,7 @@ impl Room {
     }
 
     fn set_ready(&mut self, id: PlayerId, ready: bool) -> Outcome {
+        self.require_invited()?;
         self.require_lobby()?;
         let player = self.member_mut(id)?;
         if player.ready == ready {
@@ -227,13 +294,16 @@ impl Room {
         if !everyone_is_ready {
             return Err(Rejection::PlayersNotReady);
         }
-        let teams: BTreeSet<_> = self.online().map(|player| player.team).collect();
-        if self.settings.mode.needs_rivals() && teams.len() < 2 {
+        if self.settings.mode.needs_rivals() && self.online_teams().len() < 2 {
             return Err(Rejection::NeedsRivals);
         }
+        Ok(self.launch(now))
+    }
 
+    fn launch(&mut self, now: Millis) -> Vec<Message> {
         self.players
             .retain(|_, player| player.presence == Presence::Online);
+        let teams = self.online_teams();
         let Settings { mode, level } = self.settings;
         let puzzle = catalog::pick(level, self.seed.wrapping_add(self.round));
         let starts_at = now + COUNTDOWN;
@@ -243,15 +313,16 @@ impl Room {
             starts_at,
         };
         self.round += 1;
+        self.departs_at = None;
         self.stage = Stage::Playing(Box::new(Contest::new(mode, puzzle, teams, starts_at)));
 
-        Ok(vec![
+        vec![
             self.roster_changed(),
             Message {
                 to: Audience::Everyone,
                 event: started,
             },
-        ])
+        ]
     }
 
     fn place(&mut self, id: PlayerId, cell: Cell, digit: Digit, now: Millis) -> Outcome {
@@ -267,7 +338,7 @@ impl Room {
                     frozen_until,
                 },
             }],
-            Attempt::Solved(solve) => {
+            Attempt::Solved { solve, taken } => {
                 let solved = |digit| Event::CellSolved {
                     player: id,
                     team,
@@ -275,7 +346,7 @@ impl Room {
                     digit,
                     award: solve.award,
                 };
-                vec![
+                let mut messages = vec![
                     Message {
                         to: Audience::Team(team),
                         event: solved(Some(digit)),
@@ -284,7 +355,12 @@ impl Room {
                         to: Audience::Rivals(team),
                         event: solved(is_public.then_some(digit)),
                     },
-                ]
+                ];
+                messages.extend(taken.map(|BlockTaken { team, block }| Message {
+                    to: Audience::Everyone,
+                    event: Event::BlockTaken { team, block },
+                }));
+                messages
             }
         };
         messages.extend(self.finish_if_over());
@@ -335,7 +411,7 @@ impl Room {
         Ok(vec![self.roster_changed()])
     }
 
-    fn leave(&mut self, id: PlayerId) -> Vec<Message> {
+    fn leave(&mut self, id: PlayerId, now: Millis) -> Vec<Message> {
         if self.stage == Stage::Lobby {
             self.players.remove(&id);
         } else if let Some(player) = self.players.get_mut(&id) {
@@ -344,6 +420,7 @@ impl Room {
             self.forfeit_if_abandoned(team);
         }
         self.choose_host();
+        self.plan_departure(now);
 
         let mut messages = vec![self.roster_changed()];
         messages.extend(self.finish_if_over());
@@ -377,6 +454,9 @@ impl Room {
     }
 
     fn choose_host(&mut self) {
+        if self.access == Access::World {
+            return;
+        }
         let is_available = |id: PlayerId| {
             self.players
                 .get(&id)
@@ -389,14 +469,17 @@ impl Room {
     }
 
     fn free_team(&self) -> TeamId {
-        let taken: BTreeSet<_> = self.players.values().map(|player| player.team).collect();
-        match self.settings.mode {
-            Mode::Coop => TeamId(0),
-            Mode::Race | Mode::Conquest => (0..Self::CAPACITY)
-                .map(TeamId)
-                .find(|team| !taken.contains(team))
-                .unwrap_or(TeamId(0)),
-        }
+        let teams = self.settings.mode.most_teams().min(Self::CAPACITY);
+        let crowd = |team: &TeamId| {
+            self.players
+                .values()
+                .filter(|player| player.team == *team)
+                .count()
+        };
+        (0..teams)
+            .map(TeamId)
+            .min_by_key(crowd)
+            .unwrap_or(TeamId(0))
     }
 
     fn roster_changed(&self) -> Message {
@@ -409,11 +492,28 @@ impl Room {
     }
 
     fn publish(&mut self, messages: Vec<Message>) -> Update {
-        self.version += 1;
+        if !messages.iter().all(|message| message.event.is_fleeting()) {
+            self.version += 1;
+        }
         Update {
             version: self.version,
             messages,
         }
+    }
+
+    fn seats(&self) -> usize {
+        match (self.access, self.settings.mode) {
+            (Access::World, Mode::Duel) => FEWEST_STRANGERS,
+            _ => usize::from(Self::CAPACITY),
+        }
+    }
+
+    fn is_gathering(&self) -> bool {
+        self.access == Access::World && self.stage == Stage::Lobby
+    }
+
+    fn online_teams(&self) -> BTreeSet<TeamId> {
+        self.online().map(|player| player.team).collect()
     }
 
     fn online(&self) -> impl Iterator<Item = &Player> {
@@ -445,6 +545,12 @@ impl Room {
 
     fn require_host(&self, id: PlayerId) -> Result<(), Rejection> {
         (self.host == Some(id))
+            .then_some(())
+            .ok_or(Rejection::HostOnly)
+    }
+
+    fn require_invited(&self) -> Result<(), Rejection> {
+        (self.access == Access::Invited)
             .then_some(())
             .ok_or(Rejection::HostOnly)
     }

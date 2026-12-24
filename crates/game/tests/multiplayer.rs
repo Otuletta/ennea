@@ -2,8 +2,8 @@ use proptest::prelude::*;
 use sudoku_core::{Cell, CellSet, Digit, Grid, solve};
 use sudoku_game::Millis;
 use sudoku_game::multiplayer::{
-    Audience, Command, ContestView, Event, Mode, PlayerId, PlayerName, Rejection, Room, Settings,
-    StageView, TeamId, Update,
+    Access, Audience, Command, ContestView, Event, Mode, PlayerId, PlayerName, Rejection, Room,
+    Settings, StageView, TeamId, Update,
 };
 use sudoku_solver::Level;
 
@@ -21,9 +21,9 @@ fn lobby(mode: Mode, players: &[PlayerId]) -> Room {
         mode,
         level: Level::Easy,
     };
-    let mut room = Room::new(settings, 42);
+    let mut room = Room::new(settings, Access::Invited, 42);
     for &player in players {
-        room.join(player, name("player")).unwrap();
+        room.join(player, name("player"), Millis::ZERO).unwrap();
     }
     room
 }
@@ -96,10 +96,10 @@ fn the_first_player_hosts_and_the_role_is_inherited() {
     let mut room = lobby(Mode::Race, &[ANA, LEO]);
     assert_eq!(room.roster().host, Some(ANA));
 
-    room.disconnect(ANA).unwrap();
+    room.disconnect(ANA, Millis::ZERO).unwrap();
     assert_eq!(room.roster().host, Some(LEO));
 
-    room.join(ANA, name("Ana")).unwrap();
+    room.join(ANA, name("Ana"), Millis::ZERO).unwrap();
     assert_eq!(room.roster().host, Some(LEO));
 
     room.handle(LEO, Command::Leave, Millis::ZERO).unwrap();
@@ -110,10 +110,11 @@ fn the_first_player_hosts_and_the_role_is_inherited() {
 fn rooms_have_a_capacity() {
     let mut room = lobby(Mode::Race, &[]);
     for id in 0..u32::from(Room::CAPACITY) {
-        room.join(PlayerId(id), name("player")).unwrap();
+        room.join(PlayerId(id), name("player"), Millis::ZERO)
+            .unwrap();
     }
     assert_eq!(
-        room.join(PlayerId(99), name("late")),
+        room.join(PlayerId(99), name("late"), Millis::ZERO),
         Err(Rejection::RoomFull)
     );
 }
@@ -124,7 +125,7 @@ fn games_start_only_when_everything_is_in_place() {
     let start = |room: &mut Room, player| room.handle(player, Command::Start, Millis::ZERO);
     assert_eq!(start(&mut room, ANA), Err(Rejection::NeedsRivals));
 
-    room.join(LEO, name("Leo")).unwrap();
+    room.join(LEO, name("Leo"), Millis::ZERO).unwrap();
     assert_eq!(start(&mut room, LEO), Err(Rejection::HostOnly));
     assert_eq!(start(&mut room, ANA), Err(Rejection::PlayersNotReady));
 
@@ -139,7 +140,10 @@ fn games_start_only_when_everything_is_in_place() {
     room.handle(LEO, apart, Millis::ZERO).unwrap();
     room.handle(LEO, ready, Millis::ZERO).unwrap();
     assert!(start(&mut room, ANA).is_ok());
-    assert_eq!(room.join(MIA, name("Mia")), Err(Rejection::LobbyOnly));
+    assert_eq!(
+        room.join(MIA, name("Mia"), Millis::ZERO),
+        Err(Rejection::LobbyOnly)
+    );
 }
 
 #[test]
@@ -276,9 +280,9 @@ fn harder_deductions_are_worth_more_in_conquest() {
         mode: Mode::Conquest,
         level: Level::Master,
     };
-    let mut room = Room::new(settings, 7);
-    room.join(ANA, name("Ana")).unwrap();
-    room.join(LEO, name("Leo")).unwrap();
+    let mut room = Room::new(settings, Access::Invited, 7);
+    room.join(ANA, name("Ana"), Millis::ZERO).unwrap();
+    room.join(LEO, name("Leo"), Millis::ZERO).unwrap();
     room.handle(LEO, Command::SetReady { ready: true }, Millis::ZERO)
         .unwrap();
     room.handle(ANA, Command::Start, Millis::ZERO).unwrap();
@@ -344,9 +348,9 @@ fn losing_the_connection_keeps_the_seat() {
     answer(&mut room, LEO, KICKOFF);
     let before = contest(&room, LEO);
 
-    room.disconnect(LEO).unwrap();
+    room.disconnect(LEO, Millis::ZERO).unwrap();
     assert!(!is_finished(&room));
-    room.join(LEO, name("Leo")).unwrap();
+    room.join(LEO, name("Leo"), Millis::ZERO).unwrap();
     assert_eq!(contest(&room, LEO), before);
 }
 
@@ -385,8 +389,257 @@ fn recaps_show_when_the_race_was_decided() {
     assert!(turning_point.runner_up_needed.is_some());
 }
 
+fn gathering(mode: Mode, players: &[PlayerId]) -> Room {
+    let settings = Settings {
+        mode,
+        level: Level::Easy,
+    };
+    let mut room = Room::new(settings, Access::World, 42);
+    for &player in players {
+        room.join(player, name("player"), Millis::ZERO).unwrap();
+    }
+    room
+}
+
+fn standing_teams(update: &Update) -> Vec<TeamId> {
+    match update.messages.last().map(|message| &message.event) {
+        Some(Event::Finished { standings }) => standings.iter().map(|s| s.team).collect(),
+        _ => panic!("the game did not finish"),
+    }
+}
+
+fn answer_in(room: &mut Room, player: PlayerId, block: u8, now: Millis) -> Update {
+    let view = contest(room, player);
+    let cell = view.board.open().iter().find(|cell| cell.block() == block);
+    let cell = cell.expect("the block is already full");
+    let digit = solution(room, player).get(cell).unwrap();
+    room.handle(player, Command::Place { cell, digit }, now)
+        .unwrap()
+}
+
+fn open_in(room: &Room, player: PlayerId, block: u8) -> usize {
+    let open = contest(room, player).board.open();
+    open.iter().filter(|cell| cell.block() == block).count()
+}
+
+#[test]
+fn a_duel_is_always_between_two_sides() {
+    let room = lobby(Mode::Duel, &[ANA, LEO, MIA]);
+    let teams: Vec<_> = room.roster().players.iter().map(|p| p.team).collect();
+    assert_eq!(teams, [TeamId(0), TeamId(1), TeamId(0)]);
+
+    let mut room = lobby(Mode::Race, &[ANA, LEO, MIA]);
+    let settings = Settings {
+        mode: Mode::Duel,
+        level: Level::Easy,
+    };
+    room.handle(ANA, Command::Configure { settings }, Millis::ZERO)
+        .unwrap();
+    let teams: Vec<_> = room.roster().players.iter().map(|p| p.team).collect();
+    assert_eq!(teams, [TeamId(0), TeamId(1), TeamId(0)]);
+    assert_eq!(
+        room.handle(MIA, Command::SwitchTeam { team: TeamId(2) }, Millis::ZERO),
+        Err(Rejection::UnknownTeam)
+    );
+}
+
+#[test]
+fn a_duel_ends_when_somebody_pulls_the_whole_rope() {
+    let mut room = started(Mode::Duel, &[ANA, LEO]);
+    let rope = contest(&room, ANA).rope.unwrap();
+    answer(&mut room, LEO, KICKOFF);
+    let update = finish(&mut room, ANA, KICKOFF);
+
+    assert_eq!(standing_teams(&update), [TeamId(0), TeamId(1)]);
+    let view = contest(&room, ANA);
+    assert!(view.teams[0].points - view.teams[1].points >= rope);
+    assert!(!view.board.is_filled());
+}
+
+#[test]
+fn an_even_duel_goes_to_the_first_full_board() {
+    let mut room = started(Mode::Duel, &[ANA, LEO]);
+    let mut now = KICKOFF;
+    while !is_finished(&room) {
+        now += Millis(500);
+        answer(&mut room, ANA, now);
+        if !is_finished(&room) {
+            answer(&mut room, LEO, now);
+        }
+    }
+    let view = contest(&room, ANA);
+    assert!(view.board.is_filled());
+    let StageView::Finished { standings, .. } = room.view(ANA).unwrap().stage else {
+        panic!("the duel did not finish");
+    };
+    assert_eq!(standings[0].team, TeamId(0));
+}
+
+#[test]
+fn blocks_go_to_whoever_solved_most_of_them() {
+    let mut room = started(Mode::Lines, &[ANA, LEO]);
+    let block = (0..9).find(|&b| open_in(&room, ANA, b) >= 3).unwrap();
+    let cells = open_in(&room, ANA, block);
+
+    answer_in(&mut room, LEO, block, KICKOFF);
+    for _ in 2..cells {
+        answer_in(&mut room, ANA, block, KICKOFF);
+        assert_eq!(
+            contest(&room, ANA).blocks.unwrap()[usize::from(block)],
+            None
+        );
+    }
+    let update = answer_in(&mut room, ANA, block, KICKOFF);
+    let taken = Event::BlockTaken {
+        team: TeamId(0),
+        block,
+    };
+    assert!(update.messages.iter().any(|m| m.event == taken));
+
+    let view = contest(&room, LEO);
+    assert_eq!(view.blocks.unwrap()[usize::from(block)], Some(TeamId(0)));
+    assert_eq!((view.teams[0].points, view.teams[1].points), (1, 0));
+}
+
+#[test]
+fn three_blocks_in_a_row_win() {
+    let mut room = started(Mode::Lines, &[ANA, LEO]);
+    for block in [0, 4] {
+        while open_in(&room, ANA, block) > 0 {
+            answer_in(&mut room, ANA, block, KICKOFF);
+        }
+    }
+    for block in [1, 2, 3] {
+        while open_in(&room, LEO, block) > 0 {
+            answer_in(&mut room, LEO, block, KICKOFF);
+        }
+    }
+    assert!(!is_finished(&room));
+
+    let mut last = None;
+    while !is_finished(&room) {
+        last = Some(answer_in(&mut room, ANA, 8, KICKOFF));
+    }
+    assert_eq!(standing_teams(&last.unwrap()), [TeamId(0), TeamId(1)]);
+    assert!(!contest(&room, LEO).board.is_filled());
+}
+
+#[test]
+fn survival_cuts_the_slowest_until_one_is_left() {
+    let mut room = started(Mode::Survival, &[ANA, LEO, MIA]);
+    let first_cut = room.next_tick().unwrap();
+    assert_eq!(contest(&room, ANA).next_cut, Some(first_cut));
+    assert_eq!(
+        room.tick(Millis(first_cut.0 - 1)),
+        Err(Rejection::NothingToChange)
+    );
+
+    for player in [ANA, ANA, LEO] {
+        answer(&mut room, player, KICKOFF);
+    }
+    let update = room.tick(first_cut).unwrap();
+    let second_cut = room.next_tick().unwrap();
+    assert_eq!(
+        update.messages[0].event,
+        Event::TeamsCut {
+            teams: vec![TeamId(2)],
+            next_cut: Some(second_cut),
+        }
+    );
+    assert!(contest(&room, ANA).teams[2].eliminated);
+    let late = next_answer(&room, MIA);
+    assert_eq!(
+        room.handle(MIA, late, first_cut),
+        Err(Rejection::Eliminated)
+    );
+
+    let update = room.tick(second_cut).unwrap();
+    assert_eq!(standing_teams(&update), [TeamId(0), TeamId(1), TeamId(2)]);
+}
+
+#[test]
+fn survival_spares_everyone_when_nobody_is_behind() {
+    let mut room = started(Mode::Survival, &[ANA, LEO]);
+    let first_cut = room.next_tick().unwrap();
+    room.tick(first_cut).unwrap();
+    assert!(!is_finished(&room));
+    assert!(room.next_tick().unwrap() > first_cut);
+}
+
+#[test]
+fn strangers_leave_together_once_somebody_else_shows_up() {
+    let mut room = gathering(Mode::Race, &[ANA]);
+    assert_eq!(room.next_tick(), None);
+    assert_eq!(room.openings(), usize::from(Room::CAPACITY) - 1);
+    assert_eq!(room.roster().host, None);
+
+    room.join(LEO, name("Leo"), Millis::ZERO).unwrap();
+    let departure = room.next_tick().unwrap();
+    assert_eq!(room.roster().departs_at, Some(departure));
+    room.join(MIA, name("Mia"), Millis::from_secs(4)).unwrap();
+    assert_eq!(room.next_tick(), Some(departure));
+
+    room.tick(departure).unwrap();
+    assert_eq!(contest(&room, MIA).teams.len(), 3);
+    assert_eq!(room.openings(), 0);
+    assert_eq!(
+        room.join(PlayerId(4), name("late"), departure),
+        Err(Rejection::LobbyOnly)
+    );
+}
+
+#[test]
+fn a_full_gathering_does_not_wait() {
+    let mut room = gathering(Mode::Duel, &[ANA, LEO]);
+    assert_eq!(room.openings(), 0);
+    assert!(room.next_tick().unwrap() <= Millis::from_secs(2));
+    assert_eq!(
+        room.join(MIA, name("Mia"), Millis::ZERO),
+        Err(Rejection::RoomFull)
+    );
+}
+
+#[test]
+fn gatherings_forget_whoever_disconnects() {
+    let mut room = gathering(Mode::Duel, &[ANA, LEO]);
+    room.disconnect(LEO, Millis::ZERO).unwrap();
+    assert_eq!(room.next_tick(), None);
+    assert_eq!(room.openings(), 1);
+
+    room.join(MIA, name("Mia"), Millis::ZERO).unwrap();
+    assert!(room.next_tick().is_some());
+}
+
+#[test]
+fn nobody_rules_a_gathering() {
+    let mut room = gathering(Mode::Race, &[ANA, LEO]);
+    for command in [
+        Command::Start,
+        Command::SetReady { ready: true },
+        Command::SwitchTeam { team: TeamId(1) },
+        Command::Configure {
+            settings: Settings {
+                mode: Mode::Coop,
+                level: Level::Easy,
+            },
+        },
+    ] {
+        assert_eq!(
+            room.handle(ANA, command, Millis::ZERO),
+            Err(Rejection::HostOnly)
+        );
+    }
+}
+
 fn modes() -> impl Strategy<Value = Mode> {
-    prop::sample::select(vec![Mode::Race, Mode::Conquest, Mode::Coop])
+    prop::sample::select(vec![
+        Mode::Race,
+        Mode::Duel,
+        Mode::Conquest,
+        Mode::Lines,
+        Mode::Survival,
+        Mode::Coop,
+    ])
 }
 
 fn commands() -> impl Strategy<Value = Command> {
@@ -417,29 +670,35 @@ proptest! {
     #[test]
     fn rooms_stay_consistent_under_any_traffic(
         mode in modes(),
-        in_progress: bool,
-        traffic in prop::collection::vec((1u32..5, commands(), 0u64..8_000, 0u8..12), 1..120),
+        open_room in prop::sample::select(vec![lobby, started, gathering]),
+        traffic in prop::collection::vec((1u32..5, commands(), 0u64..8_000, 0u8..14), 1..120),
     ) {
-        let open_room = if in_progress { started } else { lobby };
-        let mut room = open_room(mode, &[ANA, LEO, MIA]);
+        let mut room = open_room(mode, &[ANA, LEO]);
         let mut now = Millis::ZERO;
         for (player, command, delay, connection) in traffic {
             let player = PlayerId(player);
             now += Millis(delay);
             let before = room.clone();
             let outcome = match connection {
-                0 => room.disconnect(player),
-                1 | 2 => room.join(player, name("player")),
+                0 => room.disconnect(player, now),
+                1 | 2 => room.join(player, name("player"), now),
+                3 | 4 => room.tick(now),
                 _ => room.handle(player, command, now),
             };
-            if let Ok(update) = outcome {
-                prop_assert_eq!(update.version, before.version() + 1);
+            let leaves_a_mark = outcome.as_ref().is_ok_and(|update| {
+                !update.messages.iter().all(|message| message.event.is_fleeting())
+            });
+            if leaves_a_mark {
+                prop_assert_eq!(room.version(), before.version() + 1);
             } else {
                 prop_assert_eq!(&room, &before);
             }
 
             let roster = room.roster();
-            prop_assert_eq!(roster.host.is_none(), room.recipients(Audience::Everyone).next().is_none());
+            let is_hosted = roster.access == Access::Invited
+                && room.recipients(Audience::Everyone).next().is_some();
+            prop_assert_eq!(roster.host.is_some(), is_hosted);
+            prop_assert!(room.next_tick().is_none_or(|due| roster.departs_at.is_none_or(|at| at == due)));
             for member in room.recipients(Audience::Everyone) {
                 prop_assert!(room.view(member).is_ok());
             }

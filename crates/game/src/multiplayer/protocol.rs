@@ -65,6 +65,14 @@ pub enum Event {
         player: PlayerId,
         cell: Cell,
     },
+    BlockTaken {
+        team: TeamId,
+        block: u8,
+    },
+    TeamsCut {
+        teams: Vec<TeamId>,
+        next_cut: Option<Millis>,
+    },
     Finished {
         standings: Vec<Standing>,
     },
@@ -125,6 +133,8 @@ pub enum Rejection {
     TooEarly,
     #[error("the player is frozen after a mistake")]
     Frozen { until: Millis },
+    #[error("the team is out of the game")]
+    Eliminated,
     #[error("the cell is already solved")]
     CellTaken,
     #[error("the command changes nothing")]

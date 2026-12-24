@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sudoku_core::{Cell, CellSet, Digit};
 use sudoku_puzzles::Puzzle;
-use sudoku_solver::{Level, Technique, bottleneck};
+use sudoku_solver::{Technique, bottleneck};
 
+use super::rules::{BLOCKS, has_line, points_for, rope_for, time_between_cuts};
 use super::{Mode, PlayerId, Rejection, TeamId};
 use crate::board::{Board, Edit, Square};
 use crate::{Millis, insight::Progress};
@@ -39,11 +40,13 @@ pub struct Standing {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct Side {
     pub board: Board,
     pub solves: Vec<Solve>,
     pub mistakes: u32,
     pub forfeited: bool,
+    pub eliminated_at: Option<Millis>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,16 +63,33 @@ pub struct Contest {
     starts_at: Millis,
     sides: BTreeMap<TeamId, Side>,
     penalties: BTreeMap<PlayerId, Penalty>,
+    blocks: Option<[Option<TeamId>; BLOCKS]>,
+    next_cut: Option<Millis>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct BlockTaken {
+    pub team: TeamId,
+    pub block: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Attempt {
-    Solved(Solve),
-    Mistaken { frozen_until: Millis },
+    Solved {
+        solve: Solve,
+        taken: Option<BlockTaken>,
+    },
+    Mistaken {
+        frozen_until: Millis,
+    },
 }
 
 impl Side {
-    pub fn points(&self) -> u32 {
+    pub fn is_playing(&self) -> bool {
+        !self.forfeited && self.eliminated_at.is_none()
+    }
+
+    fn earnings(&self) -> u32 {
         self.solves
             .iter()
             .filter_map(|solve| solve.award)
@@ -108,9 +128,16 @@ impl Contest {
             solves: Vec::new(),
             mistakes: 0,
             forfeited: false,
+            eliminated_at: None,
+        };
+        let first_cut = || {
+            let interval = time_between_cuts(puzzle.level());
+            starts_at + interval + interval
         };
         Self {
             mode,
+            blocks: (mode == Mode::Lines).then_some([None; BLOCKS]),
+            next_cut: (mode == Mode::Survival).then(first_cut),
             puzzle,
             starts_at,
             sides: teams.into_iter().map(|team| (team, side.clone())).collect(),
@@ -128,6 +155,29 @@ impl Contest {
 
     pub fn starts_at(&self) -> Millis {
         self.starts_at
+    }
+
+    pub fn rope(&self) -> Option<u32> {
+        (self.mode == Mode::Duel).then(|| rope_for(self.puzzle.level()))
+    }
+
+    pub fn blocks(&self) -> Option<&[Option<TeamId>; BLOCKS]> {
+        self.blocks.as_ref()
+    }
+
+    pub fn next_cut(&self) -> Option<Millis> {
+        self.next_cut
+    }
+
+    pub fn points(&self, team: TeamId) -> u32 {
+        match &self.blocks {
+            Some(owners) => owners
+                .iter()
+                .filter(|&&owner| owner == Some(team))
+                .map(|_| 1)
+                .sum(),
+            None => self.sides.get(&team).map_or(0, Side::earnings),
+        }
     }
 
     pub fn board(&self, team: TeamId) -> Option<&Board> {
@@ -159,6 +209,9 @@ impl Contest {
         now: Millis,
     ) -> Result<Attempt, Rejection> {
         let side = self.sides.get(&team).ok_or(Rejection::UnknownTeam)?;
+        if !side.is_playing() {
+            return Err(Rejection::Eliminated);
+        }
         if now < self.starts_at {
             return Err(Rejection::TooEarly);
         }
@@ -178,7 +231,8 @@ impl Contest {
                 award: self.award_for(team, cell),
             };
             self.settle(team, solve);
-            Ok(Attempt::Solved(solve))
+            let taken = self.take_block(team, cell);
+            Ok(Attempt::Solved { solve, taken })
         } else {
             let frozen_until = self.penalize(team, player, now);
             Ok(Attempt::Mistaken { frozen_until })
@@ -192,6 +246,9 @@ impl Contest {
         digit: Digit,
     ) -> Result<Vec<Edit>, Rejection> {
         let side = self.sides.get_mut(&team).ok_or(Rejection::UnknownTeam)?;
+        if !side.is_playing() {
+            return Err(Rejection::Eliminated);
+        }
         let edits = side.board.toggle_notes(cells, digit);
         if edits.is_empty() {
             Err(Rejection::NothingToChange)
@@ -206,47 +263,118 @@ impl Contest {
         }
     }
 
+    pub(super) fn cut(&mut self, now: Millis) -> Vec<TeamId> {
+        let mut fallen = Vec::new();
+        while let Some(cut) = self.next_cut.filter(|&cut| cut <= now && !self.is_over()) {
+            for team in self.last_teams() {
+                if let Some(side) = self.sides.get_mut(&team) {
+                    side.eliminated_at = Some(cut);
+                    fallen.push(team);
+                }
+            }
+            self.next_cut = Some(cut + time_between_cuts(self.puzzle.level()));
+        }
+        fallen
+    }
+
     pub fn is_over(&self) -> bool {
-        let standing = self.sides.values().filter(|side| !side.forfeited).count();
+        let playing = self.sides.values().filter(|side| side.is_playing()).count();
         let survivors_needed = if self.mode.needs_rivals() { 2 } else { 1 };
-        standing < survivors_needed || self.sides.values().any(|side| side.board.is_filled())
+        playing < survivors_needed
+            || self.sides.values().any(|side| side.board.is_filled())
+            || self.is_rope_won()
+            || self.sides.keys().any(|&team| self.has_line(team))
     }
 
     pub fn standings(&self) -> Vec<Standing> {
-        let merit = |standing: &Standing| {
+        let mut sides: Vec<_> = self.sides().collect();
+        let merit = |&(team, side): &(TeamId, &Side)| {
             (
-                standing.forfeited,
-                Reverse(standing.points),
-                Reverse(standing.solved),
-                standing.mistakes,
+                side.forfeited,
+                Reverse(side.eliminated_at.map_or(u64::MAX, |at| at.0)),
+                Reverse(side.board.is_filled()),
+                Reverse(self.has_line(team)),
+                Reverse(self.points(team)),
+                Reverse(side.solves.len()),
+                side.mistakes,
             )
         };
-        let mut standings: Vec<_> = self
-            .sides()
-            .map(|(team, side)| Standing {
-                place: 1,
+        sides.sort_by_key(merit);
+
+        let mut standings: Vec<Standing> = Vec::with_capacity(sides.len());
+        for (index, &(team, side)) in sides.iter().enumerate() {
+            let tied = index
+                .checked_sub(1)
+                .filter(|&above| merit(&sides[above]) == merit(&sides[index]));
+            standings.push(Standing {
+                place: tied.map_or(index + 1, |above| standings[above].place),
                 team,
                 solved: side.solves.len(),
-                points: side.points(),
+                points: self.points(team),
                 mistakes: side.mistakes,
                 forfeited: side.forfeited,
-            })
-            .collect();
-        standings.sort_by_key(merit);
-
-        for index in 1..standings.len() {
-            let is_tied = merit(&standings[index]) == merit(&standings[index - 1]);
-            standings[index].place = if is_tied {
-                standings[index - 1].place
-            } else {
-                index + 1
-            };
+            });
         }
         standings
     }
 
+    fn is_rope_won(&self) -> bool {
+        let Some(rope) = self.rope() else {
+            return false;
+        };
+        let points = || self.sides.values().map(Side::earnings);
+        let lead = points().max().unwrap_or(0) - points().min().unwrap_or(0);
+        lead >= rope
+    }
+
+    fn has_line(&self, team: TeamId) -> bool {
+        self.blocks
+            .as_ref()
+            .is_some_and(|owners| has_line(owners, team))
+    }
+
+    fn last_teams(&self) -> Vec<TeamId> {
+        let pace = |side: &Side| {
+            let last_solve = side.solves.last().map_or(Millis::ZERO, |solve| solve.at);
+            (
+                side.solves.len(),
+                Reverse(side.mistakes),
+                Reverse(last_solve),
+            )
+        };
+        let playing = || self.sides().filter(|(_, side)| side.is_playing());
+        let Some(slowest) = playing().map(|(_, side)| pace(side)).min() else {
+            return Vec::new();
+        };
+        let last: Vec<_> = playing()
+            .filter(|(_, side)| pace(side) == slowest)
+            .map(|(team, _)| team)
+            .collect();
+        if last.len() == playing().count() {
+            Vec::new()
+        } else {
+            last
+        }
+    }
+
+    fn take_block(&mut self, solver: TeamId, cell: Cell) -> Option<BlockTaken> {
+        let [_, _, house] = cell.houses();
+        if !self.board(solver)?.open().is_disjoint(house.cells()) {
+            return None;
+        }
+        let solved_here = |side: &Side| (side.solved_cells() & house.cells()).len();
+        let (&team, _) = self
+            .sides
+            .iter()
+            .filter(|(_, side)| side.is_playing())
+            .max_by_key(|&(&team, side)| (solved_here(side), team == solver))?;
+        let block = house.index();
+        self.blocks.as_mut()?[usize::from(block)] = Some(team);
+        Some(BlockTaken { team, block })
+    }
+
     fn award_for(&self, team: TeamId, cell: Cell) -> Option<Award> {
-        if self.mode != Mode::Conquest {
+        if !self.mode.pays_by_technique() {
             return None;
         }
         let technique = bottleneck(&self.board(team)?.grid(), cell)?;
@@ -278,16 +406,5 @@ impl Contest {
         let freeze = Millis(FREEZE_PER_MISTAKE.0 * u64::from(penalty.mistakes));
         penalty.frozen_until = now + freeze.min(LONGEST_FREEZE);
         penalty.frozen_until
-    }
-}
-
-const fn points_for(level: Level) -> u32 {
-    match level {
-        Level::Beginner => 10,
-        Level::Easy => 15,
-        Level::Medium => 30,
-        Level::Hard => 60,
-        Level::Expert => 100,
-        Level::Master => 150,
     }
 }
