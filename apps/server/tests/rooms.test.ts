@@ -129,13 +129,14 @@ describe.concurrent('seats', () => {
     let line = ana;
     for (const [turn, cell] of cells.entries()) {
       if (turn % 4 === 0) {
+        await line.until(() => line.view !== null);
         line = await world.guest(turn % 8 === 0 ? south : north, code, ana.seat);
         line.join('Ana');
       }
       line.command({ type: 'place', cell, digit: answers[cell]! });
       await pause(60);
     }
-    await line.until(() => line.openCells.length === 1);
+    await line.until(() => line.view !== null && line.openCells.length === 1);
   });
 
   test('losing the network shows after a while and coming back clears it', async () => {

@@ -7,7 +7,7 @@ if [ "$(uname -sm)" != 'Linux x86_64' ]; then
 fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-bin="$HOME/.cargo/bin"
+bin="${CARGO_HOME:-$HOME/.cargo}/bin"
 version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' "$root/Cargo.toml")
 bindgen="wasm-bindgen-$version-x86_64-unknown-linux-musl"
 binaryen=binaryen-version_133
