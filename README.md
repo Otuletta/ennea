@@ -1,4 +1,4 @@
-# Sudoku
+# ennea
 
 A sudoku engine that measures difficulty the way a person experiences it.
 
@@ -27,6 +27,8 @@ Each crate depends only on the ones above it, and the two sets of bindings never
 | [`@sudoku/model`](packages/model) | Types shared by both, including the network messages |
 
 The apps draw, animate and carry messages. Every rule comes from the engine.
+
+The symbol and the app icon are in [`brand`](brand), as vectors.
 
 ## Difficulty
 
@@ -118,7 +120,7 @@ Connections have a limited life. The server announces the end of each one, and t
 | ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | An OAuth client for web applications in Google Cloud, with `https://<domain>/api/auth/callback/google` as redirect address                    |
 | Apple  | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | A Services ID and a key for Sign in with Apple in a paid developer account, with `https://<domain>/api/auth/callback/apple` as return address |
-| Email  | `RESEND_API_KEY`, `MAIL_FROM`                                           | A Resend key and an address on a domain verified there, such as `Sudoku <hola@example.com>`                                                   |
+| Email  | `RESEND_API_KEY`, `MAIL_FROM`                                           | A Resend key and an address on a domain verified there, such as `ennea <hola@example.com>`                                                    |
 
 Apple does not accept `localhost`, so it can only be tried on a deployment.
 

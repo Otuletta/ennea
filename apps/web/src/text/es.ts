@@ -98,7 +98,7 @@ export const text = {
     return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
   },
   outOfMistakes: (limit: number) => `Has llegado a ${count(limit, 'fallo', 'fallos')}.`,
-  title: 'Sudoku',
+  title: 'ennea',
   home: 'Inicio',
   alone: 'Solo',
   friends: 'Con amigos',

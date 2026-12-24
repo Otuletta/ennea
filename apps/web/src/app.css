@@ -34,6 +34,8 @@
   --amber: #ffb15c;
   --amber-ink: #241300;
   --frost: rgb(214 244 252 / 0.5);
+  --mark: #eef8fa;
+  --mark-accent: #7fd6e6;
 
   --tint-0: oklch(0.84 0.12 350);
   --tint-1: oklch(0.86 0.15 148);
@@ -78,6 +80,8 @@
   --amber: #a34d00;
   --amber-ink: #ffffff;
   --frost: rgb(255 255 255 / 0.85);
+  --mark: #0b2630;
+  --mark-accent: #4ba3b7;
 
   --tint-0: oklch(0.52 0.19 355);
   --tint-1: oklch(0.5 0.13 150);

@@ -10,9 +10,9 @@ export function resend(key: string, from: string): SendCode {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: `${code} es tu código de Sudoku`,
+        subject: `${code} es tu código de ennea`,
         text: [
-          `Tu código para entrar en Sudoku es ${code}.`,
+          `Tu código para entrar en ennea es ${code}.`,
           'Caduca en 10 minutos.',
           'Si no lo has pedido tú, puedes ignorar este correo.',
         ].join('\n\n'),

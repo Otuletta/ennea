@@ -1,6 +1,7 @@
 <script lang="ts">
   import { account } from '../../account/account.svelte';
   import NameField from '../../components/NameField.svelte';
+  import Logo from '../../components/Logo.svelte';
   import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
@@ -58,6 +59,8 @@
 </script>
 
 <Scene>
+  {#snippet mark()}<Logo />{/snippet}
+
   {#snippet panel()}
     <Panel hero={text.title}>
       {#snippet label()}{/snippet}

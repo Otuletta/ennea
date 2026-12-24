@@ -50,7 +50,7 @@ export function createAuth(
 ) {
   const isSecure = site.address.startsWith('https:');
   return betterAuth({
-    appName: 'Sudoku',
+    appName: 'ennea',
     secret,
     baseURL: {
       allowedHosts: site.hosts,

@@ -4,6 +4,7 @@
   import Slab from './Slab.svelte';
 
   interface Props {
+    mark?: Snippet;
     panel: Snippet;
     slab: Snippet;
     deck: Snippet;
@@ -11,10 +12,11 @@
     corner: Snippet;
   }
 
-  let { panel, slab, deck, side, corner }: Props = $props();
+  let { mark, panel, slab, deck, side, corner }: Props = $props();
 </script>
 
 <main>
+  <div class="mark">{@render mark?.()}</div>
   <div class="panel">{@render panel()}</div>
   <div class="stage">
     <Slab>{@render slab()}</Slab>
@@ -73,6 +75,15 @@
     margin-left: calc(40 * var(--u));
   }
 
+  .mark {
+    --part: mark;
+
+    position: absolute;
+    top: calc(44 * var(--u));
+    left: calc(64 * var(--u));
+    width: calc(46 * var(--u));
+  }
+
   .corner {
     --part: corner;
 
@@ -103,6 +114,11 @@
       height: auto;
       min-height: calc(100 * var(--u));
       margin: 0;
+    }
+
+    .mark {
+      top: calc(28 * var(--u));
+      left: calc(28 * var(--u));
     }
 
     .corner {

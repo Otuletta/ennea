@@ -1,6 +1,18 @@
 import { MEDIUM, savedGame } from './puzzles';
 import { expect, test } from './support';
 
+test('has its name and its icons', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('ennea');
+
+  const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
+  await expect(icons).toHaveCount(3);
+  for (const icon of await icons.all()) {
+    const response = await request.get((await icon.getAttribute('href'))!);
+    expect(response.headers()['content-type']).toMatch(/^image\//);
+  }
+});
+
 test('starts a game of the chosen level', async ({ page, table }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Experto/ }).click();
