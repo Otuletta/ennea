@@ -5,7 +5,9 @@ dist/
 /apps/server/src/engine/wasm/
 .vercel/
 .env
+.env.local
 /apps/web/test-results/
 /apps/web/playwright-report/
 .DS_Store
 .claude/
+.neon

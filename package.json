@@ -17,6 +17,7 @@
     "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
+    "@neon/config": "^1.19.0",
     "@types/node": "^26.6.12",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",

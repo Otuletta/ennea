@@ -4,7 +4,7 @@
   "installCommand": "scripts/install-toolchain.sh && npm ci",
   "buildCommand": "npm run build && npm run migrate --workspace @sudoku/server",
   "outputDirectory": "apps/web/dist",
-  "regions": ["fra1"],
+  "regions": ["iad1"],
   "functions": {
     "api/rooms.js": { "maxDuration": 300 },
     "api/account.js": { "maxDuration": 30 }

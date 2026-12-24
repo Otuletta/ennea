@@ -128,6 +128,7 @@ test('deleting the account asks first and forgets the results', async ({ page })
 
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await page.getByRole('button', { name: 'Borrar para siempre' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
   await enterByEmail(page, email);
   await expect(page.getByText('Sin jugar')).toHaveCount(7);
 });

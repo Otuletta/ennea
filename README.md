@@ -143,7 +143,7 @@ Connections have a limited life. The server announces the end of each one, and t
 
 Apple does not accept `localhost`, so it can only be tried on a deployment.
 
-Functions run in Frankfurt. To move them, change `regions`.
+Functions run in Washington, next to the database. To move them, change `regions`.
 
 ## Engine
 
