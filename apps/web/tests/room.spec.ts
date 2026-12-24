@@ -136,7 +136,20 @@ test('the link can be copied and leads to the room', async ({ party }) => {
   const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
   await ana!.press('Copiar enlace');
   await expect(ana!.page.getByText('Copiado')).toBeVisible();
-  expect(await ana!.page.evaluate(() => navigator.clipboard.readText())).toBe(ana!.page.url());
+
+  const link = ana!.page.url();
+  await ana!.press('Salir de la sala');
+  await ana!.page.getByRole('textbox', { name: 'Código de la sala' }).press('ControlOrMeta+v');
+  await expect(ana!.page).toHaveURL(link);
+});
+
+test('says so when the link cannot be copied', async ({ party }) => {
+  const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
+  await ana!.page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+  });
+  await ana!.press('Copiar enlace');
+  await expect(ana!.page.getByRole('button', { name: 'No se ha podido copiar' })).toBeVisible();
 });
 
 test('a room that does not exist says so', async ({ party }) => {

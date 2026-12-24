@@ -11,11 +11,12 @@
   import Options from './Options.svelte';
   import Seats from './Seats.svelte';
 
-  const COPIED_FOR = 1_800;
+  const NOTICE_TIME = 1_800;
+  const COPY_LABELS = { idle: text.copyLink, done: text.copied, failed: text.notCopied };
 
   let { room, onleave }: { room: Room; onleave: () => void } = $props();
 
-  let copied = $state(false);
+  let copy = $state<keyof typeof COPY_LABELS>('idle');
 
   const obstacle = $derived.by(() => {
     if (room.unready.length > 0) return text.waitingFor(room.unready.map(({ name }) => name));
@@ -25,9 +26,13 @@
   const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
 
   async function copyLink() {
-    await navigator.clipboard.writeText(location.href);
-    copied = true;
-    setTimeout(() => (copied = false), COPIED_FOR);
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copy = 'done';
+    } catch {
+      copy = 'failed';
+    }
+    setTimeout(() => (copy = 'idle'), NOTICE_TIME);
   }
 </script>
 
@@ -38,8 +43,8 @@
       <div>{waitsForHost ? text.waitingForHost(room.host!.name) : text.share}</div>
       <div class="copy">
         <Pill onclick={copyLink}>
-          <Icon name={copied ? 'check' : 'link'} size={22} />
-          <span aria-live="polite">{copied ? text.copied : text.copyLink}</span>
+          <Icon name={copy === 'done' ? 'check' : 'link'} size={22} />
+          <span aria-live="polite">{COPY_LABELS[copy]}</span>
         </Pill>
       </div>
     </Panel>

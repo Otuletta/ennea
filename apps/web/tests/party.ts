@@ -31,10 +31,7 @@ export class Party {
   }
 
   async guest(name: string): Promise<Guest> {
-    const context = await this.#browser.newContext({
-      baseURL: this.#address,
-      permissions: ['clipboard-read', 'clipboard-write'],
-    });
+    const context = await this.#browser.newContext({ baseURL: this.#address });
     await context.addInitScript((own) => localStorage.setItem('sudoku.name', own), name);
     const page = await context.newPage();
     watch(page, this.#problems);

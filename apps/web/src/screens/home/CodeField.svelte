@@ -18,7 +18,7 @@
   }
 
   function clean() {
-    code = field.value.replace(/[^1-9]/g, '').slice(0, CODE_LENGTH);
+    code = field.value.replace(/[^1-9]/g, '').slice(-CODE_LENGTH);
     field.value = code;
     if (code.length === CODE_LENGTH) oncomplete(code);
   }

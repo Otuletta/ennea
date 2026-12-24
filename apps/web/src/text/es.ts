@@ -100,6 +100,7 @@ export const text = {
   enter: 'Entrar',
   copyLink: 'Copiar enlace',
   copied: 'Copiado',
+  notCopied: 'No se ha podido copiar',
   share: 'Entra quien tenga el código o el enlace.',
   mode: 'Modo',
   level: 'Nivel',

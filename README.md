@@ -73,10 +73,12 @@ The game opens at `http://localhost:5173` with the room server included. To try 
 
 ```sh
 npm run check
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm test
 npm run build
 ```
+
+Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. Add `-- --project=chromium` to `npm test` for a quicker pass.
 
 ## Engine
 

@@ -157,6 +157,19 @@ input {
   mix-blend-mode: normal;
 }
 
+:root[data-transition='theme']::view-transition-new(root) {
+  animation: reveal 0.62s cubic-bezier(0.5, 0, 0.1, 1) both;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-at));
+  }
+  to {
+    clip-path: circle(var(--reveal-radius) at var(--reveal-at));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

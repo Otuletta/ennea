@@ -5,10 +5,10 @@ export type TransitionKind = 'theme' | 'screen';
 
 let latest: ViewTransition | null = null;
 
-export function transition(kind: TransitionKind, update: () => void): ViewTransition | null {
+export function transition(kind: TransitionKind, update: () => void): void {
   if (!document.startViewTransition || prefersReducedMotion.current) {
     update();
-    return null;
+    return;
   }
 
   const { dataset } = document.documentElement;
@@ -22,5 +22,4 @@ export function transition(kind: TransitionKind, update: () => void): ViewTransi
   running.finished.finally(() => {
     if (latest === running) delete dataset.transition;
   });
-  return running;
 }

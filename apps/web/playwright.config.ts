@@ -1,17 +1,42 @@
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4174;
+const VIEWPORT = { width: 1440, height: 900 };
+const FIREFOX_HOME = join(tmpdir(), 'sudoku-firefox');
+
+mkdirSync(FIREFOX_HOME, { recursive: true });
 
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
   timeout: 20_000,
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: VIEWPORT,
+        permissions: ['clipboard-read', 'clipboard-write'],
+      },
+    },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        viewport: VIEWPORT,
+        launchOptions: { env: { ...process.env, CFFIXED_USER_HOME: FIREFOX_HOME } },
+      },
+    },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: VIEWPORT } },
+  ],
   use: {
-    ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${PORT}`,
-    viewport: { width: 1440, height: 900 },
     actionTimeout: 4_000,
-    trace: 'retain-on-failure',
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
   webServer: {
     command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,

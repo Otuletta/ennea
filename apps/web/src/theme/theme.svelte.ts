@@ -16,9 +16,8 @@ class ThemeSwitch {
     this.current = this.current === 'dark' ? 'light' : 'dark';
     localStorage.setItem(KEY, this.current);
 
-    transition('theme', () => this.#paint())
-      ?.ready.then(() => reveal(origin))
-      .catch(() => undefined);
+    aimReveal(origin);
+    transition('theme', () => this.#paint());
   }
 
   #paint(): void {
@@ -27,19 +26,14 @@ class ThemeSwitch {
   }
 }
 
-function reveal(origin: DOMRect): void {
+function aimReveal(origin: DOMRect): void {
   const x = origin.x + origin.width / 2;
   const y = origin.y + origin.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 
-  document.documentElement.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-    {
-      duration: 620,
-      easing: 'cubic-bezier(.5, 0, .1, 1)',
-      pseudoElement: '::view-transition-new(root)',
-    },
-  );
+  const { style } = document.documentElement;
+  style.setProperty('--reveal-at', `${x}px ${y}px`);
+  style.setProperty('--reveal-radius', `${radius}px`);
 }
 
 export const theme = new ThemeSwitch();
