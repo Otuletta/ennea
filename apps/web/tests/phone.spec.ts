@@ -128,7 +128,7 @@ test('a swipe goes to the next level and stops at the last one', async ({ page }
 
 test('a room code is typed on its own keypad', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Con amigos' }).tap();
+  await page.getByRole('button', { name: 'Amigos' }).tap();
   await page.getByRole('button', { name: /^Tengo un código/ }).tap();
   const entry = page.getByRole('status');
   for (const digit of [1, 1, 1, 2]) await page.getByRole('button', { name: `${digit}` }).tap();

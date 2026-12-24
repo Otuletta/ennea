@@ -5,6 +5,7 @@ import { Accounts } from './accounts/accounts';
 import { mailbox } from './accounts/mailbox';
 import { Results } from './accounts/results';
 import { providersFrom } from './accounts/settings';
+import { Friends } from './friends/friends';
 import { Rooms } from './rooms/rooms';
 import { createServer } from './server';
 import { Embedded } from './storage/embedded';
@@ -35,8 +36,9 @@ export async function createLocalServers(): Promise<Server[]> {
   return Array.from({ length: INSTANCES }, () => {
     const results = new Results(database);
     const rooms = new Rooms(new Ledger(database), results);
+    const friends = new Friends(database);
     const accounts = new Accounts(database, settings, platform.keepAlive);
-    return createServer({ rooms, results, accounts }, platform);
+    return createServer({ rooms, results, friends, accounts }, platform);
   });
 }
 

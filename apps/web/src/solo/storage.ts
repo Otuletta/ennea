@@ -18,6 +18,10 @@ export function saveGame(game: SavedGame): void {
   }
 }
 
+export function forgetGame(): void {
+  localStorage.removeItem(KEY);
+}
+
 export function resumeGame(): Session | null {
   const saved = loadGame();
   if (!saved) return null;

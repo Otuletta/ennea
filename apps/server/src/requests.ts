@@ -11,6 +11,10 @@ class RequestTooLong extends InvalidRequest {
   override readonly status = 413;
 }
 
+export class NotFound extends InvalidRequest {
+  override readonly status = 404;
+}
+
 export function addressOf({ url }: IncomingMessage): URL {
   return new URL(url ?? '/', 'http://sudoku.server');
 }

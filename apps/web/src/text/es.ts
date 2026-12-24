@@ -1,4 +1,4 @@
-import type { Level, Mode, RecordView, Score, SignInWay } from '@sudoku/model';
+import type { Level, Mode, Person, RecordView, Score, SignInWay } from '@sudoku/model';
 
 import { count, list } from './lists';
 
@@ -58,6 +58,12 @@ export function codeProblem({ status, code }: { status: number; code: string }):
   return CODE_PROBLEMS[code] ?? text.notOpened;
 }
 
+export const LINK_LABELS = {
+  idle: 'Copiar enlace',
+  done: 'Copiado',
+  failed: 'No se ha podido copiar',
+};
+
 export const text = {
   newGame: 'Nueva partida',
   losesProgress: 'La partida actual se perderá.',
@@ -112,11 +118,9 @@ export const text = {
   home: 'Inicio',
   play: 'Jugar',
   alone: 'Solo',
-  friends: 'Con amigos',
-  world: 'Con el mundo',
+  friends: 'Amigos',
+  world: 'Online',
   together: 'Jugar con más gente',
-  friendsTitle: 'Amigos',
-  worldTitle: 'Mundo',
   levels: 'Niveles',
   modes: 'Modos de juego',
   chooseRoom: 'Crea una sala o entra con un código.',
@@ -128,7 +132,52 @@ export const text = {
   roomCode: 'Código de la sala',
   yourName: 'Tu nombre',
   continueGame: 'Seguir la partida',
+  discardGame: 'Descartar la partida',
+  askDiscard: '¿Descartar la partida?',
+  discard: 'Descartar',
+  no: 'No',
   notOpened: 'No se ha podido conectar. Prueba otra vez.',
+
+  yourFriends: 'Tus amigos',
+  addFriend: 'Agregar',
+  addAdvice: 'Pasa tu número o escribe el suyo.',
+  yourNumber: 'Tu número',
+  theirNumber: 'Su número',
+  addMe: 'Agrégame en ennea',
+  sendRequest: 'Enviar solicitud',
+  send: 'Enviar',
+  fromLink: 'Este es el número de quien te ha pasado el enlace.',
+  friendsNeedAccount: 'Con una cuenta puedes agregar amigos e invitarlos a tus salas.',
+  linkNeedsAccount: 'Entra en tu cuenta para agregar a quien te ha pasado el enlace.',
+  noFriends: 'Aquí verás a tus amigos y quién está en línea.',
+  nameless: 'Sin nombre',
+  personStatus: ({ bond, isOnline }: Person) => {
+    if (bond === 'asks') return 'Solicitud';
+    if (bond === 'asked') return 'Pendiente';
+    return isOnline ? 'En línea' : 'Desconectado';
+  },
+  aboutPerson: ({ bond, isOnline }: Person, name: string) => {
+    if (bond === 'asks') return `${name} quiere agregarte.`;
+    if (bond === 'asked') return `${name} aún no ha aceptado tu solicitud.`;
+    return isOnline ? `${name} está en línea.` : `${name} no está en línea ahora.`;
+  },
+  requestSent: (name: string) => `Solicitud enviada a ${name}.`,
+  nowFriends: (name: string) => `${name} ya está entre tus amigos.`,
+  alreadyAdded: 'Ya tenías a esta persona en tu lista.',
+  numberUnknown: 'Nadie tiene ese número.',
+  numberIsYours: 'Ese es tu número.',
+  accept: 'Aceptar',
+  decline: 'Rechazar',
+  invite: 'Invitar',
+  inviteSent: 'Invitación enviada',
+  inviteFriends: 'Invitar amigos',
+  isHere: 'En la sala',
+  remove: 'Quitar',
+  cancelRequest: 'Cancelar solicitud',
+  askRemove: (name: string) => `¿Quitar a ${name} de tus amigos?`,
+  invitesYou: (name: string) => `${name} te invita a su sala`,
+  notNow: 'Ahora no',
+  pendingRequests: (requests: number) => count(requests, 'solicitud', 'solicitudes'),
 
   account: 'Cuenta',
   signIn: 'Entrar en tu cuenta',
@@ -148,7 +197,7 @@ export const text = {
   back: 'Volver',
   signOut: 'Cerrar sesión',
   deleteAccount: 'Borrar cuenta',
-  deletesEverything: 'Se borran tu cuenta y tus resultados. No se puede deshacer.',
+  deletesEverything: 'Se borran tu cuenta, tus resultados y tus amigos. No se puede deshacer.',
   deleteForever: 'Borrar para siempre',
   cancel: 'Cancelar',
   records: 'Tus resultados',
@@ -176,9 +225,6 @@ export const text = {
   invited: (code: string) => `Sala ${code}`,
   enter: 'Entrar',
   shareLink: 'Compartir enlace',
-  copyLink: 'Copiar enlace',
-  copied: 'Copiado',
-  notCopied: 'No se ha podido copiar',
   share: 'Entra quien tenga el código o el enlace.',
   mode: 'Modo',
   level: 'Nivel',

@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
+  import { CODE_LENGTH, type Person, type Settings } from '@sudoku/model';
+
+  import { account } from '../../account/account.svelte';
   import AccountButton from '../../components/AccountButton.svelte';
   import Actions from '../../components/Actions.svelte';
   import Logo from '../../components/Logo.svelte';
@@ -10,13 +15,21 @@
   import Scene from '../../components/Scene.svelte';
   import Switch from '../../components/Switch.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
+  import { friends } from '../../friends/friends.svelte';
+  import { keepNumber } from '../../friends/kept-number';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
+  import { openRoom } from '../../room/api';
   import { search } from '../../room/search.svelte';
   import { LEVELS, text } from '../../text/es';
+  import AddFriend from './AddFriend.svelte';
   import CodeKeys from './CodeKeys.svelte';
   import { CodeEntry } from './code-entry.svelte';
-  import Friends from './Friends.svelte';
+  import FriendActions from './FriendActions.svelte';
+  import { FriendDesk } from './friend-desk.svelte';
+  import GuestAdvice from './GuestAdvice.svelte';
+  import People from './People.svelte';
+  import RoomChoices from './RoomChoices.svelte';
   import WorldModes from './WorldModes.svelte';
 
   type Company = 'friends' | 'world';
@@ -25,20 +38,38 @@
     { id: 'friends', title: text.friends },
     { id: 'world', title: text.world },
   ] as const;
-  const TITLES = { friends: text.friendsTitle, world: text.worldTitle };
-  const INVITATIONS = { friends: text.chooseRoom, world: text.chooseWorld };
+  const FIRST_SETTINGS: Settings = { mode: 'race', level: 'medium' };
 
-  let { company }: { company: Company } = $props();
+  let { company, number }: { company: Company; number?: string } = $props();
 
-  const entry = new CodeEntry();
+  const entry = new CodeEntry(CODE_LENGTH, (code) => router.go({ screen: 'room', code }));
+  const desk = new FriendDesk();
 
   let isOpening = $state(false);
   let failed = $state(false);
 
+  const isMember = $derived(account.profile !== null);
+  const isGuest = $derived(account.status === 'ready' && !isMember && account.isOffered);
   const isTypingCode = $derived(layout.isPhone && company === 'friends' && entry.isOpen);
+  const step = $derived(company === 'friends' && isMember ? desk.step : 'list');
+  const problem = $derived(failed ? text.notOpened : step === 'list' ? '' : desk.problem);
+  const advice = $derived.by(() => {
+    if (company === 'world') return text.chooseWorld;
+    if (isGuest && number) return text.linkNeedsAccount;
+    return (isMember && desk.message) || text.chooseRoom;
+  });
+
+  $effect.pre(() => {
+    if (number) untrack(() => desk.add(number));
+  });
+
+  $effect(() => {
+    if (number && !desk.isAdding) router.replace({ screen: 'friends' });
+  });
 
   function change(next: Company) {
     failed = false;
+    desk.close();
     router.replace({ screen: next });
   }
 
@@ -54,23 +85,38 @@
       isOpening = false;
     }
   }
+
+  function createRoom(): Promise<string> {
+    return openRoom({ access: 'invited', settings: FIRST_SETTINGS });
+  }
+
+  async function createRoomFor({ id }: Person): Promise<string> {
+    const room = await createRoom();
+    await friends.act({ type: 'invite', person: id, room });
+    return room;
+  }
+
+  function signIn() {
+    if (number) keepNumber(number);
+    router.go({ screen: 'account' });
+  }
 </script>
 
 <Scene fluid>
   {#snippet mark()}<Logo />{/snippet}
 
   {#snippet panel()}
-    <Panel hero={TITLES[company]} size="large">
-      <div role={failed ? 'alert' : undefined}>
-        {failed ? text.notOpened : INVITATIONS[company]}
-      </div>
+    <Panel hero={text[company]} size="large">
+      <div role={problem ? 'alert' : undefined}>{problem || advice}</div>
       {#snippet beside()}<NameField />{/snippet}
     </Panel>
   {/snippet}
 
   {#snippet slab()}
-    {#if company === 'friends'}
-      <Friends {entry} onopen={enter} />
+    {#if step === 'adding'}
+      <AddFriend {desk} />
+    {:else if company === 'friends'}
+      <RoomChoices {entry} oncreate={() => enter(createRoom)} />
     {:else}
       <WorldModes onopen={enter} />
     {/if}
@@ -82,6 +128,8 @@
         <Pill large onclick={() => entry.close()}>{text.back}</Pill>
         <Pill large disabled={entry.code === ''} onclick={() => entry.erase()}>{text.erase}</Pill>
       </Actions>
+    {:else if step !== 'list'}
+      <FriendActions {desk} {isOpening} oninvite={(person) => enter(() => createRoomFor(person))} />
     {:else}
       <Switch options={COMPANIES} label={text.options} value={company} onpick={change} />
     {/if}
@@ -97,6 +145,12 @@
       />
     {:else if isTypingCode}
       <CodeKeys onpress={(digit) => entry.type(digit)} />
+    {:else if layout.isPhone && step === 'adding'}
+      <CodeKeys around={625} onpress={(digit) => desk.entry.type(digit)} />
+    {:else if isMember}
+      <People {desk} />
+    {:else if isGuest}
+      <GuestAdvice onenter={signIn} />
     {/if}
   {/snippet}
 

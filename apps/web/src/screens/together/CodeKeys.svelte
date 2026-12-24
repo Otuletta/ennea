@@ -2,16 +2,21 @@
   import Keypad, { FULL_KEY } from '../../components/Keypad.svelte';
   import { DIGITS } from '../../play/cells';
 
-  let { onpress }: { onpress: (digit: number) => void } = $props();
+  interface Props {
+    onpress: (digit: number) => void;
+    around?: number;
+  }
+
+  let { onpress, around = 570 }: Props = $props();
 
   const KEYS = DIGITS.map((digit) => ({ digit, label: String(digit), size: FULL_KEY }));
 </script>
 
-<div class="keys"><Keypad keys={KEYS} {onpress} /></div>
+<div class="keys" style:--around={around}><Keypad keys={KEYS} {onpress} /></div>
 
 <style>
   .keys {
-    --key: min(calc(104 * var(--u)), calc((100dvh - 570 * var(--u)) / 3));
+    --key: min(calc(104 * var(--u)), calc((100dvh - var(--around) * var(--u)) / 3));
 
     display: grid;
     justify-content: center;

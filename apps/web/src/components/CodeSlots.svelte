@@ -1,13 +1,20 @@
 <script lang="ts">
   import { CODE_LENGTH } from '@sudoku/model';
 
-  const SLOTS = Array.from({ length: CODE_LENGTH }, (_, slot) => slot);
+  interface Props {
+    code: string;
+    length?: number;
+    round?: boolean;
+    grouped?: boolean;
+  }
 
-  let { code, round = false }: { code: string; round?: boolean } = $props();
+  let { code, length = CODE_LENGTH, round = false, grouped = false }: Props = $props();
+
+  const slots = $derived(Array.from({ length }, (_, slot) => slot));
 </script>
 
-<span class={['slots', { round }]}>
-  {#each SLOTS as slot (slot)}
+<span class={['slots', { round, grouped }]}>
+  {#each slots as slot (slot)}
     <span class={['slot', { next: slot === code.length }]}>{code[slot] ?? ''}</span>
   {/each}
 </span>
@@ -26,6 +33,14 @@
     border-radius: 0.43em;
     background: color-mix(in srgb, currentColor 9%, transparent);
     font-weight: 500;
+  }
+
+  .grouped {
+    gap: 0.2em;
+  }
+
+  .grouped .slot:nth-child(3n + 4) {
+    margin-left: 0.36em;
   }
 
   .next {

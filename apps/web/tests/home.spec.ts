@@ -56,12 +56,27 @@ test('offers the unfinished game and goes back to it running', async ({ page, ta
   expect(await table.digits()).toEqual([...MEDIUM.givens].map((given) => Number(given) || 0));
 });
 
+test('the unfinished game is thrown away only after asking', async ({ page, table }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByRole('button', { name: 'Descartar la partida' }).click();
+  await expect(page.getByRole('alertdialog', { name: '¿Descartar la partida?' })).toBeVisible();
+  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Descartar la partida' }).click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Jugar', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeHidden();
+  expect(await page.evaluate(() => localStorage['sudoku.game.v1'])).toBeUndefined();
+});
+
 test('the browser back button returns to the previous screen', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Con amigos' }).click();
+  await page.getByRole('button', { name: 'Amigos' }).click();
   await expect(page).toHaveURL('/amigos');
-  await page.getByRole('radio', { name: 'Con el mundo' }).click();
-  await expect(page).toHaveURL('/mundo');
+  await page.getByRole('radio', { name: 'Online' }).click();
+  await expect(page).toHaveURL('/online');
   await expect(page.getByRole('group', { name: 'Modos de juego' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('radiogroup', { name: 'Niveles' })).toBeVisible();

@@ -1,27 +1,30 @@
 <script lang="ts">
   import Actions from '../../components/Actions.svelte';
+  import Icon from '../../components/Icon.svelte';
   import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import ShareButton from '../../components/ShareButton.svelte';
+  import { SharedLink } from '../../components/shared-link.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
-  import Icon from '../../components/Icon.svelte';
+  import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import { LEVELS, LINK_LABELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import InviteList from './InviteList.svelte';
   import Seats from './Seats.svelte';
   import Setup from './Setup.svelte';
   import SetupSheet from './SetupSheet.svelte';
-  import ShareButton from './ShareButton.svelte';
-
-  const NOTICE_TIME = 1_800;
-  const COPY_LABELS = { idle: text.copyLink, done: text.copied, failed: text.notCopied };
 
   let { room, onleave }: { room: Room; onleave: () => void } = $props();
 
-  let copy = $state<keyof typeof COPY_LABELS>('idle');
+  const link = new SharedLink();
+
   let isChoosing = $state(false);
+  let isInviting = $state(false);
+  let failed = $state(false);
 
   const obstacle = $derived.by(() => {
     if (room.unready.length > 0) return text.waitingFor(room.unready.map(({ name }) => name));
@@ -35,27 +38,14 @@
   );
   const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
   const status = $derived.by(() => {
-    if (layout.isPhone && copy !== 'idle') return COPY_LABELS[copy];
+    if (failed) return text.notOpened;
+    if (layout.isPhone && link.state !== 'idle') return LINK_LABELS[link.state];
     return waitsForHost ? text.waitingForHost(room.host!.name) : text.share;
   });
 
-  async function share() {
-    if (!navigator.share) return copyLink();
-    try {
-      await navigator.share({ title: text.invited(room.code), url: location.href });
-    } catch (error) {
-      if ((error as DOMException).name !== 'AbortError') await copyLink();
-    }
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      copy = 'done';
-    } catch {
-      copy = 'failed';
-    }
-    setTimeout(() => (copy = 'idle'), NOTICE_TIME);
+  function startInviting() {
+    failed = false;
+    isInviting = true;
   }
 </script>
 
@@ -66,12 +56,15 @@
       <div>{status}</div>
       {#snippet beside()}
         {#if layout.isPhone}
-          <ShareButton isCopied={copy === 'done'} onshare={share} />
+          <ShareButton
+            isCopied={link.state === 'done'}
+            onshare={() => link.share(text.invited(room.code), location.href)}
+          />
         {:else}
           <div class="copy">
-            <Pill onclick={copyLink}>
-              <Icon name={copy === 'done' ? 'check' : 'link'} size={22} />
-              <span aria-live="polite">{COPY_LABELS[copy]}</span>
+            <Pill onclick={() => link.copy(location.href)}>
+              <Icon name={link.state === 'done' ? 'check' : 'link'} size={22} />
+              <span aria-live="polite">{LINK_LABELS[link.state]}</span>
             </Pill>
           </div>
         {/if}
@@ -79,12 +72,20 @@
     </Panel>
   {/snippet}
 
-  {#snippet slab()}<Seats {room} />{/snippet}
+  {#snippet slab()}
+    {#if isInviting}
+      <InviteList code={room.code} onfail={() => (failed = true)} />
+    {:else}
+      <Seats {room} oninvite={friends.accepted.length > 0 ? startInviting : undefined} />
+    {/if}
+  {/snippet}
 
   {#snippet deck()}
     {#if layout.isTurned}{@render setup()}{/if}
     <Actions>
-      {#if room.isHost}
+      {#if isInviting}
+        <Pill large main onclick={() => (isInviting = false)}>{text.backToRoom}</Pill>
+      {:else if room.isHost}
         <Pill large main disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
           {obstacle ?? text.start}
         </Pill>

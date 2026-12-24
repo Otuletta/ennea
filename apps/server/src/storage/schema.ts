@@ -79,6 +79,29 @@ const STATEMENTS = [
     entry json NOT NULL,
     PRIMARY KEY (code, version)
   )`,
+  `CREATE TABLE IF NOT EXISTS cards (
+    member text PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+    number text NOT NULL UNIQUE,
+    room text,
+    seen_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS friendships (
+    asker text NOT NULL REFERENCES users ON DELETE CASCADE,
+    asked text NOT NULL REFERENCES users ON DELETE CASCADE,
+    state text NOT NULL DEFAULT 'asked',
+    PRIMARY KEY (asker, asked)
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS friendships_pair
+    ON friendships (least(asker, asked), greatest(asker, asked))`,
+  'CREATE INDEX IF NOT EXISTS friendships_of_asked ON friendships (asked)',
+  `CREATE TABLE IF NOT EXISTS invitations (
+    guest text NOT NULL REFERENCES users ON DELETE CASCADE,
+    host text NOT NULL REFERENCES users ON DELETE CASCADE,
+    room text NOT NULL REFERENCES rooms ON DELETE CASCADE,
+    sent_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (guest, room)
+  )`,
+  'CREATE INDEX IF NOT EXISTS invitations_of_room ON invitations (room)',
   'CREATE INDEX IF NOT EXISTS rooms_touched_at ON rooms (touched_at)',
   'CREATE INDEX IF NOT EXISTS rooms_with_openings ON rooms (pool, openings) WHERE openings > 0',
 ];

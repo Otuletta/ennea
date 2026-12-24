@@ -167,6 +167,10 @@
       grid-area: line;
     }
 
+    .large .line {
+      margin-top: calc(9 * var(--u));
+    }
+
     .beside {
       grid-area: beside;
       align-self: end;

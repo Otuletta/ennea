@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 
+import type { FriendsView, Invitation, Person } from '@sudoku/model';
+
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { expect, test } from './support';
 
@@ -64,8 +66,40 @@ test('the screens to play together fit every window', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/amigos');
   await expectToFit(page, 'rooms');
-  await page.getByRole('radio', { name: 'Con el mundo' }).click();
+  await page.getByRole('radio', { name: 'Online' }).click();
   await expectToFit(page, 'modes');
+});
+
+test('the friends fit every window', async ({ page }) => {
+  test.setTimeout(120_000);
+  await mockFriends(page, [...NAMES, 'Maximiliano Fernández'], []);
+  await page.goto('/amigos');
+  await expectToFit(page, 'friends');
+  await page.getByRole('button', { name: /^Maximiliano/ }).click();
+  await expectToFit(page, 'a friend');
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await expectToFit(page, 'adding a friend');
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.getByRole('button', { name: /^Crear sala/ }).click();
+  await page.getByRole('button', { name: 'Invitar amigos' }).click();
+  await expectToFit(page, 'inviting');
+});
+
+test('an invitation fits every window', async ({ page }) => {
+  test.setTimeout(60_000);
+  await mockFriends(page, ['Leo'], [{ room: '111111', host: 'Maximiliano Fernández' }]);
+  await page.goto('/');
+  const notice = page.getByRole('alert');
+  for (const [width, height] of Object.values(LAYOUTS).flat()) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(120);
+    for (const part of [notice, ...(await notice.getByRole('button').all())]) {
+      const { x, y, ...size } = (await part.boundingBox())!;
+      const fits = x >= 0 && y >= 0 && x + size.width <= width && y + size.height <= height;
+      expect.soft(fits && size.height > 28, `invitation at ${width}×${height}`).toBe(true);
+    }
+  }
 });
 
 test('the account screens fit every window', async ({ page }) => {
@@ -157,6 +191,22 @@ test('crowded results with a stall fit every window', async ({ party }) => {
   await expect(page.getByText(/sin avanzar/)).toBeVisible();
   await expectToFit(page, 'results with a stall');
 });
+
+async function mockFriends(page: Page, names: string[], invitations: Invitation[]): Promise<void> {
+  const profile = { name: 'Ana', email: 'ana@example.com' };
+  const people = names.map((name, index): Person => ({
+    id: name,
+    name,
+    bond: index === 0 && names.length > 1 ? 'asks' : 'friend',
+    isOnline: index % 2 === 0,
+    isHere: false,
+    isInvited: index === 1,
+  }));
+  const json: FriendsView = { number: '482915637', people, invitations };
+  await page.route('**/api/account', (route) => route.fulfill({ json: { ways: [], profile } }));
+  await page.route('**/api/results', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/friends*', (route) => route.fulfill({ json }));
+}
 
 async function expectToFit(
   page: Page,
@@ -259,7 +309,9 @@ function misplaced(page: Page): Promise<string[]> {
       }
 
       function isHardToTouch({ part, rect }: (typeof boxes)[number]): boolean {
-        if (!part.matches('button') || rect.width < part.offsetWidth - 1) return false;
+        const { offsetWidth, offsetHeight } = part;
+        const isPartlyScrolled = rect.width < offsetWidth - 1 || rect.height < offsetHeight - 1;
+        if (!part.matches('button') || isPartlyScrolled) return false;
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
         return [

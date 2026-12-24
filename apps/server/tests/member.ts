@@ -1,4 +1,4 @@
-import type { AccountView, RecordView } from '@sudoku/model';
+import type { AccountView, FriendAction, FriendsView, RecordView } from '@sudoku/model';
 
 import type { World } from './support';
 
@@ -48,6 +48,10 @@ export class Member {
 
   async account(): Promise<AccountView> {
     return (await this.call('account')).json() as Promise<AccountView>;
+  }
+
+  async friends(action?: FriendAction): Promise<FriendsView> {
+    return (await this.call('friends', action)).json() as Promise<FriendsView>;
   }
 
   async records(): Promise<RecordView[]> {

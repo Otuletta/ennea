@@ -3,6 +3,7 @@ import { attachDatabasePool, getDeadline, waitUntil } from '@vercel/functions';
 import { Accounts } from './accounts/accounts';
 import { Results } from './accounts/results';
 import { providersFrom } from './accounts/settings';
+import { Friends } from './friends/friends';
 import { Rooms } from './rooms/rooms';
 import { createServer } from './server';
 import { Ledger } from './storage/ledger';
@@ -40,6 +41,7 @@ export default createServer(
   {
     rooms: new Rooms(new Ledger(database), results),
     results,
+    friends: new Friends(database),
     accounts: settings ? new Accounts(database, settings, waitUntil) : null,
   },
   {

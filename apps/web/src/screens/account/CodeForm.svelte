@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { CODE_LENGTH } from '@sudoku/model';
+
   import CodeField from '../../components/CodeField.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
   import { rise } from '../../components/transitions';
@@ -24,7 +26,8 @@
     bind:code
     aria-label={text.emailCode}
     autocomplete="one-time-code"
-    oncomplete={onanswer}
+    length={CODE_LENGTH}
+    oncomplete={() => onanswer(code)}
   />
 </div>
 

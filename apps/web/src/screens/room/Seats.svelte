@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Player } from '@sudoku/model';
 
+  import Icon from '../../components/Icon.svelte';
   import { dissolve, land } from '../../components/transitions';
   import { TRAITS } from '../../room/modes';
   import type { Room } from '../../room/room.svelte';
   import { text } from '../../text/es';
 
-  let { room }: { room: Room } = $props();
+  let { room, oninvite }: { room: Room; oninvite?: () => void } = $props();
 
   const side = $derived(
     Math.max(2, Math.ceil(Math.sqrt(Math.min(room.players.length + 1, room.seats)))),
@@ -74,9 +75,18 @@
     </li>
   {/each}
   {#each vacant as seat (seat)}
-    <li class="vacant" aria-hidden="true">
-      <span class={['dot', { next: seat === 0 }]}></span>
-    </li>
+    {#if seat === 0 && oninvite}
+      <li>
+        <button class="invite" aria-label={text.inviteFriends} onclick={oninvite}>
+          <i><Icon name="plus" size={40} /></i>
+          {text.invite}
+        </button>
+      </li>
+    {:else}
+      <li class="vacant" aria-hidden="true">
+        <span class={['dot', { next: seat === 0 }]}></span>
+      </li>
+    {/if}
   {/each}
 </ul>
 
@@ -103,6 +113,27 @@
 
   .vacant {
     place-items: center;
+  }
+
+  .invite {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(12 * var(--u));
+    border-radius: calc(32 * var(--u));
+    font-size: max(13px, calc((14 + 20 / var(--side)) * var(--u)));
+    font-weight: 600;
+  }
+
+  i {
+    display: grid;
+    place-items: center;
+    width: calc(160 / var(--side) * var(--u));
+    height: calc(160 / var(--side) * var(--u));
+    border-radius: 50%;
+    background: var(--key-ground);
+    transition: scale 0.35s var(--bounce);
   }
 
   .dot {
@@ -207,6 +238,10 @@
   }
 
   @media (hover: hover) {
+    .invite:hover i {
+      scale: 1.08;
+    }
+
     button.seat:hover {
       .offer {
         opacity: 1;

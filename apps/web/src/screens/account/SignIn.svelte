@@ -2,11 +2,12 @@
   import type { SignInWay } from '@sudoku/model';
 
   import { account } from '../../account/account.svelte';
-  import { RequestFailed, sendCode } from '../../account/api';
+  import { sendCode } from '../../account/api';
   import Actions from '../../components/Actions.svelte';
   import Choices from '../../components/Choices.svelte';
   import Pill from '../../components/Pill.svelte';
   import { router } from '../../navigation/router.svelte';
+  import { RequestFailed } from '../../network/request';
   import { WAYS, codeProblem, text } from '../../text/es';
   import CodeForm from './CodeForm.svelte';
   import EmailForm from './EmailForm.svelte';

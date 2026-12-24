@@ -1,0 +1,44 @@
+import { randomUUID } from 'node:crypto';
+
+import { expect, test, type Page } from '@playwright/test';
+
+import type { FriendAction, FriendsView } from '@sudoku/model';
+
+import { codeFor } from './mailbox';
+
+export class Member {
+  constructor(readonly page: Page) {}
+
+  static async enter(page: Page, name: string, path = '/amigos'): Promise<Member> {
+    const member = new Member(page);
+    const email = `${randomUUID()}@example.com`;
+    await member.#post('auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
+    await member.#post('auth/sign-in/email-otp', { email, otp: await codeFor(email), name });
+    await page.goto(path);
+    return member;
+  }
+
+  async friends(action?: FriendAction): Promise<FriendsView> {
+    if (action) return this.#post('friends', action);
+    return (await this.page.request.get('/api/friends')).json();
+  }
+
+  async befriend(other: Member): Promise<void> {
+    const { number } = await other.friends();
+    const { people } = await this.friends({ type: 'ask', number });
+    const [request] = (await other.friends()).people;
+    expect(people).toHaveLength(1);
+    await other.friends({ type: 'accept', person: request!.id });
+  }
+
+  async lookAgain(): Promise<void> {
+    await this.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  }
+
+  async #post<Body>(path: string, data: unknown): Promise<Body> {
+    const origin = test.info().project.use.baseURL!;
+    const response = await this.page.request.post(`/api/${path}`, { data, headers: { origin } });
+    expect(response.ok(), `${path} answered ${response.status()}`).toBe(true);
+    return response.json();
+  }
+}

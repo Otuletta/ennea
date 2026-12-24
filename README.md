@@ -23,7 +23,7 @@ Each crate depends only on the ones above it, and the two sets of bindings never
 | Package                           | Responsibility                                       |
 | --------------------------------- | ---------------------------------------------------- |
 | [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                   |
-| [`@sudoku/server`](apps/server)   | Rooms and accounts on Node and Postgres              |
+| [`@sudoku/server`](apps/server)   | Rooms, accounts and friends on Node and Postgres     |
 | [`@sudoku/model`](packages/model) | Types shared by both, including the network messages |
 
 The apps draw, animate and carry messages. Every rule comes from the engine.
@@ -79,8 +79,8 @@ A wrong digit never lands on the board. It freezes the player for 5 seconds, and
 
 There are two ways in:
 
-- **With friends.** Somebody opens a room and shares its six digit code or its link. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
-- **With the world.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
+- **Friends.** Somebody opens a room and shares its six digit code or its link, or invites friends from inside. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
+- **Online.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 
@@ -90,7 +90,9 @@ The server checks every move and sends the result to each player, without the di
 
 Nobody needs one to play. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
 
-There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results go with it.
+There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results and friends go with it.
+
+Every account has a friend number of nine digits and a link that carries it. Whoever gets either can send a request, which has to be accepted. Friends see each other's name and whether they are online, never an email, and can invite each other to a room. An invitation lasts 10 minutes and shows up on whatever screen the friend is on, except inside another room.
 
 [Better Auth](https://better-auth.com) handles the sessions. The server stores a name and an email, never a picture.
 

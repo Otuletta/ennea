@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { CODE_LENGTH } from '@sudoku/model';
-
   import type { HTMLInputAttributes } from 'svelte/elements';
 
   interface Props extends HTMLInputAttributes {
     code: string;
-    oncomplete: (code: string) => void;
+    length: number;
+    oncomplete?: () => void;
   }
 
-  let { code = $bindable(), oncomplete, ...rest }: Props = $props();
+  let { code = $bindable(), length, oncomplete, ...rest }: Props = $props();
 
   let field: HTMLInputElement;
 
@@ -17,9 +16,9 @@
   }
 
   function clean() {
-    code = field.value.replace(/[^1-9]/g, '').slice(-CODE_LENGTH);
+    code = field.value.replace(/[^1-9]/g, '').slice(-length);
     field.value = code;
-    if (code.length === CODE_LENGTH) oncomplete(code);
+    if (code.length === length) oncomplete?.();
   }
 </script>
 

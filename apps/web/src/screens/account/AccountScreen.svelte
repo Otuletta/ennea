@@ -2,6 +2,7 @@
   import { account } from '../../account/account.svelte';
   import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
+  import { takeNumber } from '../../friends/kept-number';
   import { pathOf, router } from '../../navigation/router.svelte';
   import { text } from '../../text/es';
   import Entrance from './Entrance.svelte';
@@ -15,6 +16,11 @@
 
   $effect(() => {
     if (account.status === 'ready' && !account.isOffered) router.replace({ screen: 'home' });
+  });
+
+  $effect(() => {
+    const number = account.profile && takeNumber();
+    if (number) router.replace({ screen: 'friends', number });
   });
 </script>
 

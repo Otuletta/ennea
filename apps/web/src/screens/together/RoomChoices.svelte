@@ -1,12 +1,11 @@
 <script lang="ts">
-  import type { Settings } from '@sudoku/model';
+  import { CODE_LENGTH } from '@sudoku/model';
 
   import Choices from '../../components/Choices.svelte';
   import CodeField from '../../components/CodeField.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
-  import { openRoom } from '../../room/api';
   import { text } from '../../text/es';
   import type { CodeEntry } from './code-entry.svelte';
 
@@ -14,20 +13,19 @@
     { id: 'create', title: text.createRoom },
     { id: 'join', title: text.haveCode },
   ] as const;
-  const FIRST_SETTINGS: Settings = { mode: 'race', level: 'medium' };
 
   interface Props {
     entry: CodeEntry;
-    onopen: (open: () => Promise<string>) => void;
+    oncreate: () => void;
   }
 
-  let { entry, onopen }: Props = $props();
+  let { entry, oncreate }: Props = $props();
 
   let current = $state(0);
   let field = $state<CodeField>();
 
   function pick(id: (typeof ITEMS)[number]['id']) {
-    if (id === 'create') onopen(() => openRoom({ access: 'invited', settings: FIRST_SETTINGS }));
+    if (id === 'create') oncreate();
     else if (layout.isPhone) entry.isOpen = true;
     else field?.focus();
   }
@@ -62,10 +60,11 @@
       <CodeField
         bind:this={field}
         bind:code={entry.code}
+        length={CODE_LENGTH}
         aria-label={text.roomCode}
         onfocus={() => (current = 1)}
         onpointerenter={() => (current = 1)}
-        oncomplete={(code) => entry.submit(code)}
+        oncomplete={() => entry.submit()}
       />
     </div>
   {/if}

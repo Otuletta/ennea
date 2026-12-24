@@ -1,5 +1,6 @@
 import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
 
+import { RequestFailed } from '../network/request';
 import { identity } from '../room/identity.svelte';
 import { randomUuid } from '../room/uuid';
 import { bestScores } from '../solo/best-scores.svelte';
@@ -10,7 +11,6 @@ import {
   fetchAccount,
   fetchRecords,
   rename,
-  RequestFailed,
   sendResults,
   signOut,
   type Provider,

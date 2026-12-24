@@ -4,11 +4,12 @@
   import AccountButton from '../../components/AccountButton.svelte';
   import Logo from '../../components/Logo.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
+  import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import Relief from '../../relief/Relief.svelte';
   import { chosenLevel } from '../../solo/chosen-level.svelte';
-  import { startGame, unfinishedGame } from '../../solo/current-game.svelte';
+  import { discardGame, startGame, unfinishedGame } from '../../solo/current-game.svelte';
   import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
   import LevelPicker from './LevelPicker.svelte';
   import PlayButton from './PlayButton.svelte';
@@ -17,7 +18,7 @@
 
   const ITEMS = Object.keys(LEVELS) as Level[];
 
-  const unfinished = unfinishedGame();
+  let unfinished = $state.raw(unfinishedGame());
 
   function step(by: 1 | -1) {
     const next = ITEMS[ITEMS.indexOf(chosenLevel.current) + by];
@@ -33,11 +34,21 @@
     if (unfinished?.phase === 'hidden') unfinished.togglePause();
     router.go({ screen: 'solo' });
   }
+
+  function discard() {
+    discardGame();
+    unfinished = null;
+  }
 </script>
 
 {#snippet ways()}
   <nav aria-label={text.together}>
-    <button onclick={() => router.go({ screen: 'friends' })}>{text.friends}</button>
+    <button onclick={() => router.go({ screen: 'friends' })}>
+      {text.friends}
+      {#if friends.requests > 0}
+        <small aria-label={text.pendingRequests(friends.requests)}>{friends.requests}</small>
+      {/if}
+    </button>
     <button onclick={() => router.go({ screen: 'world' })}>{text.world}</button>
   </nav>
 {/snippet}
@@ -58,7 +69,7 @@
   </div>
 
   <div class="deck">
-    {#if unfinished}<ResumePill game={unfinished} onresume={resume} />{/if}
+    {#if unfinished}<ResumePill game={unfinished} onresume={resume} ondiscard={discard} />{/if}
     <div class="dock">
       <LevelPicker
         level={chosenLevel.current}
@@ -139,6 +150,20 @@
     font-weight: 500;
     white-space: nowrap;
     transition: background 0.2s ease;
+  }
+
+  small {
+    display: inline-block;
+    min-width: 1.6em;
+    margin-left: 0.3em;
+    padding: 0 0.4em;
+    border-radius: 1em;
+    background: var(--amber);
+    color: var(--amber-ink);
+    font-size: 0.78em;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
   }
 
   @media (hover: hover) {
@@ -268,7 +293,7 @@
       translate: none;
     }
 
-    .deck > :global(button) {
+    .deck > :global(.resume) {
       align-self: center;
     }
 

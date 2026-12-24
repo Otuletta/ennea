@@ -1,7 +1,7 @@
 import { Session, type Level } from '../engine';
 import { chosenLevel } from './chosen-level.svelte';
 import { SoloGame } from './solo-game.svelte';
-import { resumeGame } from './storage';
+import { forgetGame, resumeGame } from './storage';
 
 let current: SoloGame | null = null;
 
@@ -21,6 +21,11 @@ export function startGame(level: Level): void {
   chosenLevel.current = level;
   if (current) current.start(level);
   else open(Session.start(level));
+}
+
+export function discardGame(): void {
+  current = null;
+  forgetGame();
 }
 
 function open(session: Session): SoloGame {

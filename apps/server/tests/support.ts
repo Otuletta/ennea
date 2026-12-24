@@ -18,6 +18,7 @@ import type {
 import { Accounts } from '../src/accounts/accounts';
 import { Results } from '../src/accounts/results';
 import type { AccountSettings } from '../src/accounts/settings';
+import { Friends } from '../src/friends/friends';
 import { Rooms } from '../src/rooms/rooms';
 import { createServer } from '../src/server';
 import type { Database } from '../src/storage/database';
@@ -59,7 +60,9 @@ export class World {
     const results = new Results(this.database);
     const rooms = new Rooms(new Ledger(this.database), results);
     const accounts = new Accounts(this.database, this.settings, keepAlive);
-    const server = createServer({ rooms, results, accounts }, { timeLeft: () => life, keepAlive });
+    const friends = new Friends(this.database);
+    const services = { rooms, results, friends, accounts };
+    const server = createServer(services, { timeLeft: () => life, keepAlive });
     this.#servers.push(server);
     await once(server.listen(0, '127.0.0.1'), 'listening');
     return `127.0.0.1:${(server.address() as AddressInfo).port}`;

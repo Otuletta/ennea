@@ -1,15 +1,24 @@
-import { CODE_LENGTH } from '@sudoku/model';
-
-import { router } from '../../navigation/router.svelte';
-
 export class CodeEntry {
+  readonly #length: number;
+  readonly #oncomplete: ((code: string) => void) | undefined;
+
   code = $state('');
   isOpen = $state(false);
+  readonly isComplete = $derived.by(() => this.code.length === this.#length);
+
+  constructor(length: number, oncomplete?: (code: string) => void) {
+    this.#length = length;
+    this.#oncomplete = oncomplete;
+  }
 
   type(digit: number): void {
     this.isOpen = true;
-    this.code = `${this.code}${digit}`.slice(0, CODE_LENGTH);
-    if (this.code.length === CODE_LENGTH) this.submit(this.code);
+    this.code = `${this.code}${digit}`.slice(0, this.#length);
+    if (this.isComplete) this.submit();
+  }
+
+  submit(): void {
+    this.#oncomplete?.(this.code);
   }
 
   erase(): void {
@@ -19,9 +28,5 @@ export class CodeEntry {
   close(): void {
     this.isOpen = false;
     this.code = '';
-  }
-
-  submit(code: string): void {
-    router.go({ screen: 'room', code });
   }
 }
