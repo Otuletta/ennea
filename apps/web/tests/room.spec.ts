@@ -212,6 +212,13 @@ test('players can pair up and split again before starting', async ({ party }) =>
   const guests = await party.gather('conquest', 'easy', ['Ana', 'Leo', 'Mar']);
   const leo = guests[1]!;
   await leo.press(/Ir con Ana/);
+  await expect(leo.page.getByRole('button', { name: /Ir por libre/ })).toBeVisible();
+  const colors = await leo.page
+    .getByRole('list', { name: 'Jugadores' })
+    .getByRole('listitem')
+    .evaluateAll((seats) => seats.map((seat) => seat.style.getPropertyValue('--tint')));
+  expect(colors[0]).toBe(colors[1]);
+  expect(colors[2]).not.toBe(colors[1]);
   await leo.press(/Ir por libre/);
   await expect(leo.page.getByRole('button', { name: /Ir con Ana/ })).toBeVisible();
 });

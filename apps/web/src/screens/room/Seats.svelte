@@ -22,6 +22,13 @@
   );
   const isPaired = $derived(room.teams.mates.length > 0);
 
+  function tintOf(player: Player): string | undefined {
+    const { teams, settings } = room;
+    return TRAITS[settings.mode].hasRivals
+      ? teams.of(player.team)?.tint
+      : teams.tintOfPlayer(player.id);
+  }
+
   function offerFor(player: Player): (() => void) | null {
     if (!canPair) return null;
     if (player === room.me) {
@@ -45,7 +52,7 @@
         lit: player.ready || player === room.host,
         offline: player.presence === 'offline',
       }}
-      style:--tint={room.teams.tintOfPlayer(player.id)}
+      style:--tint={tintOf(player)}
       in:land|global
       out:dissolve
     >

@@ -25,6 +25,23 @@ test('can be solved from start to finish with the keyboard', async ({ table, pag
   await expect(page.getByText(/^Quedan \d+ casillas$/)).toBeVisible();
 });
 
+test('a solved board follows the theme at once', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM, open.slice(1)));
+  await table.place(open[0]!, answer(open[0]!));
+  await expect(page.getByRole('button', { name: 'Repasar' })).toBeVisible();
+  await page.waitForTimeout(1500);
+
+  const inks = () =>
+    page
+      .locator('.digit')
+      .evaluateAll((digits) => digits.map((each) => getComputedStyle(each).color));
+  await page.getByRole('button', { name: 'Modo oscuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const atOnce = await inks();
+  await page.waitForTimeout(1500);
+  expect(atOnce).toEqual(await inks());
+});
+
 test('can be played with the mouse alone', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   const [cell] = open as [number];

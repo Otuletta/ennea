@@ -73,6 +73,7 @@
     margin-top: calc(18 * var(--u));
     font-size: max(14px, calc(19 * var(--u)));
     line-height: 1.4;
+    text-wrap: balance;
     color: var(--soft);
   }
 

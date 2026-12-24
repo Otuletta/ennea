@@ -119,7 +119,6 @@
 <style>
   .advice {
     overflow-wrap: anywhere;
-    text-wrap: balance;
   }
 
   .ways {

@@ -166,6 +166,10 @@ input {
   animation-duration: 0.42s;
 }
 
+:root[data-transition='theme'] :is(*, ::before, ::after) {
+  transition: none !important;
+}
+
 :root[data-transition='theme']::view-transition-old(root),
 :root[data-transition='theme']::view-transition-new(root) {
   animation: none;
