@@ -1,6 +1,7 @@
 import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
 
 import { identity } from '../room/identity.svelte';
+import { randomUuid } from '../room/uuid';
 import {
   addressOf,
   deleteAccount,
@@ -56,7 +57,7 @@ class Account {
   }
 
   record(result: Omit<SoloResult, 'id'>): void {
-    keepResult({ id: crypto.randomUUID(), ...result });
+    keepResult({ id: randomUuid(), ...result });
     void this.#sync();
   }
 

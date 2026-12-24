@@ -1,5 +1,7 @@
 import { LONGEST_NAME } from '@sudoku/model';
 
+import { randomUuid } from './uuid';
+
 const NAME_KEY = 'sudoku.name';
 const seatKey = (code: string) => `sudoku.seat.${code}`;
 
@@ -26,7 +28,7 @@ export interface Seat {
 export function seatIn(code: string): Seat {
   const key = seatKey(code);
   const previous = localStorage.getItem(key);
-  const token = sessionStorage.getItem(key) ?? crypto.randomUUID();
+  const token = sessionStorage.getItem(key) ?? randomUuid();
   sessionStorage.setItem(key, token);
   localStorage.setItem(key, token);
   return { token, previous: previous === token ? null : previous };

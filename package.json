@@ -10,6 +10,7 @@
   "scripts": {
     "engine": "scripts/build-engine.sh",
     "dev": "npm run dev --workspace @sudoku/web",
+    "dev:network": "npm run dev --workspace @sudoku/web -- --host",
     "build": "npm run engine && npm run build --workspace @sudoku/server && npm run build --workspace @sudoku/web",
     "check": "npm run check --workspaces --if-present && prettier --check .",
     "format": "prettier --write .",

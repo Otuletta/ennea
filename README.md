@@ -87,7 +87,7 @@ npm install
 npm run dev
 ```
 
-The game opens at `http://localhost:5173` with the room server and an in-memory database included. To try multiplayer alone, open the same room in two windows.
+The game opens at `http://localhost:5173` with the room server and an in-memory database included. To try multiplayer alone, open the same room in two windows. To play from a phone on the same Wi-Fi, run `npm run dev:network` and open the network address it prints.
 
 ```sh
 npm run check

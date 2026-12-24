@@ -1,4 +1,5 @@
 import type { Server } from 'node:http';
+import { networkInterfaces } from 'node:os';
 
 import { Accounts } from './accounts/accounts';
 import { mailbox } from './accounts/mailbox';
@@ -28,7 +29,7 @@ export async function createLocalServers(): Promise<Server[]> {
     ...providers,
     sendCode: providers.sendCode ?? mailbox,
     secret: AUTH_SECRET ?? SECRET,
-    site: { address: 'http://localhost', hosts: ['localhost:*', '127.0.0.1:*'] },
+    site: { address: 'http://localhost', hosts: ownHosts() },
     hasLimits: false,
   };
   return Array.from({ length: INSTANCES }, () => {
@@ -37,4 +38,10 @@ export async function createLocalServers(): Promise<Server[]> {
     const accounts = new Accounts(database, settings, platform.keepAlive);
     return createServer({ rooms, results, accounts }, platform);
   });
+}
+
+function ownHosts(): string[] {
+  const addresses = Object.values(networkInterfaces()).flatMap((all) => all ?? []);
+  const reachable = addresses.filter(({ family }) => family === 'IPv4');
+  return ['localhost', ...reachable.map(({ address }) => address)].map((host) => `${host}:*`);
 }
