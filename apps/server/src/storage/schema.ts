@@ -61,6 +61,7 @@ const STATEMENTS = [
     seconds int,
     ended_at timestamptz NOT NULL DEFAULT now()
   )`,
+  'ALTER TABLE results ADD COLUMN IF NOT EXISTS points int',
   'CREATE INDEX IF NOT EXISTS results_of_member ON results (member, mode, level)',
   `CREATE TABLE IF NOT EXISTS rooms (
     code text PRIMARY KEY,

@@ -1,9 +1,9 @@
 use proptest::prelude::*;
 use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid, House};
 use sudoku_game::solo::{
-    Action, Event, Feedback, Hint, Rejection, Rules, SavedSession, Session, Status,
+    Action, Climb, Event, Feedback, Hint, Rejection, Rules, SavedSession, Session, Status,
 };
-use sudoku_game::{Board, Millis, Square};
+use sudoku_game::{Award, Board, Millis, Square};
 use sudoku_puzzles::{Puzzle, catalog};
 use sudoku_solver::Level;
 
@@ -48,6 +48,15 @@ fn misplace(session: &Session, cell: Cell) -> Action {
         cell,
         digit: wrong_digit(session, cell),
     }
+}
+
+fn reward_in(events: &[Event]) -> Option<(Award, u32)> {
+    events.iter().find_map(|event| match event {
+        Event::Scored {
+            award, multiplier, ..
+        } => Some((*award, *multiplier)),
+        _ => None,
+    })
 }
 
 fn play_everything(session: &mut Session, pace: u64) -> Vec<Event> {
@@ -303,7 +312,131 @@ fn following_hints_alone_solves_every_level() {
         }
         assert_eq!(session.status(), Status::Won, "{level}");
         assert_eq!(session.mistakes(), 0);
+        assert_eq!(session.score().digits(), 0);
     }
+}
+
+#[test]
+fn digits_pay_by_technique_and_long_streaks_multiply_them() {
+    let mut session = Session::start(
+        catalog::pick(Level::Hard, 1),
+        Rules::default(),
+        Millis::ZERO,
+    );
+    let mut earned = 0;
+    for (cell, solved) in session.board().grid().empty().iter().zip(0..) {
+        let expected = match solved {
+            0..10 => 1,
+            10..25 => 2,
+            _ => 3,
+        };
+        assert_eq!(session.score().streak(), solved);
+        assert_eq!(session.score().multiplier(), expected);
+
+        let events = session.apply(place(&session, cell), Millis(1)).unwrap();
+        let (award, multiplier) = reward_in(&events).unwrap();
+        assert_eq!(multiplier, expected);
+        assert!([10, 15, 30, 60, 100, 150].contains(&award.points));
+        earned += award.points * multiplier;
+        assert_eq!(session.score().digits(), earned);
+    }
+    assert!(session.score().digits() > 53 * 10 * 2);
+}
+
+#[test]
+fn mistakes_break_the_streak_but_keep_the_points() {
+    let mut session = start(Rules::default());
+    let empty: Vec<_> = session.board().grid().empty().iter().collect();
+    for &cell in &empty[..12] {
+        session.apply(place(&session, cell), Millis(1)).unwrap();
+    }
+    let before = session.score();
+    assert_eq!(before.multiplier(), 2);
+    assert_eq!(
+        before.climb(),
+        Some(Climb {
+            taken: 2,
+            needed: 15
+        })
+    );
+
+    let slip = misplace(&session, empty[12]);
+    let events = session.apply(slip, Millis(2)).unwrap();
+    assert_eq!(reward_in(&events), None);
+    assert_eq!(session.score().digits(), before.digits());
+    assert_eq!(
+        (session.score().streak(), session.score().multiplier()),
+        (0, 1)
+    );
+
+    let fixed = place(&session, empty[12]);
+    let events = session.apply(fixed, Millis(3)).unwrap();
+    assert!(reward_in(&events).is_some());
+}
+
+#[test]
+fn the_digit_after_a_hint_pays_nothing() {
+    let mut session = start(Rules::default());
+    let empty: Vec<_> = session.board().grid().empty().iter().collect();
+    session.apply(place(&session, empty[0]), Millis(1)).unwrap();
+    let earned = session.score().digits();
+
+    session.apply(Action::RequestHint, Millis(2)).unwrap();
+    assert_eq!(session.score().streak(), 0);
+    let helped = session.apply(place(&session, empty[1]), Millis(3)).unwrap();
+    assert_eq!(reward_in(&helped), None);
+    assert_eq!(session.score().digits(), earned);
+
+    let alone = session.apply(place(&session, empty[2]), Millis(4)).unwrap();
+    assert!(reward_in(&alone).is_some());
+}
+
+#[test]
+fn a_cell_is_paid_only_once() {
+    let mut session = start(Rules::default());
+    let target = cell(0, 2);
+    session.apply(place(&session, target), Millis(1)).unwrap();
+    let score = session.score();
+
+    for action in [Action::Undo, Action::Redo, Action::Undo] {
+        session.apply(action, Millis(2)).unwrap();
+    }
+    session.apply(place(&session, target), Millis(3)).unwrap();
+    assert_eq!(session.score(), score);
+}
+
+#[test]
+fn winning_pays_the_seconds_that_were_left() {
+    let mut fast = start(Rules::default());
+    let allowed = Millis::from_secs(match fast.puzzle().level() {
+        Level::Beginner => 600,
+        level => panic!("the classic puzzle became {level}"),
+    });
+    play_everything(&mut fast, 1_000);
+    let left = allowed.since(Millis::from_secs(51)).as_secs();
+    assert_eq!(u64::from(fast.score().time()), left);
+    assert_eq!(
+        fast.score().total(),
+        fast.score().digits() + fast.score().time()
+    );
+
+    let mut slow = start(Rules::default());
+    play_everything(&mut slow, 60_000);
+    assert_eq!(slow.score().time(), 0);
+    assert_eq!(slow.score().digits(), fast.score().digits());
+}
+
+#[test]
+fn the_score_stays_hidden_while_mistakes_are() {
+    let mut session = start(relaxed(Feedback::WhenFilled));
+    let events = session
+        .apply(place(&session, cell(0, 2)), Millis(1))
+        .unwrap();
+    assert_eq!(reward_in(&events), None);
+    assert_eq!(session.score().total(), 0);
+
+    play_everything(&mut session, 1_000);
+    assert!(session.score().total() > 0);
 }
 
 #[test]

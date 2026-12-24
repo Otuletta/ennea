@@ -75,7 +75,7 @@ test('the level sheet can be thrown away or start another game', async ({ page, 
   await page.mouse.move(x + 60, y + 200, { steps: 5 });
   await page.mouse.up();
   await expect(sheet).toBeHidden();
-  await expect(page.getByText(`Quedan ${open.length - 3} casillas`)).toBeVisible();
+  await expect(page.getByText(`Quedan ${open.length - 3}`, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Medio. Nueva partida' }).tap();
   await sheet.getByRole('button', { name: /^Fácil/ }).tap();

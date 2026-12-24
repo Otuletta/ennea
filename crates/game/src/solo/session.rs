@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sudoku_core::{Cell, CellSet, Digit, DigitSet, House};
+use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid, House};
 use sudoku_puzzles::Puzzle;
 use sudoku_solver::CandidateSet;
 use thiserror::Error;
@@ -7,9 +7,9 @@ use thiserror::Error;
 use super::clock::Clock;
 use super::hint::mistakes;
 use super::history::{History, touched};
-use super::{Action, Event, Feedback, Hint, Rejection, Review, Rules};
+use super::{Action, Event, Feedback, Hint, Rejection, Review, Rules, Score};
 use crate::board::{Board, Edit, Square};
-use crate::{Millis, insight::Progress};
+use crate::{Award, Millis, insight::Progress};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +56,7 @@ pub struct Session {
     hints: u32,
     pending_hint: Option<Hint>,
     progress: Vec<Progress>,
+    score: Score,
 }
 
 type Outcome = Result<Vec<Event>, Rejection>;
@@ -75,6 +76,7 @@ impl Session {
             hints: 0,
             pending_hint: None,
             progress: Vec::new(),
+            score: Score::default(),
         }
     }
 
@@ -148,6 +150,14 @@ impl Session {
         self.hints
     }
 
+    pub fn score(&self) -> Score {
+        if self.is_silent() {
+            Score::default()
+        } else {
+            self.score
+        }
+    }
+
     pub fn can_undo(&self) -> bool {
         self.history.can_undo()
     }
@@ -215,6 +225,9 @@ impl Session {
             edits.extend(self.board.tidy_notes(cell, digit));
         }
         self.commit(edits);
+        if !self.puzzle.is_correct(cell, digit) {
+            self.score.break_streak();
+        }
 
         if self.is_known_mistake(cell, digit) {
             return Ok(self.punish_mistake(cell, digit, now));
@@ -241,21 +254,24 @@ impl Session {
 
     fn advance(&mut self, changed: CellSet, now: Millis) -> Vec<Event> {
         let at = self.clock.elapsed(now);
+        let mut awards = Vec::new();
         for cell in changed.iter() {
             if let Some(digit) = self.board.digit(cell)
                 && self.puzzle.is_correct(cell, digit)
             {
+                awards.extend(self.reward(cell));
                 self.progress.push(Progress { at, cell, digit });
             }
         }
 
         let mut events = match self.rules.feedback {
-            Feedback::Instant => self.completions(changed),
+            Feedback::Instant => [awards, self.completions(changed)].concat(),
             Feedback::WhenFilled => Vec::new(),
         };
         if self.board.is_filled() {
             if self.board.grid() == *self.puzzle.solution() {
                 self.finish(Status::Won, now);
+                self.score.reward_speed(self.puzzle.level(), at);
                 events.push(Event::Won { elapsed: at });
             } else {
                 events.push(Event::FilledWithMistakes);
@@ -265,13 +281,7 @@ impl Session {
     }
 
     fn completions(&self, changed: CellSet) -> Vec<Event> {
-        let solved: CellSet = self
-            .board
-            .grid()
-            .placed()
-            .filter(|&(cell, digit)| self.puzzle.is_correct(cell, digit))
-            .map(|(cell, _)| cell)
-            .collect();
+        let solved = self.solved_grid().filled();
         let is_completed = |cells: CellSet| cells.is_subset(solved) && !cells.is_disjoint(changed);
 
         let houses = House::all()
@@ -281,6 +291,29 @@ impl Session {
             .filter(|&digit| is_completed(self.puzzle.solution().cells_with(digit)))
             .map(|digit| Event::DigitCompleted { digit });
         houses.chain(digits).collect()
+    }
+
+    fn reward(&mut self, cell: Cell) -> Option<Event> {
+        if self.progress.iter().any(|solved| solved.cell == cell) {
+            return None;
+        }
+        let mut before = self.solved_grid();
+        before.set(cell, None);
+        let award = Award::for_solving(&before, cell)?;
+        let multiplier = self.score.earn(award.points)?;
+        Some(Event::Scored {
+            cell,
+            award,
+            multiplier,
+        })
+    }
+
+    fn solved_grid(&self) -> Grid {
+        let mut grid = self.board.grid();
+        for cell in mistakes(&self.puzzle, &self.board).iter() {
+            grid.set(cell, None);
+        }
+        grid
     }
 
     fn erase(&mut self, cells: CellSet) -> Outcome {
@@ -363,6 +396,7 @@ impl Session {
         }
         let hint = Hint::find(&self.puzzle, &self.board).ok_or(Rejection::NothingToChange)?;
         self.hints += 1;
+        self.score.accept_help();
         self.pending_hint = Some(hint.clone());
         Ok(vec![Event::HintGiven { hint }])
     }
@@ -411,6 +445,11 @@ impl Session {
                 .digit(cell)
                 .is_some_and(|digit| self.puzzle.is_correct(cell, digit));
         self.board.is_given(cell) || is_settled
+    }
+
+    fn is_silent(&self) -> bool {
+        self.rules.feedback == Feedback::WhenFilled
+            && matches!(self.status, Status::Playing | Status::Paused)
     }
 
     fn is_known_mistake(&self, cell: Cell, digit: Digit) -> bool {

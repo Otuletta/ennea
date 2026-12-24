@@ -24,7 +24,13 @@ beforeAll(async () => {
 afterEach(() => vi.unstubAllGlobals());
 afterAll(() => world.close());
 
-const soloWin = (seconds: number) => ({ id: randomUUID(), level: 'hard', won: true, seconds });
+const soloWin = (seconds: number, points = 1000) => ({
+  id: randomUUID(),
+  level: 'hard',
+  won: true,
+  seconds,
+  points,
+});
 
 describe('signing in by email', () => {
   test('the code opens an account that every instance recognizes', async () => {
@@ -175,11 +181,11 @@ describe('results', () => {
   test('solo games are added once and summed up', async () => {
     const ana = await Member.byEmail(world, north, 'solo@example.com');
     const fast = soloWin(250);
-    expect((await ana.call('results', [fast, soloWin(400)])).status).toBe(201);
+    expect((await ana.call('results', [fast, soloWin(400, 1800)])).status).toBe(201);
     await ana.call('results', [fast]);
-    await ana.call('results', [{ ...soloWin(20), won: false }]);
+    await ana.call('results', [{ ...soloWin(20, 5000), won: false }]);
     expect(await ana.records()).toEqual([
-      { mode: 'solo', level: 'hard', played: 3, won: 2, best: 250 },
+      { mode: 'solo', level: 'hard', played: 3, won: 2, best: 250, points: 1800 },
     ]);
   });
 
@@ -188,6 +194,8 @@ describe('results', () => {
     const nonsense = [
       { ...soloWin(1), level: 'impossible' },
       { ...soloWin(1), seconds: -1 },
+      soloWin(1, -10),
+      soloWin(1, 1_000_000),
       { ...soloWin(1), id: '481527/0/1' },
       null,
     ];
@@ -226,7 +234,7 @@ describe('results', () => {
     expect(win).toMatchObject({ mode: 'race', level: 'beginner', played: 1, won: 1 });
     expect(win!.best).toBeGreaterThanOrEqual(0);
     expect(await leo.records()).toEqual([
-      { mode: 'race', level: 'beginner', played: 1, won: 0, best: null },
+      { mode: 'race', level: 'beginner', played: 1, won: 0, best: null, points: null },
     ]);
   });
 });

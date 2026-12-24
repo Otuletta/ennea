@@ -4,21 +4,14 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sudoku_core::{Cell, CellSet, Digit};
 use sudoku_puzzles::Puzzle;
-use sudoku_solver::{Technique, bottleneck};
 
-use super::rules::{BLOCKS, has_line, points_for, rope_for, time_between_cuts};
+use super::rules::{BLOCKS, has_line, rope_for, time_between_cuts};
 use super::{Mode, PlayerId, Rejection, TeamId};
 use crate::board::{Board, Edit, Square};
-use crate::{Millis, insight::Progress};
+use crate::{Award, Millis, insight::Progress};
 
 const FREEZE_PER_MISTAKE: Millis = Millis::from_secs(5);
 const LONGEST_FREEZE: Millis = Millis::from_secs(30);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Award {
-    pub points: u32,
-    pub technique: Technique,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Solve {
@@ -377,11 +370,7 @@ impl Contest {
         if !self.mode.pays_by_technique() {
             return None;
         }
-        let technique = bottleneck(&self.board(team)?.grid(), cell)?;
-        Some(Award {
-            points: points_for(technique.level()),
-            technique,
-        })
+        Award::for_solving(&self.board(team)?.grid(), cell)
     }
 
     fn settle(&mut self, team: TeamId, solve: Solve) {

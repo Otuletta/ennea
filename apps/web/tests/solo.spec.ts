@@ -102,6 +102,53 @@ test('notes are switched on and off from the keyboard', async ({ table, page }) 
   await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
 });
 
+test('digits score, and a streak multiplies them until a mistake', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM, open.slice(0, 9)));
+  const score = page.getByRole('img', { name: /puntos/ });
+  const points = async () => parseInt((await score.getAttribute('aria-label'))!);
+  await expect(score).toHaveAccessibleName(/racha ×1, faltan 1 para ×2$/);
+
+  const [tenth, eleventh, twelfth] = open.slice(9, 12) as [number, number, number];
+  const before = await points();
+  await table.place(tenth, answer(tenth));
+  await expect(page.locator('.award')).toHaveText(/^\+\d+/);
+  await expect(score).toHaveAccessibleName(/racha ×2, faltan 15 para ×3$/);
+  const doubled = await points();
+  await table.place(eleventh, answer(eleventh));
+  await expect.poll(points).toBeGreaterThanOrEqual(doubled + 20);
+  expect(doubled).toBeGreaterThan(before);
+
+  const kept = await points();
+  await table.place(twelfth, wrong(twelfth));
+  await expect(score).toHaveAccessibleName(`${kept} puntos, racha ×1, faltan 10 para ×2`);
+});
+
+test('the best score of each level is remembered', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM, open.slice(1)));
+  const finish = () => table.place(open[0]!, answer(open[0]!));
+  await finish();
+  const score = page.getByRole('img', { name: /puntos/ });
+  await expect(score).toHaveAccessibleName(/^\d+ puntos, récord$/);
+  await expect(page.getByText(/por los números y \d+ por el tiempo\.$/)).toBeVisible();
+  const best = parseInt((await score.getAttribute('aria-label'))!);
+  expect(await page.evaluate(() => localStorage['sudoku.best'])).toBe(`{"medium":${best}}`);
+
+  await page.evaluate(() => {
+    localStorage.setItem('sudoku.best', '{"medium":9999}');
+    localStorage.removeItem('sudoku.game.v1');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Seguir', exact: true }).last().click();
+  await finish();
+  const beaten = async () => {
+    await expect(score).toHaveAccessibleName(/^\d+ puntos$/);
+    await expect(page.getByText(/Tu récord: 9999\.$/)).toBeVisible();
+  };
+  await beaten();
+  await page.reload();
+  await beaten();
+});
+
 test('the light on the board does not follow the mouse', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   const light = () =>

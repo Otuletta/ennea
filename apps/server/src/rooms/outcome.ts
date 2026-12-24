@@ -29,6 +29,7 @@ export function resultsOf(code: string, replica: Replica, endedAt: number): Memb
       level,
       won: isChampion && (mode !== 'coop' || isFilled),
       seconds: isFilled ? Math.round((endedAt - startsAt) / 1000) : null,
+      points: null,
     };
   });
 }

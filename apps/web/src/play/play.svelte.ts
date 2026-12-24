@@ -1,6 +1,7 @@
 import type { Hint, Square } from '../engine';
 import { CELLS, CENTER, DIGITS, columnOf, distance, rowOf } from './cells';
 import { placementIn } from './hints';
+import { Sparks } from './sparks.svelte';
 
 export type Phase = 'playing' | 'hidden' | 'review' | 'solved' | 'over';
 
@@ -12,6 +13,7 @@ export interface Wave {
 }
 
 export abstract class Play {
+  readonly sparks = new Sparks();
   #waveCount = 0;
 
   round = $state(0);
@@ -91,6 +93,7 @@ export abstract class Play {
     this.noting = false;
     this.digit = null;
     this.waves = [];
+    this.sparks.clear();
     this.round += 1;
     this.selected = CELLS.filter((cell) => this.digitAt(cell) === null).reduce(
       (closest, cell) => (distance(cell, CENTER) < distance(closest, CENTER) ? cell : closest),

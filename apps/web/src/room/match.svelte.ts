@@ -1,5 +1,4 @@
 import type {
-  Award,
   Command,
   ContestView,
   Mode,
@@ -19,15 +18,6 @@ import type { Teams } from './teams';
 
 const AIM_INTERVAL = 90;
 
-export interface Spark {
-  id: number;
-  kind: 'glint' | 'award' | 'ping';
-  cell: number;
-  tint: string;
-  name: string;
-  award: Award | null;
-}
-
 export interface BlockState {
   owner: TeamId | null;
   leader: TeamId | null;
@@ -46,7 +36,6 @@ export class Match extends Play {
   #contest = $state.raw() as ContestView;
   #now = $state(0);
   #frozenAt = $state(0);
-  #sparkCount = 0;
   #aimTimer: ReturnType<typeof setTimeout> | null = null;
   #aimedAt = 0;
 
@@ -54,7 +43,6 @@ export class Match extends Play {
   sawFinish = false;
   #inFlight = $state.raw<ReadonlyMap<number, number>>(new Map());
   aims = $state.raw<ReadonlyMap<PlayerId, number>>(new Map());
-  sparks = $state.raw<Spark[]>([]);
 
   readonly board: Square[] = $derived(this.#contest.board);
   readonly untilStart = $derived(Math.max(0, this.#contest.startsAt - this.#now));
@@ -169,7 +157,11 @@ export class Match extends Play {
         this.aims = new Map(this.aims).set(event.player, event.cell);
         break;
       case 'pinged':
-        this.#spark('ping', event.cell, event.player);
+        this.sparks.add({
+          kind: 'ping',
+          cell: event.cell,
+          tint: this.#link.teams.tintOfPlayer(event.player),
+        });
         break;
       case 'finished':
         this.#forgetInFlight();
@@ -209,10 +201,6 @@ export class Match extends Play {
     this.#link.send({ type: 'ping', cell: this.selected });
   }
 
-  endSpark(id: number): void {
-    this.sparks = this.sparks.filter((spark) => spark.id !== id);
-  }
-
   resume(): void {
     const unsettled = [...this.#inFlight].filter(([cell]) => !this.isSettled(cell));
     this.#inFlight = new Map(unsettled);
@@ -230,8 +218,9 @@ export class Match extends Play {
     if (isOwn && digit !== null && this.selected === cell) this.digit = digit;
 
     if (digit !== null) this.light(cell, this.#completedBy(cell, digit));
-    if (isMine && award) this.#spark('award', cell, player, award);
-    else if (!isOwn) this.#spark('glint', cell, player);
+    const tint = this.#link.teams.tintOfPlayer(player);
+    if (isMine && award) this.sparks.add({ kind: 'award', cell, tint, award });
+    else if (!isOwn) this.sparks.add({ kind: 'glint', cell, tint });
   }
 
   #forgetInFlight(): void {
@@ -248,13 +237,6 @@ export class Match extends Play {
     return houses
       .filter((house) => house.length === 9 && house.every((other) => this.isSettled(other)))
       .flat();
-  }
-
-  #spark(kind: Spark['kind'], cell: number, player: PlayerId, award: Award | null = null): void {
-    this.#sparkCount += 1;
-    const { teams } = this.#link;
-    const [tint, name] = [teams.tintOfPlayer(player), teams.nameOf(player)];
-    this.sparks = [...this.sparks, { id: this.#sparkCount, kind, cell, tint, name, award }];
   }
 
   #announceAim(): void {

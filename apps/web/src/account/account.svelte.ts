@@ -2,11 +2,13 @@ import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
 
 import { identity } from '../room/identity.svelte';
 import { randomUuid } from '../room/uuid';
+import { bestScores } from '../solo/best-scores.svelte';
 import {
   addressOf,
   deleteAccount,
   enterCode,
   fetchAccount,
+  fetchRecords,
   rename,
   RequestFailed,
   sendResults,
@@ -38,6 +40,7 @@ class Account {
     if (this.profile?.name) identity.name = this.profile.name;
     else this.rename(identity.name);
     await this.#sync();
+    if (this.profile) this.#recallBest().catch(() => undefined);
   }
 
   async enterWith(provider: Provider, back: string): Promise<void> {
@@ -69,6 +72,12 @@ class Account {
   async delete(): Promise<void> {
     await deleteAccount();
     this.profile = null;
+  }
+
+  async #recallBest(): Promise<void> {
+    for (const { mode, level, points } of await fetchRecords()) {
+      if (mode === 'solo' && points !== null) bestScores.raise(level, points);
+    }
   }
 
   async #sync(): Promise<void> {

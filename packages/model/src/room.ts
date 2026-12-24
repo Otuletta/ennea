@@ -1,5 +1,5 @@
 import type { Level, Square } from './board';
-import type { Progress, Stall, Technique } from './solver';
+import type { Award, Progress, Stall, Technique } from './solver';
 
 export type PlayerId = number;
 export type TeamId = number;
@@ -80,11 +80,6 @@ export type Command =
   | { type: 'ping'; cell: number }
   | { type: 'backToLobby' }
   | { type: 'leave' };
-
-export interface Award {
-  points: number;
-  technique: Technique;
-}
 
 export type RoomEvent =
   | { type: 'rosterChanged'; roster: Roster }

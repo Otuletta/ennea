@@ -14,6 +14,7 @@ import {
 } from '../engine';
 import { CELLS, cellsOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
+import { bestScores } from './best-scores.svelte';
 import { saveGame } from './storage';
 
 const HINT_SAFE = new Set<Action['type']>(['requestHint', 'pause', 'resume']);
@@ -37,6 +38,10 @@ export class SoloGame extends Play {
   readonly seconds = $derived(Math.floor(this.#elapsed / 1000));
   readonly isOver = $derived(this.phase === 'solved' || this.phase === 'over');
   readonly hasProgress = $derived(this.#view.canUndo && !this.isOver);
+  readonly best = $derived(bestScores.of(this.#view.level));
+  readonly isRecord = $derived(
+    this.phase === 'solved' && this.#view.score.total >= (this.best ?? 0),
+  );
   readonly hintsLeft = $derived(
     this.#view.rules.hintLimit === null ? null : this.#view.rules.hintLimit - this.#view.hints,
   );
@@ -169,6 +174,15 @@ export class SoloGame extends Play {
           origin = event.cell;
           this.select(event.cell);
           break;
+        case 'scored':
+          this.sparks.add({
+            kind: 'award',
+            cell: event.cell,
+            tint: 'var(--ink)',
+            award: event.award,
+            multiplier: event.multiplier,
+          });
+          break;
         case 'mistakeMade':
           this.mistakes += 1;
           break;
@@ -195,7 +209,9 @@ export class SoloGame extends Play {
   }
 
   #record(won: boolean, elapsed: number): void {
-    account.record({ level: this.#view.level, won, seconds: Math.floor(elapsed / 1000) });
+    const { level, score } = this.#view;
+    if (won) bestScores.raise(level, score.total);
+    account.record({ level, won, seconds: Math.floor(elapsed / 1000), points: score.total });
   }
 
   #show(hint: Hint): void {

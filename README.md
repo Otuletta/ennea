@@ -47,6 +47,23 @@ From medium up, the techniques that define the level are needed in at least two 
 
 Rotating, reflecting or relabelling a puzzle never changes its rating, so every catalog entry yields many fresh boards of identical difficulty.
 
+## Points
+
+A digit pays by the hardest technique its cell required at that moment, the same scale that Duel and Conquest use.
+
+| Technique of | Points |
+| ------------ | ------ |
+| Beginner     | 10     |
+| Easy         | 15     |
+| Medium       | 30     |
+| Hard         | 60     |
+| Expert       | 100    |
+| Master       | 150    |
+
+Alone, a streak multiplies them: twice after 10 correct digits in a row, three times after 25. A mistake or a hint ends the streak, and the digit after a hint pays nothing. Each cell pays once.
+
+Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minutes, depending on the level. The best win of each level is kept as the record.
+
 ## Multiplayer
 
 | Mode        | Rules                                                                                                 |
@@ -71,7 +88,7 @@ The server checks every move and sends the result to each player, without the di
 
 ## Accounts
 
-Nobody needs one to play. An account keeps the name and the results of a player on every device, and results earned before signing in are added to it.
+Nobody needs one to play. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
 
 There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results go with it.
 

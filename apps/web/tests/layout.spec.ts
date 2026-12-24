@@ -43,6 +43,7 @@ const LAYOUTS = {
   'phone turned': TURNED_PHONES,
 };
 const TOUCH_REACH = 19;
+const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
 const STALL = 9_000;
 
 test('the home screen fits every window', async ({ page }) => {
@@ -94,6 +95,20 @@ test('a game with a long hint fits every window', async ({ page, table }) => {
   await table.open(beforeSkyscraper());
   await table.askUntil('Rascacielos');
   await expectToFit(page, 'hint');
+});
+
+test('a won game fits every window', async ({ page, table }) => {
+  await page.addInitScript(() => localStorage.setItem('sudoku.best', '{"medium":29999}'));
+  await table.open(savedGame(MEDIUM, open.slice(2)));
+  const [first, last] = open as [number, number];
+  const answer = Number(MEDIUM.solution[first]);
+  for (const miss of [(answer % 9) + 1, ((answer + 1) % 9) + 1]) await table.place(first, miss);
+  await table.tool(/pista/i).click();
+  await table.place(first, answer);
+  await expectToFit(page, 'mistakes');
+  await table.place(last, Number(MEDIUM.solution[last]));
+  await expect(page.getByText('Tu récord: 29.999.')).toBeVisible();
+  await expectToFit(page, 'won');
 });
 
 test('the level sheet fits every phone', async ({ page, table }) => {

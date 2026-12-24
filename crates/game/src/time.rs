@@ -15,6 +15,10 @@ impl Millis {
         Self(seconds * 1000)
     }
 
+    pub const fn as_secs(self) -> u64 {
+        self.0 / 1000
+    }
+
     pub const fn since(self, earlier: Self) -> Self {
         Self(self.0.saturating_sub(earlier.0))
     }

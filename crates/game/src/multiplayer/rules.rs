@@ -2,6 +2,7 @@ use sudoku_solver::Level;
 
 use super::TeamId;
 use crate::Millis;
+use crate::award::points_for;
 
 pub const BLOCKS: usize = 9;
 
@@ -17,17 +18,6 @@ const LINES: [[usize; 3]; 8] = [
     [0, 4, 8],
     [2, 4, 6],
 ];
-
-pub const fn points_for(level: Level) -> u32 {
-    match level {
-        Level::Beginner => 10,
-        Level::Easy => 15,
-        Level::Medium => 30,
-        Level::Hard => 60,
-        Level::Expert => 100,
-        Level::Master => 150,
-    }
-}
 
 pub const fn rope_for(level: Level) -> u32 {
     SHORTEST_ROPE + ROPE_PER_POINT * points_for(level)

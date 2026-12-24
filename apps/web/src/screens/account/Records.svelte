@@ -22,7 +22,7 @@
     <li class={{ unplayed: !record }} in:rise|global={{ delay: 60 + index * 35 }}>
       <span class="mode">{title}</span>
       {#if record}
-        <span class="won">{text.wins(record.won, record.played)}</span>
+        <span class="won">{text.wins(record)}</span>
         <span class="best">{record.best === null ? '' : clock(record.best)}</span>
       {:else if records}
         <span class="won">{text.unplayed}</span>

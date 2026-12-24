@@ -18,6 +18,7 @@ export interface SoloResult {
   level: Level;
   won: boolean;
   seconds: number;
+  points: number;
 }
 
 export interface RecordView {
@@ -26,4 +27,5 @@ export interface RecordView {
   played: number;
   won: number;
   best: number | null;
+  points: number | null;
 }

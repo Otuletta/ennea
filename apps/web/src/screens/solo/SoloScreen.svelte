@@ -6,6 +6,7 @@
   import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { dissolve, land } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
@@ -76,6 +77,7 @@
 
     {#snippet slab()}
       <Board play={game}>
+        {#snippet layer()}<Sparks sparks={game.sparks} />{/snippet}
         {#snippet veil()}<PauseVeil onresume={() => game.togglePause()} />{/snippet}
       </Board>
     {/snippet}

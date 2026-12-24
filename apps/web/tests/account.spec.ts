@@ -32,6 +32,7 @@ async function keepResults(page: Page, results: Partial<SoloResult>[]): Promise<
     level: 'hard',
     won: true,
     seconds: 300,
+    points: 1500,
     ...result,
   }));
   await page.addInitScript((kept) => {
@@ -84,12 +85,17 @@ test('the name follows the account to another device', async ({ page, browser })
 });
 
 test('games won before having an account are not lost', async ({ page }) => {
-  await keepResults(page, [{ seconds: 251 }, { seconds: 400 }, { won: false, seconds: 30 }]);
+  await keepResults(page, [
+    { seconds: 251 },
+    { seconds: 400, points: 1720 },
+    { won: false, seconds: 30, points: 9000 },
+  ]);
   await enterByEmail(page);
   const solo = page.getByRole('listitem').filter({ hasText: /^Solo/ });
   await page.reload();
-  await expect(solo).toContainText('2 de 3 ganadas');
+  await expect(solo).toContainText('2 de 3 ganadas, récord 1720');
   await expect(solo).toContainText('4:11');
+  await expect.poll(() => page.evaluate(() => localStorage['sudoku.best'])).toBe('{"hard":1720}');
   expect(await page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
 });
 

@@ -1,24 +1,29 @@
 <script lang="ts">
-  import { columnOf, rowOf } from '../../play/cells';
-  import type { Match, Spark } from '../../room/match.svelte';
-  import { techniqueName } from '../../text/lessons';
+  import { columnOf, rowOf } from '../play/cells';
+  import type { Spark, Sparks } from '../play/sparks.svelte';
+  import { techniqueName } from '../text/lessons';
 
-  const LIFETIME: Record<Spark['kind'], number> = { glint: 1_100, award: 1_500, ping: 2_000 };
+  const LIFETIME: Record<Spark['kind'], number> = { glint: 1_100, award: 1_400, ping: 2_000 };
   const NOTABLE = 30;
 
-  let { match }: { match: Match } = $props();
+  let { sparks }: { sparks: Sparks } = $props();
+
+  function edgeOf(cell: number) {
+    const column = columnOf(cell);
+    return { low: rowOf(cell) === 0, first: column === 0, last: column === 8 };
+  }
 
   function expire({ id, kind }: Spark) {
     return () => {
-      const timer = setTimeout(() => match.endSpark(id), LIFETIME[kind]);
+      const timer = setTimeout(() => sparks.end(id), LIFETIME[kind]);
       return () => clearTimeout(timer);
     };
   }
 </script>
 
-{#each match.sparks as spark (spark.id)}
+{#each sparks.list as spark (spark.id)}
   <div
-    class={['spark', spark.kind, { low: rowOf(spark.cell) === 0 }]}
+    class={['spark', spark.kind, edgeOf(spark.cell)]}
     style:--tint={spark.tint}
     style:--x={columnOf(spark.cell)}
     style:--y={rowOf(spark.cell)}
@@ -27,7 +32,7 @@
   >
     {#if spark.award}
       <span>
-        +{spark.award.points}
+        +{spark.award.points * (spark.multiplier ?? 1)}
         {#if spark.award.points >= NOTABLE}<small>
             {techniqueName(spark.award.technique)}
           </small>{/if}
@@ -85,13 +90,15 @@
 
   .award span {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-size: calc(26 * var(--u));
+    align-items: baseline;
+    gap: calc(6 * var(--u));
+    padding: calc(4 * var(--u)) calc(10 * var(--u));
+    border-radius: calc(16 * var(--u));
+    font-size: max(11px, calc(19 * var(--u)));
     font-weight: 750;
     line-height: 1.05;
     white-space: nowrap;
-    text-shadow: 0 calc(2 * var(--u)) calc(12 * var(--u)) var(--shade);
+    background: var(--sheet);
     animation: float var(--life) var(--glide) both;
   }
 
@@ -99,8 +106,16 @@
     --drift: -1;
   }
 
+  .award.first {
+    justify-items: start;
+  }
+
+  .award.last {
+    justify-items: end;
+  }
+
   small {
-    font-size: calc(15 * var(--u));
+    font-size: max(11px, calc(15 * var(--u)));
     font-weight: 600;
   }
 
@@ -126,14 +141,14 @@
       opacity: 0;
       transform: translateY(0) scale(0.6);
     }
-    22%,
-    70% {
+    20%,
+    75% {
       opacity: 1;
-      transform: translateY(calc(-56 * var(--u) * var(--drift, 1))) scale(1);
+      transform: translateY(calc(-46 * var(--u) * var(--drift, 1))) scale(1);
     }
     100% {
       opacity: 0;
-      transform: translateY(calc(-78 * var(--u) * var(--drift, 1)));
+      transform: translateY(calc(-52 * var(--u) * var(--drift, 1)));
     }
   }
 </style>

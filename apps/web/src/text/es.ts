@@ -1,4 +1,4 @@
-import type { Level, Mode, SignInWay } from '@sudoku/model';
+import type { Level, Mode, RecordView, Score, SignInWay } from '@sudoku/model';
 
 import { count, list } from './lists';
 
@@ -82,6 +82,7 @@ export const text = {
   lost: 'Se acabó',
   remaining: (cells: number) =>
     `${cells === 1 ? 'Queda' : 'Quedan'} ${count(cells, 'casilla', 'casillas')}`,
+  left: (cells: number) => `${cells === 1 ? 'Queda' : 'Quedan'} ${cells}`,
   mistakes: (made: number, limit: number | null) =>
     limit === null
       ? count(made, 'fallo', 'fallos')
@@ -93,6 +94,20 @@ export const text = {
     return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
   },
   outOfMistakes: (limit: number) => `Has llegado a ${count(limit, 'fallo', 'fallos')}.`,
+  score: ({ total, multiplier, climb }: Score, counting: boolean, isRecord: boolean) => {
+    const points = count(total, 'punto', 'puntos');
+    if (!counting) return isRecord ? `${points}, récord` : points;
+    const next = climb ? `, faltan ${climb.needed - climb.taken} para ×${multiplier + 1}` : '';
+    return `${points}, racha ×${multiplier}${next}`;
+  },
+  record: 'Récord',
+  earned: ({ digits, time }: Score, best: number | null) => {
+    const parts =
+      time > 0
+        ? `${numeral(digits)} puntos por los números y ${numeral(time)} por el tiempo.`
+        : `${count(digits, 'punto', 'puntos')} por los números.`;
+    return best === null ? parts : `${parts} Tu récord: ${numeral(best)}.`;
+  },
   title: 'ennea',
   home: 'Inicio',
   play: 'Jugar',
@@ -137,7 +152,8 @@ export const text = {
   deleteForever: 'Borrar para siempre',
   cancel: 'Cancelar',
   records: 'Tus resultados',
-  wins: (won: number, played: number) => `${won} de ${played} ganadas`,
+  wins: ({ won, played, points }: RecordView) =>
+    `${won} de ${played} ganadas${points === null ? '' : `, récord ${numeral(points)}`}`,
   unplayed: 'Sin jugar',
 
   review: 'Repasar',
@@ -193,6 +209,7 @@ export const text = {
 
   position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
   points: (points: number) => count(points, 'punto', 'puntos'),
+  pointsUnit: (points: number) => (points === 1 ? 'punto' : 'puntos'),
   blocks: (blocks: number) => count(blocks, 'bloque', 'bloques'),
   lead: (points: number) => {
     if (points === 0) return 'Igualados';
@@ -248,6 +265,12 @@ export const text = {
   digit: (digit: number, left: number) =>
     left === 0 ? `${digit}, completo` : `${digit}, ${left === 1 ? 'falta' : 'faltan'} ${left}`,
 };
+
+const numerals = new Intl.NumberFormat('es');
+
+export function numeral(value: number): string {
+  return numerals.format(value);
+}
 
 export function clock(seconds: number): string {
   const pad = (value: number) => String(value).padStart(2, '0');

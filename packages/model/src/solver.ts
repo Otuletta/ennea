@@ -33,6 +33,11 @@ export type Technique =
   | 'jellyfish'
   | 'alternatingChain';
 
+export interface Award {
+  points: number;
+  technique: Technique;
+}
+
 export interface Step {
   technique: Technique;
   conclusion:

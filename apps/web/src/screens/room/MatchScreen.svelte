@@ -8,6 +8,7 @@
   import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import ToolButton from '../../components/ToolButton.svelte';
   import { layout } from '../../layout/layout.svelte';
@@ -23,7 +24,6 @@
   import Frozen from './Frozen.svelte';
   import MateLenses from './MateLenses.svelte';
   import Rivals from './Rivals.svelte';
-  import Sparks from './Sparks.svelte';
   import Thaw from './Thaw.svelte';
 
   const TICK = 100;
@@ -103,7 +103,7 @@
       {#snippet layer()}
         <BlockWashes {match} teams={room.teams} />
         <MateLenses {match} teams={room.teams} />
-        <Sparks {match} />
+        <Sparks sparks={match.sparks} />
       {/snippet}
       {#snippet veil()}<Countdown milliseconds={match.untilStart} />{/snippet}
     </Board>

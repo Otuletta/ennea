@@ -3,8 +3,8 @@ use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid};
 use sudoku_solver::Level;
 use thiserror::Error;
 
-use super::{Award, PlayerId, Roster, Settings, Standing, TeamId};
-use crate::Millis;
+use super::{PlayerId, Roster, Settings, Standing, TeamId};
+use crate::{Award, Millis};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
