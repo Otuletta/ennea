@@ -29,7 +29,7 @@ export async function createLocalServers(): Promise<Server[]> {
   const settings = {
     ...providers,
     sendCode: providers.sendCode ?? mailbox,
-    secret: AUTH_SECRET ?? SECRET,
+    secret: AUTH_SECRET || SECRET,
     site: { address: 'http://localhost', hosts: ownHosts() },
     hasLimits: false,
   };

@@ -36,7 +36,7 @@ export class Postgres implements Database {
   static fromEnvironment(): Postgres {
     const { DATABASE_URL, DATABASE_URL_UNPOOLED } = process.env;
     if (!DATABASE_URL) throw new Error('DATABASE_URL is missing');
-    return new Postgres({ pooled: DATABASE_URL, direct: DATABASE_URL_UNPOOLED ?? DATABASE_URL });
+    return new Postgres({ pooled: DATABASE_URL, direct: DATABASE_URL_UNPOOLED || DATABASE_URL });
   }
 
   query: Query = (text, values) => queryWith(this.pool)(text, values);

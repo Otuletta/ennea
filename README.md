@@ -115,7 +115,7 @@ npm test
 npm run build
 ```
 
-On your computer, the codes to sign in by email are printed in the terminal instead of being sent. To try the real providers, copy `.env.example` to `.env` and fill in the keys you have.
+On your computer, the codes to sign in by email are printed in the terminal instead of being sent, and everything the server stores is lost when it stops. To try the real providers or keep the data in Postgres, copy `.env.example` to `.env`, fill in the keys you have and start again. On Neon, `DATABASE_URL` is the pooled address and `DATABASE_URL_UNPOOLED` the direct one.
 
 Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. For a quicker pass, run `npm test --workspace @sudoku/web -- --project=chromium`.
 

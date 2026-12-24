@@ -7,6 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4174;
 const VIEWPORT = { width: 1440, height: 900 };
 const FIREFOX_HOME = join(tmpdir(), 'sudoku-firefox');
+const NO_KEYS = { DATABASE_URL: '', GOOGLE_CLIENT_ID: '', APPLE_CLIENT_ID: '', RESEND_API_KEY: '' };
 
 mkdirSync(FIREFOX_HOME, { recursive: true });
 
@@ -44,6 +45,7 @@ export default defineConfig({
   webServer: {
     command: `npm run build --prefix ../.. && npm run preview -- --port ${PORT} --strictPort`,
     port: PORT,
+    env: NO_KEYS,
     reuseExistingServer: true,
     timeout: 120_000,
   },
