@@ -112,6 +112,12 @@ function misplaced(page: Page): Promise<string[]> {
         )
         .map((b) => `${a.name} overlaps ${b.name}`),
     );
-    return [...outside, ...overlaps];
+    const loose = [...document.querySelectorAll('html, body, .slab, .deck > *')]
+      .filter((frame) => {
+        frame.scrollTo(50, 50);
+        return frame.scrollLeft > 0 || frame.scrollTop > 0;
+      })
+      .map((frame) => `${frame.classList[0] ?? frame.localName} can slide`);
+    return [...outside, ...overlaps, ...loose];
   });
 }

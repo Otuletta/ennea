@@ -28,7 +28,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    overflow: hidden;
+    overflow: clip;
     border-radius: inherit;
     background: var(--sheet);
   }

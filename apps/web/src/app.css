@@ -105,9 +105,14 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
+html {
   overflow: hidden;
+}
+
+body {
+  height: 100dvh;
+  margin: 0;
+  overflow: clip;
   background: var(--ground) fixed;
   color: var(--ink);
   font-family: 'Urbanist Variable', 'Avenir Next', sans-serif;

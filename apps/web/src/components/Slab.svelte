@@ -38,7 +38,7 @@
     width: calc(684 * var(--u));
     height: calc(684 * var(--u));
     border-radius: calc(40 * var(--u));
-    overflow: hidden;
+    overflow: clip;
     isolation: isolate;
     user-select: none;
     background:
