@@ -27,7 +27,10 @@
   --shade: rgb(0 0 0 / 0.5);
   --glow: 0 0 22px rgb(170 235 246 / 0.65);
   --wrong: #ff8d7c;
-  --wrong-lens: #b3261e;
+  --focus: #35606e;
+  --focus-ink: #f4fcfe;
+  --focus-rim: rgb(178 236 246 / 0.6);
+  --wrong-focus: #ffb5a8;
   --amber: #ffb15c;
   --amber-ink: #241300;
   --frost: rgb(214 244 252 / 0.5);
@@ -68,7 +71,10 @@
   --shade: rgb(20 60 75 / 0.22);
   --glow: none;
   --wrong: #b3261e;
-  --wrong-lens: #ffaa9c;
+  --focus: #cde5ea;
+  --focus-ink: #0b2630;
+  --focus-rim: rgb(12 51 64 / 0.62);
+  --wrong-focus: #b3261e;
   --amber: #a34d00;
   --amber-ink: #ffffff;
   --frost: rgb(255 255 255 / 0.85);

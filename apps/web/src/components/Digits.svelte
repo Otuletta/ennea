@@ -177,11 +177,13 @@
   }
 
   .inLens .digit.wrong {
-    color: var(--wrong-lens);
+    color: var(--wrong-focus);
   }
 
   .inLens .notes {
-    font-size: calc(17 * var(--u));
+    width: 66%;
+    height: 66%;
+    font-size: calc(16 * var(--u));
   }
 
   .inLens .aside {

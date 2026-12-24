@@ -10,7 +10,7 @@
   import { router } from '../../navigation/router.svelte';
   import { openRoom } from '../../room/api';
   import { LONGEST_NAME, identity } from '../../room/identity.svelte';
-  import { startGame, unfinishedGame } from '../../solo/current-game';
+  import { startGame, unfinishedGame } from '../../solo/current-game.svelte';
   import { LEVELS, LEVEL_DETAILS, MODES, MODE_DETAILS, text } from '../../text/es';
   import CodeField from './CodeField.svelte';
   import { homeTab } from './home-tab.svelte';

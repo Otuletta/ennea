@@ -9,7 +9,7 @@
   import { router } from '../../navigation/router.svelte';
   import { runKey } from '../../play/keyboard';
   import { Replay } from '../../replay/replay.svelte';
-  import { currentGame } from '../../solo/current-game';
+  import { currentGame } from '../../solo/current-game.svelte';
   import { soloCommand } from '../../solo/keyboard';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';

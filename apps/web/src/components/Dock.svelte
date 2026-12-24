@@ -8,6 +8,7 @@
 
   const FIRST_CHIP = 45;
   const PITCH = 72;
+  const RIM = 1.6;
 
   let { play, children }: { play: Play; children?: Snippet } = $props();
 
@@ -16,6 +17,14 @@
 
   const position = new Spring(4, { stiffness: 0.18, damping: 0.68 });
   const size = new Spring(0, { stiffness: 0.18, damping: 0.68 });
+
+  const rim = $derived(circle(size.current));
+  const shape = $derived(circle(size.current - RIM));
+
+  function circle(radius: number): string {
+    const center = FIRST_CHIP + position.current * PITCH;
+    return `circle(calc(${Math.max(0, radius)} * var(--u)) at calc(${center} * var(--u)) 50%)`;
+  }
 
   $effect(() => {
     const instant = prefersReducedMotion.current;
@@ -39,12 +48,8 @@
       {digit}
     </button>
   {/each}
-  <div
-    class="lens"
-    aria-hidden="true"
-    style:clip-path="circle(calc({Math.max(0, size.current)} * var(--u)) at calc({FIRST_CHIP +
-      position.current * PITCH} * var(--u)) 50%)"
-  >
+  <div class="rim" aria-hidden="true" style:clip-path={rim}></div>
+  <div class="lens" aria-hidden="true" style:clip-path={shape}>
     {#each DIGITS as digit (digit)}<span>{digit}</span>{/each}
   </div>
   {@render children?.()}
@@ -100,16 +105,24 @@
     opacity: 0.32;
   }
 
+  .rim,
   .lens {
     position: absolute;
     inset: calc(-6 * var(--u)) 0;
+    pointer-events: none;
+  }
+
+  .rim {
+    background: var(--focus-rim);
+  }
+
+  .lens {
     display: flex;
     align-items: center;
     gap: inherit;
     padding: 0 calc(14 * var(--u));
-    background: var(--lens);
-    color: var(--lens-ink);
+    background: var(--focus);
+    color: var(--focus-ink);
     font-size: 1.2em;
-    pointer-events: none;
   }
 </style>

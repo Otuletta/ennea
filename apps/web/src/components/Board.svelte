@@ -11,6 +11,7 @@
 
   const GAPS = [1, 2, 3, 4, 5, 6, 7, 8];
   const LENS_SIZE = 0.842;
+  const RIM = 1.6;
   const SHAKE = [0, -9, 8, -6, 4, -2, 0];
   const NUDGE = [0, -3, 2, 0];
 
@@ -34,7 +35,8 @@
     play.hint?.type === 'deduce' && play.hint.step.conclusion.type === 'eliminate',
   );
   const aiming = $derived((play.phase === 'playing' || play.phase === 'review') && !eliminating);
-  const shape = $derived(lensShape(lens.current, lens.target));
+  const rim = $derived(lensShape(lens.current, lens.target, 0));
+  const shape = $derived(lensShape(lens.current, lens.target, RIM));
 
   $effect(() => {
     lens.set(spot(play.selected), { instant: prefersReducedMotion.current });
@@ -52,14 +54,21 @@
     return { x: columnOf(cell), y: rowOf(cell) };
   }
 
-  function lensShape(at: { x: number; y: number }, target: { x: number; y: number }): string {
+  function lensShape(
+    at: { x: number; y: number },
+    target: { x: number; y: number },
+    inner: number,
+  ): string {
     const pull = { x: Math.abs(target.x - at.x), y: Math.abs(target.y - at.y) };
     const width = LENS_SIZE + Math.min(pull.x * 0.16, 0.4) - Math.min(pull.y * 0.05, 0.12);
     const height = LENS_SIZE + Math.min(pull.y * 0.16, 0.4) - Math.min(pull.x * 0.05, 0.12);
     const left = at.x + (1 - width) / 2;
     const top = at.y + (1 - height) / 2;
     const sides = [top, 9 - left - width, 9 - top - height, left];
-    return `inset(${sides.map((side) => `${((side / 9) * 100).toFixed(3)}%`).join(' ')} round calc(20 * var(--u)))`;
+    const insets = sides.map(
+      (side) => `calc(${((side / 9) * 100).toFixed(3)}% + ${inner} * var(--u))`,
+    );
+    return `inset(${insets.join(' ')} round calc(${20 - inner} * var(--u)))`;
   }
 
   function shake(steps: number[], duration: number) {
@@ -103,6 +112,7 @@
     {@render layer?.()}
     <div class="layer aim" bind:this={lensLayer}>
       <div class="halo"></div>
+      <div class="rim" style:clip-path={rim}></div>
       <div class="lens" style:clip-path={shape}><Digits {play} inLens /></div>
     </div>
   </div>
@@ -200,6 +210,7 @@
   .content,
   .layer,
   .cells,
+  .rim,
   .lens {
     position: absolute;
     inset: 0;
@@ -240,8 +251,14 @@
     box-shadow: 0 calc(8 * var(--u)) calc(40 * var(--u)) calc(4 * var(--u)) var(--halo);
   }
 
+  .rim {
+    background: var(--focus-rim);
+  }
+
   .lens {
-    background: var(--lens);
+    --lens-ink: var(--focus-ink);
+
+    background: var(--focus);
   }
 
   .cells {

@@ -93,6 +93,7 @@ export class Puzzle {
 export function watch(page: Page, problems: string[]): void {
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
+    const isWarning = message.text().includes('svelte.dev/e/');
+    if (message.type() === 'error' || isWarning) problems.push(message.text());
   });
 }

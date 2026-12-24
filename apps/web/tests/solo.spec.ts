@@ -95,6 +95,32 @@ test('keeps the game after a reload, hidden until resumed', async ({ table, page
   await expect(table.cell(cell)).toHaveAccessibleName(new RegExp(`, ${answer(cell)}$`));
 });
 
+test('the board stays alive when the game is resumed from the home screen', async ({
+  table,
+  page,
+}) => {
+  await table.open(savedGame(MEDIUM));
+  const [cell] = open as [number];
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('button', { name: /^Seguir/ })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /^Seguir/ }).click();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await table.place(cell, answer(cell));
+  await expect(table.cell(cell)).toHaveAccessibleName(new RegExp(`, ${answer(cell)}$`));
+});
+
+test('the board stays alive when another game starts after a reload', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.reload();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByRole('button', { name: /^Fácil/ }).click();
+  await expect(page.getByRole('button', { name: 'Fácil. Nueva partida' })).toBeVisible();
+  const cell = (await table.digits()).indexOf(0);
+  await table.place(cell, 5);
+  await expect(table.cell(cell)).not.toHaveAccessibleName(/vacía$/);
+});
+
 test('starts another game from the level menu', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   await page.getByRole('button', { name: /Nueva partida/ }).click();

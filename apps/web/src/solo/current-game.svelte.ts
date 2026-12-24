@@ -7,19 +7,27 @@ const FIRST_LEVEL: Level = 'medium';
 let current: SoloGame | null = null;
 
 export function currentGame(): SoloGame {
-  current ??= new SoloGame(resumeGame() ?? Session.start(FIRST_LEVEL));
-  return current;
+  return current ?? open(resumeGame() ?? Session.start(FIRST_LEVEL));
 }
 
 export function unfinishedGame(): SoloGame | null {
   if (!current) {
     const saved = resumeGame();
-    if (saved) current = new SoloGame(saved);
+    if (saved) open(saved);
   }
   return current && !current.isOver ? current : null;
 }
 
 export function startGame(level: Level): void {
   if (current) current.start(level);
-  else current = new SoloGame(Session.start(level));
+  else open(Session.start(level));
+}
+
+function open(session: Session): SoloGame {
+  let game!: SoloGame;
+  $effect.root(() => {
+    game = new SoloGame(session);
+  });
+  current = game;
+  return game;
 }
