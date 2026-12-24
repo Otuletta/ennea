@@ -5,6 +5,7 @@
   import { DIGITS } from '../play/cells';
   import type { Play } from '../play/play.svelte';
   import { text } from '../text/es';
+  import DigitFace from './DigitFace.svelte';
 
   const FIRST_CHIP = 45;
   const PITCH = 72;
@@ -45,12 +46,14 @@
       aria-label={text.digit(digit, 9 - play.placed.get(digit)!)}
       onclick={() => play.enter(digit)}
     >
-      {digit}
+      <DigitFace {digit} isComplete={play.completed.has(digit)} />
     </button>
   {/each}
   <div class="rim" aria-hidden="true" style:clip-path={rim}></div>
   <div class="lens" aria-hidden="true" style:clip-path={shape}>
-    {#each DIGITS as digit (digit)}<span>{digit}</span>{/each}
+    {#each DIGITS as digit (digit)}
+      <span><DigitFace {digit} isComplete={play.completed.has(digit)} /></span>
+    {/each}
   </div>
   {@render children?.()}
 </div>
@@ -98,13 +101,13 @@
   }
 
   @media (hover: hover) {
-    button:enabled:hover {
+    button:enabled:not(.complete):hover {
       background: var(--chip);
     }
   }
 
   .complete {
-    opacity: 0.32;
+    cursor: default;
   }
 
   .rim,

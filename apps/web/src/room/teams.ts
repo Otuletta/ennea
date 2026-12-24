@@ -12,7 +12,7 @@ export interface Side {
   tint: string;
 }
 
-export const OWN_TINT = 'var(--ink)';
+export const OWN_TINT = 'var(--mine)';
 const tint = (index: number) => `var(--tint-${index % TINTS})`;
 const ALL_TINTS = Array.from({ length: TINTS }, (_, index) => tint(index));
 

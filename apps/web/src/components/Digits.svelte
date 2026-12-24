@@ -12,8 +12,13 @@
   let entering = $state(true);
 
   const won = $derived(play.phase === 'solved');
-  const lastPlaced = $derived(play.waves.at(-1)?.origin ?? play.selected);
   const step = $derived(play.hint?.type === 'deduce' ? play.hint.step : null);
+  const matching = $derived(
+    !inLens &&
+      (play.phase === 'playing' || play.phase === 'review') &&
+      step?.conclusion.type !== 'eliminate',
+  );
+  const lastPlaced = $derived(play.waves.at(-1)?.origin ?? play.selected);
   const relevant = $derived(step ? cellsBehind(step, play) : null);
   const covered = $derived(
     step?.conclusion.type === 'eliminate'
@@ -40,7 +45,13 @@
 <div class={['digits', { inLens, won }]} aria-hidden="true">
   {#each play.board as square, cell (cell)}
     <div
-      class={['square', { aside: relevant !== null && !relevant.has(cell) }]}
+      class={[
+        'square',
+        {
+          aside: relevant !== null && !relevant.has(cell),
+          match: matching && play.digit !== null && play.digitAt(cell) === play.digit,
+        },
+      ]}
       style:--by={play.tintOf(cell)}
       style:--after="{won ? Math.round(distance(cell, lastPlaced) * 70) : 0}ms"
     >
@@ -104,11 +115,33 @@
     grid-area: 1 / 1;
   }
 
+  .square::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 84%;
+    height: 84%;
+    border-radius: calc(20 * var(--u));
+    background: var(--twin);
+    box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--twin-rim);
+    opacity: 0;
+    transform: scale(0.7);
+    transition:
+      opacity 0.22s ease,
+      transform 0.32s var(--bounce);
+  }
+
+  .match::before {
+    opacity: 1;
+    transform: none;
+  }
+
   .aside {
     opacity: 0.28;
   }
 
   .digit {
+    z-index: 0;
+    color: var(--ink);
     transition:
       color 0.3s ease var(--after),
       font-weight 0.3s ease var(--after),
@@ -116,15 +149,13 @@
   }
 
   .mine {
-    color: var(--by, var(--ink));
-    font-weight: 500;
-    text-shadow: var(--glow);
+    color: var(--by, var(--mine));
+    font-weight: 600;
   }
 
   .digit.twin,
   .won .digit {
-    color: var(--by, var(--ink));
-    font-weight: 650;
+    font-weight: 700;
   }
 
   .won .digit {

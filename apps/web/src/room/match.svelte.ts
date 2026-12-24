@@ -185,7 +185,6 @@ export class Match extends Play {
   }
 
   enter(digit: number, asNote = this.noting): void {
-    this.digit = digit;
     if (this.isSettled(this.selected)) return;
     if (asNote) {
       this.#link.send({ type: 'toggleNotes', cells: [this.selected], digit });
@@ -215,8 +214,6 @@ export class Match extends Play {
     const isOwn = player === this.#link.you;
     const isMine = team === this.#link.teams.mine?.team;
     this.#inFlight = new Map([...this.#inFlight].filter(([other]) => other !== cell));
-    if (isOwn && digit !== null && this.selected === cell) this.digit = digit;
-
     if (digit !== null) this.light(cell, this.#completedBy(cell, digit));
     const tint = this.#link.teams.tintOfPlayer(player);
     if (isMine && award) this.sparks.add({ kind: 'award', cell, tint, award });

@@ -1,6 +1,6 @@
 import type { Hint, Square } from '../engine';
 import { CELLS, CENTER, DIGITS, columnOf, distance, rowOf } from './cells';
-import { placementIn } from './hints';
+import { digitBehind, placementIn } from './hints';
 import { Sparks } from './sparks.svelte';
 
 export type Phase = 'playing' | 'hidden' | 'review' | 'solved' | 'over';
@@ -18,7 +18,6 @@ export abstract class Play {
 
   round = $state(0);
   selected = $state(CENTER);
-  digit = $state<number | null>(null);
   noting = $state(false);
   mistakes = $state(0);
   refusals = $state(0);
@@ -30,6 +29,7 @@ export abstract class Play {
   readonly wrong: number[] = $derived(this.findWrong());
   readonly hint: Hint | null = $derived(this.findHint());
   readonly ghosts: ReadonlyMap<number, number> = $derived(this.findGhosts());
+  readonly digit: number | null = $derived(this.findDigit());
   readonly remaining = $derived(CELLS.filter((cell) => !this.isSettled(cell)).length);
   readonly placed = $derived.by(() => {
     const counts = new Map(DIGITS.map((digit) => [digit, 0]));
@@ -58,7 +58,6 @@ export abstract class Play {
 
   select(cell: number): void {
     this.selected = cell;
-    this.digit = this.digitAt(cell) ?? this.digit;
   }
 
   move(rows: number, columns: number): void {
@@ -89,9 +88,13 @@ export abstract class Play {
     return new Map(suggestion ? [[suggestion.cell, suggestion.digit]] : []);
   }
 
+  protected findDigit(): number | null {
+    if (this.hint && this.hint.type !== 'fixMistakes') return digitBehind(this.hint);
+    return this.digitAt(this.selected) ?? this.ghosts.get(this.selected) ?? null;
+  }
+
   protected deal(): void {
     this.noting = false;
-    this.digit = null;
     this.waves = [];
     this.sparks.clear();
     this.round += 1;

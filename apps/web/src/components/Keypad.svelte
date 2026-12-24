@@ -3,6 +3,7 @@
     digit: number;
     label: string;
     size: number;
+    isComplete?: boolean;
   }
 
   export const FULL_KEY = 0.84;
@@ -12,10 +13,12 @@
   import { prefersReducedMotion, Spring } from 'svelte/motion';
 
   import { text } from '../text/es';
+  import DigitFace from './DigitFace.svelte';
   import { dissolve, land } from './transitions';
 
   const COLUMNS = 3;
   const FAINTEST = 0.3;
+  const TICK = 22;
   const MOVEMENT = { stiffness: 0.18, damping: 0.68 };
 
   interface Props {
@@ -53,19 +56,21 @@
   in:land
   out:dissolve
 >
-  {#each keys as { digit, label, size }, index (digit)}
+  {#each keys as { digit, label, size, isComplete = false }, index (digit)}
     <button
-      class={{ spent: size < 0.3, blank: index >= shown, back: shown < keys.length }}
+      class={{ complete: isComplete, blank: index >= shown, back: shown < keys.length }}
       disabled={resting || shown < keys.length}
       aria-label={label}
       style:--size={size}
       onclick={() => onpress(digit)}
     >
-      <i>{digit}</i>
+      <i><DigitFace {digit} {isComplete} tick={TICK} /></i>
     </button>
   {/each}
   <div class="lens" aria-hidden="true" style:clip-path={lens}>
-    {#each keys as { digit } (digit)}<span>{digit}</span>{/each}
+    {#each keys as { digit, isComplete = false } (digit)}
+      <span><DigitFace {digit} {isComplete} tick={TICK} /></span>
+    {/each}
   </div>
 </div>
 
@@ -110,7 +115,10 @@
     scale: 0.92;
   }
 
-  .spent i,
+  .complete i {
+    background: none;
+  }
+
   .blank i {
     color: transparent;
   }
@@ -121,6 +129,8 @@
   }
 
   .lens {
+    --mine: var(--lens-ink);
+
     position: absolute;
     inset: 0;
     background: var(--lens);

@@ -2,7 +2,6 @@ import { account } from '../account/account.svelte';
 import {
   Session,
   type Action,
-  type Candidate,
   type GameEvent,
   type GameView,
   type Hint,
@@ -13,6 +12,7 @@ import {
   type Status,
 } from '../engine';
 import { CELLS, cellsOf } from '../play/cells';
+import { placementIn } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 import { bestScores } from './best-scores.svelte';
 import { saveGame } from './storage';
@@ -81,8 +81,6 @@ export class SoloGame extends Play {
 
   enter(digit: number, asNote = this.noting): void {
     const isRepeated = this.digitAt(this.selected) === digit;
-    this.digit = digit;
-
     if (this.isSettled(this.selected)) return;
     if (asNote) {
       this.#apply({ type: 'toggleNotes', cells: [this.selected], digit });
@@ -218,21 +216,7 @@ export class SoloGame extends Play {
     this.#pendingHint = hint;
     this.hinting = true;
     if (hint.type === 'fixMistakes') this.select(hint.cells[0]!);
-    if (hint.type === 'reveal') this.#aim(hint.candidate);
-    if (hint.type === 'deduce') {
-      const { conclusion, evidence } = hint.step;
-      if (conclusion.type === 'place') this.#aim(conclusion.candidates);
-      else this.digit = onlyDigit(evidence.candidates);
-    }
+    const placement = placementIn(hint);
+    if (placement) this.selected = placement.cell;
   }
-
-  #aim({ cell, digit }: Candidate): void {
-    this.selected = cell;
-    this.digit = digit;
-  }
-}
-
-function onlyDigit(candidates: Candidate[]): number | null {
-  const [first, ...others] = new Set(candidates.map(({ digit }) => digit));
-  return others.length === 0 ? (first ?? null) : null;
 }

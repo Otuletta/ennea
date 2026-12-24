@@ -149,6 +149,49 @@ test('the best score of each level is remembered', async ({ table, page }) => {
   await beaten();
 });
 
+test('equal digits stand out only while standing on one of them', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM, open.slice(1)));
+  const digit = answer(open[1]!);
+  const equals = [...MEDIUM.solution].filter((other) => Number(other) === digit).length;
+  const visible = equals - (answer(open[0]!) === digit ? 1 : 0);
+  await table.cell(open[1]!).click();
+  await expect(page.locator('.match')).toHaveCount(visible);
+  await table.cell(open[0]!).click();
+  await expect(page.locator('.match')).toHaveCount(0);
+});
+
+test('digits of the player look different from the given ones', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM, open.slice(1)));
+  const ink = (kind: string) =>
+    page
+      .locator(kind)
+      .first()
+      .evaluate((digit) => getComputedStyle(digit).color);
+  await table.cell(open[0]!).click();
+  expect(await ink('.digit.mine')).not.toBe(await ink('.digit:not(.mine)'));
+});
+
+test('a complete digit is ticked off the list', async ({ table, page }) => {
+  const [last, ...others] = open as [number, ...number[]];
+  const digit = answer(last);
+  const other = others.find((cell) => answer(cell) !== digit)!;
+  await table.open(
+    savedGame(
+      MEDIUM,
+      others.filter((cell) => cell !== other),
+    ),
+  );
+  const key = page
+    .getByRole('group', { name: 'Números' })
+    .getByRole('button')
+    .nth(digit - 1);
+  await expect(key).toHaveAccessibleName(`${digit}, falta 1`);
+  await expect(key.locator('svg')).toHaveCount(0);
+  await table.place(last, digit);
+  await expect(key).toHaveAccessibleName(`${digit}, completo`);
+  await expect(key.locator('svg')).toBeVisible();
+});
+
 test('the light on the board does not follow the mouse', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   const light = () =>

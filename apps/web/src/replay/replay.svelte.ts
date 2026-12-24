@@ -1,5 +1,6 @@
 import type { Hint, Progress, Square, Stall } from '../engine';
-import { CENTER, DIGITS } from '../play/cells';
+import { CENTER } from '../play/cells';
+import { digitBehind } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 
 const RUN_TIME = 14_000;
@@ -67,7 +68,6 @@ export class Replay extends Play {
     this.stall = null;
     const last = this.#shown.at(-1);
     this.selected = last?.cell ?? CENTER;
-    this.digit = null;
   }
 
   close(): void {
@@ -94,14 +94,8 @@ export class Replay extends Play {
     this.stop();
     this.seek(stall.at);
     this.stall = stall;
-    const { conclusion, evidence } = stall.missed;
-    if (conclusion.type === 'place') {
-      this.selected = conclusion.candidates.cell;
-      this.digit = conclusion.candidates.digit;
-    } else {
-      this.digit =
-        DIGITS.find((digit) => evidence.candidates.every((c) => c.digit === digit)) ?? null;
-    }
+    const { conclusion } = stall.missed;
+    if (conclusion.type === 'place') this.selected = conclusion.candidates.cell;
   }
 
   toggle(): void {
@@ -118,6 +112,10 @@ export class Replay extends Play {
 
   protected override findHint(): Hint | null {
     return this.stall ? { type: 'deduce', step: this.stall.missed } : null;
+  }
+
+  protected override findDigit(): number | null {
+    return this.hint && digitBehind(this.hint);
   }
 
   #run(): void {

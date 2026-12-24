@@ -8,6 +8,14 @@ export function placementIn(hint: Hint): Candidate | null {
   return hint.step.conclusion.candidates;
 }
 
+export function digitBehind(hint: Hint): number | null {
+  const placement = placementIn(hint);
+  if (placement) return placement.digit;
+  if (hint.type !== 'deduce') return null;
+  const [first, ...others] = new Set(hint.step.evidence.candidates.map(({ digit }) => digit));
+  return others.length === 0 ? (first ?? null) : null;
+}
+
 export function cellsBehind(step: Step, play: Play): Set<number> {
   const { technique, conclusion, evidence } = step;
   const concluded = conclusion.type === 'place' ? [conclusion.candidates] : conclusion.candidates;

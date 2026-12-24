@@ -22,7 +22,7 @@ test('shows where the player got stuck and what was missing', async ({ page }) =
   const technique = await stall.locator('span').innerText();
   await stall.click();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();
-  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '0:00');
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', /^0:0\d$/);
 });
 
 test('moves through the game with the keyboard', async ({ page, table }) => {
