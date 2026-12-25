@@ -9,14 +9,14 @@ export const PRIVACY = {
       title: 'Si juegas sin cuenta',
       paragraphs: [
         'No hace falta una cuenta para jugar. Tu nombre, tus ajustes, la partida a medias, el sudoku del día, tus récords y tus resultados se guardan en tu propio navegador, y se borran si borras los datos de ennea.cc.',
-        'Si más adelante entras en una cuenta desde ese navegador, tus resultados se añaden a ella.',
+        'Si más adelante entras en una cuenta desde ese navegador, tus resultados y tu racha del sudoku del día se añaden a ella.',
       ],
     },
     {
       title: 'Si entras en una cuenta',
       paragraphs: [
         'Guardamos tu correo, el nombre que elijas y la fecha en que la creaste. El correo sirve para reconocerte y mandarte el código de entrada, que caduca a los 10 minutos. No lo ven tus amigos ni quien juega contigo.',
-        'También guardamos el resultado de tus partidas: modo, nivel, si ganaste, tiempo, puntos y fecha.',
+        'También guardamos el resultado de tus partidas: modo, nivel, si ganaste, tiempo, puntos y fecha. Y qué días resolviste el sudoku del día, para que la racha te siga a cualquier dispositivo.',
         'Cada cuenta tiene un número de amigo. Guardamos también tus amigos, las solicitudes, las invitaciones, la última vez que estuviste y la sala en la que estás, para que tus amigos te encuentren. Ellos ven tu nombre y si estás en línea.',
         'Una cookie mantiene tu sesión abierta, 60 días como mucho. Después hay que volver a entrar.',
       ],
@@ -45,7 +45,7 @@ export const PRIVACY = {
     {
       title: 'Borrar tus datos',
       paragraphs: [
-        'En «Cuenta», el botón «Borrar cuenta» elimina al momento tu cuenta, tus resultados, tus amigos y tus invitaciones. Las copias de seguridad desaparecen a las pocas horas.',
+        'En «Cuenta», el botón «Borrar cuenta» elimina al momento tu cuenta, tus resultados, tu racha, tus amigos y tus invitaciones. Las copias de seguridad desaparecen a las pocas horas.',
         'Lo que hiciste en una sala se borra con la sala, y lo que hay en tu navegador se queda ahí hasta que lo borres tú.',
       ],
     },

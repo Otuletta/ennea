@@ -12,6 +12,7 @@
   "rewrites": [
     { "source": "/api/auth/:path*", "destination": "/api/account" },
     { "source": "/api/results", "destination": "/api/account" },
+    { "source": "/api/daily", "destination": "/api/account" },
     { "source": "/api/friends", "destination": "/api/account" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

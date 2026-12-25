@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import type { AccountView, RoomRequest } from '@sudoku/model';
 
 import type { Accounts, Member } from './accounts/accounts';
+import type { Dailies } from './accounts/dailies';
 import type { Results } from './accounts/results';
 import { isRoom } from './friends/action';
 import type { Friends } from './friends/friends';
@@ -12,6 +13,7 @@ import type { Rooms } from './rooms/rooms';
 export interface Services {
   rooms: Rooms;
   results: Results;
+  dailies: Dailies;
   friends: Friends;
   accounts: Accounts | null;
 }
@@ -24,7 +26,7 @@ export interface Answer {
 type Handler = (request: IncomingMessage) => Promise<Answer>;
 type MemberHandler = (member: Member, request: IncomingMessage) => Promise<Answer>;
 
-export function createApi({ rooms, results, friends, accounts }: Services): Handler {
+export function createApi({ rooms, results, dailies, friends, accounts }: Services): Handler {
   const whoIs = async (request: IncomingMessage) => (await accounts?.whoIs(request)) ?? null;
   const forMembers =
     (handle: MemberHandler): Handler =>
@@ -61,6 +63,11 @@ export function createApi({ rooms, results, friends, accounts }: Services): Hand
       POST: forMembers(async ({ id }, request) => {
         await results.addSolo(id, await readBody(request));
         return { status: 201 };
+      }),
+    },
+    '/api/daily': {
+      POST: forMembers(async ({ id }, request) => {
+        return { status: 200, body: await dailies.add(id, await readBody(request)) };
       }),
     },
     '/api/friends': {

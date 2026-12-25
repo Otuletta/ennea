@@ -1,5 +1,6 @@
 import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
 
+import { dailyRecord } from '../daily/record.svelte';
 import { RequestFailed } from '../network/request';
 import { identity } from '../room/identity.svelte';
 import { randomUuid } from '../room/uuid';
@@ -12,18 +13,22 @@ import {
   fetchRecords,
   rename,
   sendResults,
+  shareDays,
   signOut,
   type Provider,
 } from './api';
 import { forgetResults, keepResult, pendingResults } from './pending-results';
 
 const RESULTS_PER_REQUEST = 20;
+const DAYS_PER_REQUEST = 400;
 const BAD_REQUEST = 400;
 
 class Account {
   status = $state<'loading' | 'ready' | 'failed'>('loading');
   ways = $state.raw<SignInWay[]>([]);
   profile = $state.raw<Profile | null>(null);
+
+  #daysTold = Promise.resolve();
 
   readonly isOffered = $derived(this.profile !== null || this.ways.length > 0);
 
@@ -38,6 +43,7 @@ class Account {
       return;
     }
     if (this.profile?.isNamed) identity.name = this.profile.name;
+    void this.syncDays();
     await this.#sync();
     if (this.profile) this.#recallBest().catch(() => undefined);
   }
@@ -65,7 +71,12 @@ class Account {
 
   record(result: Omit<SoloResult, 'id'>): void {
     keepResult({ id: randomUuid(), ...result });
+    void this.syncDays();
     void this.#sync();
+  }
+
+  syncDays(): Promise<void> {
+    return (this.#daysTold = this.#daysTold.then(() => this.#tellDays()).catch(() => undefined));
   }
 
   async signOut(): Promise<void> {
@@ -87,6 +98,15 @@ class Account {
   async #recallBest(): Promise<void> {
     for (const { mode, level, points } of await fetchRecords()) {
       if (mode === 'solo' && points !== null) bestScores.raise(level, points);
+    }
+  }
+
+  async #tellDays(): Promise<void> {
+    let isUpToDate = false;
+    while (this.profile && !isUpToDate) {
+      const days = dailyRecord.pending.slice(0, DAYS_PER_REQUEST);
+      dailyRecord.adopt(await shareDays(days), days);
+      isUpToDate = dailyRecord.pending.length === 0;
     }
   }
 

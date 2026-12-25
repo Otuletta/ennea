@@ -54,6 +54,10 @@ export class Member {
     return (await this.call('friends', action)).json() as Promise<FriendsView>;
   }
 
+  async solve(days: number[]): Promise<number[]> {
+    return (await this.call('daily', days)).json() as Promise<number[]>;
+  }
+
   async records(): Promise<RecordView[]> {
     return (await this.call('results')).json() as Promise<RecordView[]>;
   }

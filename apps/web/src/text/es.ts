@@ -89,7 +89,11 @@ export const text = {
     limit === null ? 'Sin límite' : count(limit, 'fallo', 'fallos'),
   daily: 'Sudoku del día',
   dailyShort: 'Del día',
-  dailyDone: 'Sudoku del día, resuelto',
+  dailyState: (isDone: boolean, streak: number) =>
+    ['Sudoku del día', isDone && 'resuelto', streak > 1 && `racha de ${streak} días`]
+      .filter(Boolean)
+      .join(', '),
+  dailyStreak: (days: number) => `Racha del día: ${count(days, 'día', 'días')}`,
   dailyLevel: (level: Level) => `Sudoku del día, ${LEVELS[level].toLowerCase()}`,
   streak: (days: number) => (days > 1 ? `Llevas ${days} días seguidos.` : 'Mañana tienes otro.'),
   shareResult: 'Compartir',

@@ -16,6 +16,10 @@ export async function sendResults(results: SoloResult[]): Promise<void> {
   await request('results', results);
 }
 
+export function shareDays(days: number[]): Promise<number[]> {
+  return request('daily', days);
+}
+
 export async function addressOf(provider: Provider, back: string): Promise<string> {
   const { url } = await request<{ url: string }>('auth/sign-in/social', {
     provider,

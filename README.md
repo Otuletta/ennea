@@ -96,7 +96,7 @@ The server checks every move and sends the result to each player, without the di
 
 ## Accounts
 
-Nobody needs one to play, alone or online. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
+Nobody needs one to play, alone or online. An account keeps the name, the results, the records and the daily streak of a player on every device, and whatever was earned before signing in is added to it.
 
 There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Whoever enters for the first time chooses the name that others will see. Players can delete their account, and their results and friends go with it.
 

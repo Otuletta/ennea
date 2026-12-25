@@ -9,7 +9,7 @@ const KEY = 'sudoku.daily.game';
 
 export class DailyGame extends SoloGame {
   readonly day: number;
-  readonly streak = $derived.by(() => dailyRecord.streakUntil(this.day));
+  readonly streak = $derived.by(() => dailyRecord.streakOn(this.day));
 
   constructor(day: number) {
     const shelf = new Shelf(KEY, day);
@@ -18,8 +18,8 @@ export class DailyGame extends SoloGame {
   }
 
   protected override record(won: boolean, elapsed: number): void {
-    super.record(won, elapsed);
     if (won) dailyRecord.add(this.day);
+    super.record(won, elapsed);
   }
 }
 

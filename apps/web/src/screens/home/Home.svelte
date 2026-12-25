@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Level } from '@sudoku/model';
 
+  import { account } from '../../account/account.svelte';
   import AccountButton from '../../components/AccountButton.svelte';
   import Avatar from '../../components/Avatar.svelte';
   import Dropdown from '../../components/Dropdown.svelte';
@@ -32,6 +33,7 @@
   let day = $state(today());
 
   const isDailyDone = $derived(dailyRecord.has(day));
+  const streak = $derived(dailyRecord.streakOn(day));
   const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline));
 
   $effect(() => {
@@ -41,6 +43,11 @@
 
   function checkDay() {
     day = today();
+  }
+
+  function lookAgain() {
+    checkDay();
+    if (document.visibilityState === 'visible') void account.syncDays();
   }
 
   function step(by: 1 | -1) {
@@ -69,13 +76,19 @@
   }
 </script>
 
-<svelte:document onvisibilitychange={checkDay} />
+<svelte:document onvisibilitychange={lookAgain} />
 
 {#snippet ways()}
   <nav aria-label={text.moreWays}>
-    <button aria-label={isDailyDone ? text.dailyDone : text.daily} onclick={playDaily}>
+    <button aria-label={text.dailyState(isDailyDone, streak)} onclick={playDaily}>
       {layout.isPhone ? text.dailyShort : text.daily}
-      {#if isDailyDone}<Icon name="check" size={22} />{/if}
+      {#if streak > 1}
+        <span class={['streak', { lit: isDailyDone }]}>
+          <Icon name="streak" size={22} />{streak}
+        </span>
+      {:else if isDailyDone}
+        <Icon name="check" size={22} />
+      {/if}
     </button>
     <button onclick={() => router.go({ screen: 'online' })}>{text.online}</button>
     <button onclick={() => router.go({ screen: 'friends' })}>
@@ -219,6 +232,18 @@
     font-weight: 700;
     line-height: 1.6;
     text-align: center;
+  }
+
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .streak.lit > :global(svg) {
+    fill: var(--amber);
+    stroke: var(--amber);
   }
 
   .faces {
@@ -434,6 +459,7 @@
 
     nav button {
       flex: auto;
+      padding: 0 calc(10 * var(--u));
       min-height: max(44px, calc(65 * var(--u)));
       background: color-mix(in srgb, var(--ink) 9%, transparent);
       font-size: max(15px, calc(21 * var(--u)));

@@ -64,6 +64,11 @@ const STATEMENTS = [
   )`,
   'ALTER TABLE results ADD COLUMN IF NOT EXISTS points int',
   'CREATE INDEX IF NOT EXISTS results_of_member ON results (member, mode, level)',
+  `CREATE TABLE IF NOT EXISTS dailies (
+    member text NOT NULL REFERENCES users ON DELETE CASCADE,
+    day int NOT NULL,
+    PRIMARY KEY (member, day)
+  )`,
   `CREATE TABLE IF NOT EXISTS rooms (
     code text PRIMARY KEY,
     pool text,

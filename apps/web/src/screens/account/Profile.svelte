@@ -10,6 +10,8 @@
   import Pill from '../../components/Pill.svelte';
   import PrivacyLink from '../../components/PrivacyLink.svelte';
   import Scene from '../../components/Scene.svelte';
+  import { today } from '../../daily/calendar';
+  import { dailyRecord } from '../../daily/record.svelte';
   import { LEVELS, text } from '../../text/es';
   import AccountCorner from './AccountCorner.svelte';
   import Records from './Records.svelte';
@@ -22,6 +24,7 @@
   let isBusy = $state(false);
   let failed = $state(false);
 
+  const streak = $derived(dailyRecord.streakOn(today()));
   const level = $derived(picked ?? favourite(records ?? []));
 
   $effect(() => {
@@ -59,6 +62,7 @@
         <div role="alert">{text.deletesEverything}</div>
       {:else}
         <div class="email">{profile.email}</div>
+        {#if streak > 0}<div>{text.dailyStreak(streak)}</div>{/if}
       {/if}
       <PrivacyLink />
       {#snippet beside()}<NameField />{/snippet}

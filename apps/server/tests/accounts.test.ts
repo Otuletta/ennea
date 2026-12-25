@@ -277,6 +277,27 @@ describe('results', () => {
   });
 });
 
+describe('the daily sudoku', () => {
+  test('the days solved on every device are put together', async () => {
+    const phone = await Member.byEmail(world, north, 'daily@example.com');
+    const computer = await Member.byEmail(world, south, 'daily@example.com');
+    const other = await Member.byEmail(world, north, 'another@example.com');
+    expect(await phone.solve([20_814, 20_812])).toEqual([20_812, 20_814]);
+    expect(await computer.solve([20_813, 20_814, 20_813])).toEqual([20_812, 20_813, 20_814]);
+    expect(await phone.solve([])).toEqual([20_812, 20_813, 20_814]);
+    expect(await other.solve([])).toEqual([]);
+  });
+
+  test('nonsense and guests are turned away', async () => {
+    const ana = await Member.byEmail(world, north, 'days@example.com');
+    for (const days of [[1.5], [-1], ['20812'], [null], [1e12], { day: 20_812 }, null]) {
+      expect((await ana.call('daily', days)).status).toBe(400);
+    }
+    expect(await ana.solve([])).toEqual([]);
+    expect((await new Member(north).call('daily', [20_812])).status).toBe(401);
+  });
+});
+
 describe('leaving', () => {
   test('signing out closes only this session', async () => {
     const phone = await Member.byEmail(world, north, 'two@example.com');
@@ -291,6 +312,7 @@ describe('leaving', () => {
     const id = 'SELECT id FROM users WHERE email = $1';
     const [user] = await world.database.query<{ id: string }>(id, ['gone@example.com']);
     await ana.call('results', [soloWin(90)]);
+    await ana.solve([20_812]);
     const { cookie } = ana;
     expect((await ana.call('auth/delete-user', {})).ok).toBe(true);
 
@@ -301,7 +323,8 @@ describe('leaving', () => {
          (SELECT count(*) FROM users WHERE id = $1) +
          (SELECT count(*) FROM sessions WHERE "userId" = $1) +
          (SELECT count(*) FROM accounts WHERE "userId" = $1) +
-         (SELECT count(*) FROM results WHERE member = $1)
+         (SELECT count(*) FROM results WHERE member = $1) +
+         (SELECT count(*) FROM dailies WHERE member = $1)
        )::int AS traces`,
       [user!.id],
     );

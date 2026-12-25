@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { Member } from './member';
 import { solve } from './solver';
 import { expect, test } from './support';
 import type { Table } from './table';
@@ -7,6 +8,23 @@ import type { Table } from './table';
 const DAY = 86_400_000;
 
 const title = (page: Page) => page.getByRole('heading', { name: /^Sudoku del día, / });
+
+const daily = (page: Page, state: string) =>
+  page.getByRole('button', { name: `Sudoku del día${state}`, exact: true });
+
+const thisDay = () => {
+  const now = new Date();
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY;
+};
+
+async function solveBefore(page: Page, days: number[]): Promise<void> {
+  await page.goto('/');
+  await expect(daily(page, '')).toBeVisible();
+  await page.evaluate((kept) => {
+    localStorage.clear();
+    localStorage.setItem('sudoku.daily.record', kept);
+  }, JSON.stringify(days));
+}
 
 async function open(table: Table): Promise<number[]> {
   await table.page.goto('/diario');
@@ -81,6 +99,63 @@ test('solving it every day makes a streak that can be shared', async ({ table })
 
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page.getByRole('button', { name: 'Sudoku del día, resuelto' })).toBeVisible();
+});
+
+test('the streak follows the account to another device', async ({ party }) => {
+  test.setTimeout(60_000);
+  const [phone, computer] = [await party.guest('Ana'), await party.guest('Ana')];
+  const today = thisDay();
+  await solveBefore(phone.page, [today - 5, today - 2, today - 1]);
+  await phone.page.reload();
+  await expect(daily(phone.page, ', racha de 2 días')).toBeVisible();
+
+  const member = await Member.signIn(phone.page, 'Ana');
+  await phone.page.reload();
+  await expect
+    .poll(() => phone.page.evaluate(() => localStorage['sudoku.daily.pending']))
+    .toBe('[]');
+  await computer.page.context().addCookies(await phone.page.context().cookies());
+  await computer.page.goto('/');
+  await expect(daily(computer.page, ', racha de 2 días')).toBeVisible();
+
+  await finish(computer);
+  await expect(computer.page.getByText('Llevas 3 días seguidos.')).toBeVisible();
+  await expect
+    .poll(() => computer.page.evaluate(() => localStorage['sudoku.daily.pending']))
+    .toBe('[]');
+  await member.lookAgain();
+  await expect(daily(phone.page, ', resuelto, racha de 3 días')).toBeVisible();
+  await phone.page.goto('/cuenta');
+  await expect(phone.page.getByText('Racha del día: 3 días')).toBeVisible();
+});
+
+test('each account sees only its own streak on a shared computer', async ({ page }) => {
+  const today = thisDay();
+  await solveBefore(page, [today - 3, today - 2, today - 1]);
+  await Member.signIn(page, 'Ana');
+  await page.reload();
+  await expect(daily(page, ', racha de 3 días')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage['sudoku.daily.pending'])).toBe('[]');
+
+  await page.goto('/cuenta');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
+  await Member.signIn(page, 'Leo');
+  await page.goto('/');
+  await expect(daily(page, '')).toBeVisible();
+});
+
+test('a day solved without a connection reaches the account later', async ({ page }) => {
+  const today = thisDay();
+  await Member.signIn(page, 'Ana');
+  await page.route('**/api/daily', (route) => route.abort());
+  await solveBefore(page, [today - 2, today - 1]);
+  await page.reload();
+  await expect(daily(page, ', racha de 2 días')).toBeVisible();
+  await page.unroute('**/api/daily');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage['sudoku.daily.pending'])).toBe('[]');
+  await expect(daily(page, ', racha de 2 días')).toBeVisible();
 });
 
 test('a new one waits on the home screen after midnight', async ({ page }) => {

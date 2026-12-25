@@ -68,6 +68,16 @@ test('the home screen fits every window with an unfinished game', async ({ page,
   await expectToFit(page, 'unfinished game');
 });
 
+test('the home screen fits every window with a long streak', async ({ page }) => {
+  test.setTimeout(60_000);
+  await keepStreak(page, 365);
+  await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /resuelto, racha de 365 días$/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: '3 en línea' })).toBeVisible();
+  await expectToFit(page, 'streak');
+});
+
 test('the online screens fit every window', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/online');
@@ -138,7 +148,9 @@ test('the account screens fit every window', async ({ page }) => {
   await page.reload();
   await expectToFit(page, 'name');
   profile = { ...profile, isNamed: true };
+  await keepStreak(page, 365);
   await page.reload();
+  await expect(page.getByText('Racha del día: 365 días')).toBeVisible();
   await expectToFit(page, 'profile');
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await expectToFit(page, 'farewell');
@@ -255,6 +267,16 @@ test('a review full of moments fits every window', async ({ page, table }) => {
 
 function momentsOn(page: Page): Locator {
   return page.getByRole('listitem').getByRole('button', { name: /sin avanzar|^\D+\+\d+/ });
+}
+
+async function keepStreak(page: Page, length: number): Promise<void> {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
+  const days = Array.from({ length }, (_, ago) => today - ago);
+  await page.route('**/api/daily', (route) => route.fulfill({ json: days }));
+  await page.addInitScript((kept) => {
+    localStorage.setItem('sudoku.daily.record', kept);
+  }, JSON.stringify(days));
 }
 
 async function mockFriends(page: Page, names: string[], invitations: Invitation[]): Promise<void> {

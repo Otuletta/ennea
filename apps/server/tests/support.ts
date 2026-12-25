@@ -18,6 +18,7 @@ import type {
 } from '@sudoku/model';
 
 import { Accounts } from '../src/accounts/accounts';
+import { Dailies } from '../src/accounts/dailies';
 import { Results } from '../src/accounts/results';
 import type { AccountSettings } from '../src/accounts/settings';
 import { Friends } from '../src/friends/friends';
@@ -62,8 +63,9 @@ export class World {
     const results = new Results(this.database);
     const rooms = new Rooms(new Ledger(this.database), results);
     const accounts = new Accounts(this.database, this.settings, keepAlive);
+    const dailies = new Dailies(this.database);
     const friends = new Friends(this.database);
-    const services = { rooms, results, friends, accounts };
+    const services = { rooms, results, dailies, friends, accounts };
     const server = createServer(services, { timeLeft: () => life, keepAlive });
     this.#servers.push(server);
     await once(server.listen(0, '127.0.0.1'), 'listening');
