@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod daily;
 mod generator;
 mod puzzle;
 mod symmetry;

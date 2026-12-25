@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid, House};
+use sudoku_core::{Cell, CellSet, Digit, Grid, House};
 use sudoku_puzzles::Puzzle;
 use sudoku_solver::CandidateSet;
 use thiserror::Error;
@@ -308,6 +308,13 @@ impl Session {
         self.score.earn(Award::for_solving(&before, cell)?)
     }
 
+    fn known_grid(&self) -> Grid {
+        match self.rules.feedback {
+            Feedback::Instant => self.solved_grid(),
+            Feedback::WhenFilled => self.board.grid(),
+        }
+    }
+
     fn solved_grid(&self) -> Grid {
         let mut grid = self.board.grid();
         for cell in mistakes(&self.puzzle, &self.board).iter() {
@@ -333,10 +340,12 @@ impl Session {
     }
 
     fn rule_out(&mut self, candidates: CandidateSet) -> Outcome {
+        let known = self.known_grid();
         let changes = (candidates.cells() & self.board.open())
             .iter()
             .map(|cell| {
-                let notes = self.notes_or_candidates(cell) - candidates.digits_at(cell);
+                let notes =
+                    self.board.notes_or_candidates(cell, &known) - candidates.digits_at(cell);
                 (cell, Square::Notes(notes))
             })
             .collect();
@@ -345,21 +354,8 @@ impl Session {
     }
 
     fn fill_notes(&mut self) -> Outcome {
-        let changes = self
-            .board
-            .open()
-            .iter()
-            .map(|cell| (cell, Square::Notes(self.notes_or_candidates(cell))))
-            .collect();
-        let edits = self.board.set_all(changes);
+        let edits = self.board.fill_notes(&self.known_grid());
         self.commit_notes(edits)
-    }
-
-    fn notes_or_candidates(&self, cell: Cell) -> DigitSet {
-        match self.board.notes(cell) {
-            DigitSet::EMPTY => self.board.grid().candidates(cell),
-            notes => notes,
-        }
     }
 
     fn undo(&mut self) -> Outcome {

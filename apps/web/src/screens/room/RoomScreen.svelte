@@ -6,12 +6,15 @@
   import { account } from '../../account/account.svelte';
   import { rise } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
+  import { hasSystemKey, runKey } from '../../play/keyboard';
   import { identity } from '../../room/identity.svelte';
   import type { Match } from '../../room/match.svelte';
   import { search } from '../../room/search.svelte';
   import { Room } from '../../room/room.svelte';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
+  import Bubbles from './chat/Bubbles.svelte';
+  import ChatPanel from './chat/ChatPanel.svelte';
   import Gathering from './Gathering.svelte';
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
@@ -29,6 +32,7 @@
     | { screen: 'results'; match: Match; recap: Recap };
 
   const SAVOUR = 2_400;
+  const TALKATIVE = new Set<Shown['screen']>(['lobby', 'match', 'results']);
 
   let { code }: { code: string } = $props();
 
@@ -50,6 +54,8 @@
     return { screen: 'match', match };
   });
   let shown = $state.raw<Shown>(untrack(() => next));
+
+  const canTalk = $derived(TALKATIVE.has(shown.screen));
 
   $effect(() => {
     const upcoming = next;
@@ -95,12 +101,19 @@
     room = new Room(code);
   }
 
+  function openChat(event: KeyboardEvent) {
+    if (!room || !canTalk || room.talk.isOpen) return;
+    if (event.code === 'KeyC' && !hasSystemKey(event)) runKey(event, () => room?.talk.open());
+  }
+
   function leave() {
     const origin = room?.access === 'world' ? 'search' : 'online';
     room?.leave();
     router.go({ screen: origin });
   }
 </script>
+
+<svelte:window onkeydown={openChat} />
 
 {#if shown.screen === 'name' || !room}
   <NameForm title={search.settingsOf(code) ? text.findMatch : text.invited(code)} onenter={enter} />
@@ -114,6 +127,11 @@
   <Results {room} match={shown.match} recap={shown.recap} onleave={leave} onsearch={searchFor} />
 {:else}
   <Notice end={shown.screen === 'end' ? room.end : null} onretry={() => (room = new Room(code))} />
+{/if}
+
+{#if room && canTalk}
+  <Bubbles {room} />
+  {#if room.talk.isOpen}<ChatPanel {room} />{/if}
 {/if}
 
 {#if room && !room.isOnline && !room.end && shown.screen !== 'connecting'}

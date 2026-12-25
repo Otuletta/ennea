@@ -2,14 +2,14 @@
   import Icon from '../../components/Icon.svelte';
   import Pill from '../../components/Pill.svelte';
   import ShareButton from '../../components/ShareButton.svelte';
-  import { SharedLink } from '../../components/shared-link.svelte';
+  import { Sharing } from '../../components/sharing.svelte';
   import { rise } from '../../components/transitions';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { pathOf } from '../../navigation/router.svelte';
-  import { LINK_LABELS, text } from '../../text/es';
+  import { COPY_LABELS, text } from '../../text/es';
 
-  const link = new SharedLink();
+  const link = new Sharing();
 
   const number = $derived(friends.view?.number ?? '');
   const url = $derived(new URL(pathOf({ screen: 'friends', number }), location.href).href);
@@ -24,11 +24,16 @@
       </output>
     </div>
     {#if layout.isPhone}
-      <ShareButton isCopied={link.state === 'done'} onshare={() => link.share(text.addMe, url)} />
+      <ShareButton
+        isCopied={link.state === 'done'}
+        onshare={() => link.share({ title: text.addMe, url })}
+      />
     {:else}
       <Pill onclick={() => link.copy(url)}>
         <Icon name={link.state === 'done' ? 'check' : 'link'} size={22} />
-        <span aria-live="polite">{LINK_LABELS[link.state]}</span>
+        <span aria-live="polite">
+          {link.state === 'idle' ? text.copyLink : COPY_LABELS[link.state]}
+        </span>
       </Pill>
     {/if}
   </section>

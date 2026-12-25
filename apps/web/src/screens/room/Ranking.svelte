@@ -222,4 +222,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+
+  @media (max-height: 320px) and (min-width: 800px) {
+    :global([data-layout~='turned']) .long {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: calc(12 * var(--u));
+    }
+  }
 </style>

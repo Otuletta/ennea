@@ -59,6 +59,10 @@ impl Room {
         to_js(&self.0.view(PlayerId(player)).ok())
     }
 
+    pub fn chat(&self) -> Result<JsValue, JsError> {
+        to_js(&self.0.chat().collect::<Vec<_>>())
+    }
+
     pub fn recap(&self) -> Result<JsValue, JsError> {
         to_js(&self.0.recap().ok())
     }

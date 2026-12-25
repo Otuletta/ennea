@@ -28,7 +28,18 @@ export interface Roster {
   host: PlayerId | null;
   players: Player[];
   departsAt: number | null;
+  rematch: PlayerId[];
 }
+
+export interface ChatLine {
+  id: number;
+  at: number;
+  player: PlayerId;
+  name: string;
+  text: string;
+}
+
+export type Reaction = 'clap' | 'fire' | 'laugh' | 'wow' | 'cry' | 'hurry';
 
 export interface TeamView {
   place: number;
@@ -77,6 +88,7 @@ export type StageView =
 
 export interface RoomView {
   version: number;
+  said: number;
   roster: Roster;
   stage: StageView;
 }
@@ -88,8 +100,12 @@ export type Command =
   | { type: 'start' }
   | { type: 'place'; cell: number; digit: number }
   | { type: 'toggleNotes'; cells: number[]; digit: number }
+  | { type: 'fillNotes' }
   | { type: 'aim'; cell: number }
   | { type: 'ping'; cell: number }
+  | { type: 'say'; text: string }
+  | { type: 'react'; reaction: Reaction }
+  | { type: 'rematch'; wanted: boolean }
   | { type: 'backToLobby' }
   | { type: 'leave' };
 
@@ -108,6 +124,8 @@ export type RoomEvent =
   | { type: 'notesChanged'; player: PlayerId; changes: { cell: number; notes: number[] }[] }
   | { type: 'aimed'; player: PlayerId; cell: number }
   | { type: 'pinged'; player: PlayerId; cell: number }
+  | { type: 'said'; line: ChatLine }
+  | { type: 'reacted'; player: PlayerId; reaction: Reaction }
   | { type: 'blockTaken'; team: TeamId; block: number }
   | { type: 'teamsCut'; teams: TeamId[]; nextCut: number | null }
   | { type: 'finished'; standings: Standing[] };
@@ -118,6 +136,8 @@ export interface RoomRejection {
     | 'roomFull'
     | 'hostOnly'
     | 'lobbyOnly'
+    | 'invitedOnly'
+    | 'tooFast'
     | 'notPlaying'
     | 'stillPlaying'
     | 'unknownTeam'

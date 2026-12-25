@@ -29,4 +29,12 @@
       order: 1;
     }
   }
+
+  @media (max-height: 400px) {
+    :global([data-layout~='turned']) .actions:has(> :global(:nth-child(2))) {
+      --pill-height: max(40px, calc(58 * var(--u)));
+
+      gap: calc(8 * var(--u));
+    }
+  }
 </style>

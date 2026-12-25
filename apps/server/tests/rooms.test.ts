@@ -83,6 +83,63 @@ describe.concurrent('rooms spread over several instances', () => {
     expect(again.you).toBe(ana!.you);
   });
 
+  test('what is said on an instance is heard and remembered on the others', async () => {
+    const code = await world.open(north);
+    const ana = await world.player(north, code, 'Ana');
+    const leo = await world.player(south, code, 'Leo');
+    ana.command({ type: 'say', text: '  ¿Listo?  ' });
+    await leo.until(() => leo.events.some(({ type }) => type === 'said'));
+    leo.command({ type: 'say', text: 'Listo' });
+    await ana.until(() => ana.view!.said === 2);
+
+    const mia = await world.player(south, code, 'Mia');
+    expect(mia.view!.said).toBe(2);
+    const lines = await mia.chat();
+    expect(lines.map(({ name, text }) => [name, text])).toEqual([
+      ['Ana', '¿Listo?'],
+      ['Leo', 'Listo'],
+    ]);
+    expect(await ana.chat()).toEqual(lines);
+  });
+
+  test('reactions reach everyone and leave no trace', async () => {
+    const code = await world.open(north);
+    const ana = await world.player(north, code, 'Ana');
+    const leo = await world.player(south, code, 'Leo');
+    await ana.until(() => ana.players.length === 2);
+    const before = leo.view!.version;
+    ana.command({ type: 'react', reaction: 'fire' });
+    for (const guest of [ana, leo]) {
+      await guest.until(() => guest.events.some(({ type }) => type === 'reacted'));
+      const reaction = guest.events.find(({ type }) => type === 'reacted');
+      expect(reaction).toEqual({ type: 'reacted', player: ana.you, reaction: 'fire' });
+    }
+    expect(leo.view!.version).toBe(before);
+    expect(await leo.chat()).toEqual([]);
+  });
+
+  test('a rematch starts once everybody wants it', async () => {
+    const { guests } = await world.start('race', [north, south]);
+    const [ana, leo] = guests as [Guest, Guest];
+    const { board, startsAt } = ana.contest;
+    const answers = solve(board);
+    for (const cell of ana.openCells) {
+      ana.command({ type: 'place', cell, digit: answers[cell]! });
+    }
+    for (const guest of guests) await guest.until(() => guest.view!.stage.type === 'finished');
+
+    leo.command({ type: 'rematch', wanted: true });
+    await ana.until(() => ana.view!.roster.rematch.includes(leo.you));
+    expect(ana.view!.stage.type).toBe('finished');
+    ana.command({ type: 'rematch', wanted: true });
+    for (const guest of guests) {
+      await guest.until(() => guest.view!.stage.type === 'playing');
+      expect(guest.view!.roster.rematch).toEqual([]);
+      expect(guest.contest.startsAt).toBeGreaterThan(startsAt);
+      expect(guest.contest.board).not.toEqual(board);
+    }
+  });
+
   test('only teammates on other instances see where a player looks', async () => {
     const { guests } = await world.start('coop', [north, south]);
     const [ana, leo] = guests;
@@ -199,6 +256,20 @@ describe.concurrent('seats', () => {
 });
 
 describe.concurrent('strangers', () => {
+  test('react to each other but cannot write', async () => {
+    const settings = { mode: 'race', level: 'hard' } as const;
+    const code = await world.open(north, { access: 'world', settings });
+    const ana = await world.player(north, code, 'Ana');
+    const leo = await world.player(south, code, 'Leo');
+    ana.command({ type: 'say', text: 'Hola' });
+    const reasons = () =>
+      ana.messages.flatMap((each) => (each.type === 'rejected' ? [each.rejection.reason] : []));
+    await ana.until(() => reasons().length > 0);
+    expect(reasons()).toEqual(['invitedOnly']);
+    ana.command({ type: 'react', reaction: 'wow' });
+    await leo.until(() => leo.events.some(({ type }) => type === 'reacted'));
+  });
+
   const duel = { mode: 'duel', level: 'hard' } as const;
 
   test('the same search leads to the same room and starts on its own', async () => {

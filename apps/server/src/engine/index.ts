@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import type {
   Access,
+  ChatLine,
   Command,
   PlayerId,
   Recap,
@@ -71,6 +72,10 @@ export class Room {
 
   view(player: PlayerId): RoomView | null {
     return this.#room.view(player);
+  }
+
+  chat(): ChatLine[] {
+    return this.#room.chat();
   }
 
   recap(): Recap | null {

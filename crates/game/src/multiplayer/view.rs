@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use sudoku_core::CellSet;
@@ -16,6 +16,7 @@ pub struct Roster {
     pub host: Option<PlayerId>,
     pub players: Vec<Player>,
     pub departs_at: Option<Millis>,
+    pub rematch: BTreeSet<PlayerId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -67,6 +68,7 @@ pub enum StageView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RoomView {
     pub version: u64,
+    pub said: u32,
     pub roster: Roster,
     pub stage: StageView,
 }

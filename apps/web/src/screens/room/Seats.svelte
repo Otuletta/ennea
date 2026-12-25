@@ -223,6 +223,10 @@
   .offer {
     position: absolute;
     bottom: calc(18 * var(--u));
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     opacity: 0;
     transition: opacity 0.2s ease;
   }

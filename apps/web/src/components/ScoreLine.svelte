@@ -102,4 +102,8 @@
   :global([data-layout~='upright']) .score {
     justify-content: flex-end;
   }
+
+  :global([data-layout~='turned']) .score {
+    flex-wrap: wrap;
+  }
 </style>

@@ -3,10 +3,10 @@ use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid};
 use sudoku_solver::Level;
 use thiserror::Error;
 
-use super::{PlayerId, Roster, Settings, Standing, TeamId};
+use super::{ChatLine, ChatText, PlayerId, Reaction, Roster, Settings, Standing, TeamId};
 use crate::{Award, Millis};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Command {
     Configure { settings: Settings },
@@ -15,8 +15,12 @@ pub enum Command {
     Start,
     Place { cell: Cell, digit: Digit },
     ToggleNotes { cells: CellSet, digit: Digit },
+    FillNotes,
     Aim { cell: Cell },
     Ping { cell: Cell },
+    Say { text: ChatText },
+    React { reaction: Reaction },
+    Rematch { wanted: bool },
     BackToLobby,
     Leave,
 }
@@ -65,6 +69,13 @@ pub enum Event {
         player: PlayerId,
         cell: Cell,
     },
+    Said {
+        line: ChatLine,
+    },
+    Reacted {
+        player: PlayerId,
+        reaction: Reaction,
+    },
     BlockTaken {
         team: TeamId,
         block: u8,
@@ -80,7 +91,10 @@ pub enum Event {
 
 impl Event {
     pub const fn is_fleeting(&self) -> bool {
-        matches!(self, Self::Aimed { .. } | Self::Pinged { .. })
+        matches!(
+            self,
+            Self::Aimed { .. } | Self::Pinged { .. } | Self::Reacted { .. }
+        )
     }
 }
 
@@ -119,6 +133,10 @@ pub enum Rejection {
     HostOnly,
     #[error("this can only be done in the lobby")]
     LobbyOnly,
+    #[error("this can only be done in rooms with an invitation")]
+    InvitedOnly,
+    #[error("the player is talking too fast")]
+    TooFast,
     #[error("there is no game in progress")]
     NotPlaying,
     #[error("the game is still being played")]

@@ -36,7 +36,7 @@
       tint: room.teams.of(team)?.tint ?? OWN_TINT,
       score: numeral(points),
       share: room.mode === 'lines' ? blocksOf(team) / BLOCKS_IN_LINE : points / best,
-      detail: room.mode === 'lines' ? text.blocks(blocksOf(team)) : '',
+      detail: room.mode === 'lines' && !isCrowd ? text.blocks(blocksOf(team)) : '',
       note: forfeited ? text.gaveUp : '',
     })),
   );

@@ -6,10 +6,12 @@ import type { Server } from 'node:http';
 import { WebSocket } from 'ws';
 
 import type {
+  ChatLine,
   Command,
   ContestView,
   Mode,
   PlayerId,
+  RoomEvent,
   RoomRequest,
   RoomView,
   ServerMessage,
@@ -160,6 +162,18 @@ export class Guest {
 
   get openCells(): number[] {
     return this.contest.board.flatMap(({ kind }, cell) => (kind === 'notes' ? [cell] : []));
+  }
+
+  get events(): RoomEvent[] {
+    return this.messages.flatMap((message) => (message.type === 'update' ? message.events : []));
+  }
+
+  async chat(): Promise<ChatLine[]> {
+    const isChat = (message: ServerMessage) => message.type === 'chat';
+    const before = this.messages.filter(isChat).length;
+    this.say({ type: 'chat' });
+    await this.until(() => this.messages.filter(isChat).length > before);
+    return this.messages.findLast((message) => message.type === 'chat')!.lines;
   }
 
   join(name: string): void {

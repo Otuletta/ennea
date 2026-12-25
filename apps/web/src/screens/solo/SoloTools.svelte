@@ -1,5 +1,6 @@
 <script lang="ts">
   import ToolButton from '../../components/ToolButton.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { SHORTCUTS } from '../../play/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { text } from '../../text/es';
@@ -33,6 +34,14 @@
     onclick={() => game.toggleNoting()}
   />
   <ToolButton
+    icon="autoNotes"
+    shortcut={SHORTCUTS.autoNotes}
+    title={text.autoNotesTip}
+    label={layout.isTurned ? text.autoNotesShort : text.autoNotes}
+    disabled={!isPlaying || !game.hasBlanks}
+    onclick={() => game.fillNotes()}
+  />
+  <ToolButton
     icon="erase"
     shortcut={SHORTCUTS.erase}
     label={text.erase}
@@ -45,6 +54,13 @@
     label={text.undo}
     disabled={!isPlaying || !game.view.canUndo}
     onclick={() => game.undo()}
+  />
+  <ToolButton
+    icon="redo"
+    shortcut={SHORTCUTS.redo}
+    label={text.redo}
+    disabled={!isPlaying || !game.view.canRedo}
+    onclick={() => game.redo()}
   />
 </div>
 
@@ -74,8 +90,9 @@
 
   :global([data-layout~='phone']) .tools {
     display: grid;
-    grid-template: repeat(2, 1fr) / repeat(2, 1fr);
-    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: calc(5 * var(--u)) 0;
   }
 
   :global([data-layout~='upright']) .tools {
@@ -85,6 +102,9 @@
   }
 
   :global([data-layout~='turned']) .tools {
-    height: calc(200 * var(--u));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 100%;
+    max-height: calc(250 * var(--u));
+    padding-top: calc(10 * var(--u));
   }
 </style>

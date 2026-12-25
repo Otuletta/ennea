@@ -1,4 +1,5 @@
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
+import { solve } from './solver';
 import { expect, test } from './support';
 
 const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
@@ -100,6 +101,47 @@ test('notes are switched on and off from the keyboard', async ({ table, page }) 
   await table.cell(second).click();
   await page.keyboard.press(`Shift+Digit${answer(second)}`);
   await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
+});
+
+test('every note is filled in at once, and undone and redone the same way', async ({
+  table,
+  page,
+}) => {
+  await table.open(savedGame(MEDIUM));
+  const noted = page.getByRole('gridcell', { name: /notas/ });
+  await table.tool('Autonotas').click();
+  await expect(noted).toHaveCount(open.length);
+  for (const cell of open) {
+    const notes = (await table.cell(cell).getAttribute('aria-label'))!.split('notas')[1]!;
+    expect(notes).toContain(String(answer(cell)));
+  }
+  await table.tool('Deshacer').click();
+  await expect(noted).toHaveCount(0);
+  await table.tool('Rehacer').click();
+  await expect(noted).toHaveCount(open.length);
+  await expect(table.tool('Rehacer')).toBeDisabled();
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(noted).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect(noted).toHaveCount(open.length);
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('Shift+N');
+  await expect(noted).toHaveCount(open.length);
+});
+
+test('a game without a limit goes on after any number of mistakes', async ({ table, page }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: 'Medio. Nueva partida' }).click();
+  await page.getByRole('radio', { name: 'Sin límite' }).click();
+  await page.getByRole('button', { name: 'Principiante', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Principiante. Nueva partida' })).toBeVisible();
+  const board = await table.digits();
+  const solution = solve(board);
+  const empty = board.flatMap((digit, cell) => (digit === 0 ? [cell] : [])).slice(0, 5);
+  for (const cell of empty) await table.place(cell, (solution[cell]! % 9) + 1);
+  await expect(page.getByText('5 fallos', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
 
 test('digits score, and a streak multiplies them until a mistake', async ({ table, page }) => {
@@ -272,7 +314,7 @@ test('the level menu works with the keyboard and leaves the board alone', async 
   await page.getByRole('button', { name: /Nueva partida/ }).focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('5');
-  await expect(page.getByText(/fallo/)).toHaveCount(0);
+  await expect(page.getByText(/^\d+ fallos? de/)).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Principiante. Nueva partida' })).toBeVisible();

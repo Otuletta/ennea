@@ -1,8 +1,7 @@
 <script lang="ts">
-  import Icon from '../../components/Icon.svelte';
+  import Dropdown from '../../components/Dropdown.svelte';
   import LevelChoices from '../../components/LevelChoices.svelte';
-  import Sheet from '../../components/Sheet.svelte';
-  import { rise } from '../../components/transitions';
+  import LimitPicker from '../../components/LimitPicker.svelte';
   import type { Level } from '../../engine';
   import { layout } from '../../layout/layout.svelte';
   import { startGame } from '../../solo/current-game.svelte';
@@ -12,62 +11,28 @@
   let { game }: { game: SoloGame } = $props();
 
   let open = $state(false);
-  let menu: HTMLElement;
-  let trigger: HTMLButtonElement;
 
   const levels = Object.entries(LEVELS) as [Level, string][];
-
-  const warning = $derived(game.hasProgress ? text.losesProgress : undefined);
+  const current = $derived(LEVELS[game.view.level]);
 
   function choose(level: Level) {
     open = false;
     startGame(level);
   }
-
-  function closeFromOutside(event: PointerEvent) {
-    if (open && !menu.contains(event.target as Node)) open = false;
-  }
-
-  function handleKey(event: KeyboardEvent) {
-    if (!open) return;
-    event.stopPropagation();
-
-    if (event.key === 'Escape') {
-      open = false;
-      trigger.focus();
-    } else if (!layout.isPhone && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
-      event.preventDefault();
-      const buttons = [...menu.querySelectorAll('button')];
-      const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      const next = current + (event.key === 'ArrowDown' ? 1 : -1);
-      buttons.at(next % buttons.length)?.focus();
-    }
-  }
 </script>
 
-<svelte:window onpointerdown={closeFromOutside} />
-
-<div class="menu" bind:this={menu} onkeydown={handleKey} role="presentation">
-  <h1>
-    <button
-      class={['trigger', { open }]}
-      bind:this={trigger}
-      aria-expanded={open}
-      aria-label="{LEVELS[game.view.level]}. {text.newGame}"
-      onclick={() => (open = !open)}
-    >
-      {LEVELS[game.view.level]}<Icon name="chevron" size={22} />
-    </button>
-  </h1>
-
-  {#if open && layout.isPhone}
-    <Sheet title={text.newGame} {warning} onclose={() => (open = false)}>
+<Dropdown
+  bind:open
+  isHeading
+  shown={current}
+  label="{current}. {text.newGame}"
+  title={text.newGame}
+  warning={game.hasProgress ? text.losesProgress : undefined}
+>
+  <div class="choice">
+    {#if layout.isPhone}
       <div class="levels"><LevelChoices first={game.view.level} onpick={choose} /></div>
-    </Sheet>
-  {:else if open}
-    <div class="popover" transition:rise={{ duration: 220 }}>
-      <h2>{text.newGame}</h2>
-      {#if warning}<p>{warning}</p>{/if}
+    {:else}
       <ul>
         {#each levels as [level, name] (level)}
           <li>
@@ -77,79 +42,15 @@
           </li>
         {/each}
       </ul>
+    {/if}
+    <div class="limit">
+      <span>{text.mistakeLimit}</span>
+      <LimitPicker vertical={layout.isTurned} />
     </div>
-  {/if}
-</div>
+  </div>
+</Dropdown>
 
 <style>
-  .menu {
-    position: relative;
-    width: max-content;
-  }
-
-  h1 {
-    margin: 0;
-    font: inherit;
-  }
-
-  .trigger {
-    display: flex;
-    align-items: center;
-    gap: calc(4 * var(--u));
-    min-height: max(36px, calc(44 * var(--u)));
-    font-size: max(15px, calc(22 * var(--u)));
-    font-weight: 500;
-    color: var(--soft);
-    transition: color 0.2s ease;
-  }
-
-  .open {
-    color: var(--ink);
-  }
-
-  @media (hover: hover) {
-    .trigger:hover {
-      color: var(--ink);
-    }
-  }
-
-  .trigger :global(svg) {
-    transition: transform 0.3s var(--glide);
-  }
-
-  .open :global(svg) {
-    transform: rotate(180deg);
-  }
-
-  .popover {
-    position: absolute;
-    z-index: 2;
-    top: 100%;
-    left: calc(-20 * var(--u));
-    width: max(210px, calc(260 * var(--u)));
-    padding: calc(18 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
-    border-radius: calc(26 * var(--u));
-    background: var(--sheet);
-    backdrop-filter: blur(20px);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px var(--hair),
-      0 calc(24 * var(--u)) calc(60 * var(--u)) var(--shade);
-  }
-
-  h2,
-  p {
-    margin: 0 calc(14 * var(--u));
-    font-size: max(13px, calc(16 * var(--u)));
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--soft);
-  }
-
-  p {
-    color: var(--wrong);
-  }
-
   ul {
     margin: calc(8 * var(--u)) 0 0;
     padding: 0;
@@ -176,17 +77,67 @@
     font-weight: 700;
   }
 
+  .limit {
+    display: grid;
+    gap: calc(8 * var(--u));
+    margin-top: calc(10 * var(--u));
+    padding-top: calc(12 * var(--u));
+    border-top: 1px solid var(--hair);
+  }
+
+  .limit span {
+    margin: 0 calc(14 * var(--u));
+    font-size: max(13px, calc(16 * var(--u)));
+    font-weight: 500;
+    color: var(--soft);
+  }
+
   .levels {
     position: relative;
-    height: min(calc(504 * var(--u)), 70dvh);
+    height: min(calc(504 * var(--u)), 58dvh);
     container-type: size;
   }
 
-  :global([data-layout~='phone']) .trigger {
-    min-height: var(--bar);
+  :global([data-layout~='phone']) .limit {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: calc(12 * var(--u));
+    margin: calc(6 * var(--u)) calc(10 * var(--u)) 0;
+    padding-top: calc(14 * var(--u));
+
+    span {
+      max-width: 5em;
+      margin: 0 0 0 calc(12 * var(--u));
+      font-size: max(14px, calc(19 * var(--u)));
+      line-height: 1.2;
+    }
   }
 
-  :global([data-layout~='turned']) .levels {
-    height: 80dvh;
+  :global([data-layout~='turned']) {
+    .choice {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max(76px, calc(96 * var(--u)));
+      gap: calc(10 * var(--u));
+      height: 80dvh;
+    }
+
+    .levels {
+      height: 100%;
+    }
+
+    .limit {
+      grid-template: auto minmax(0, 1fr) / 100%;
+      align-items: stretch;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      span {
+        max-width: none;
+        margin: 0;
+        font-size: max(12px, calc(15 * var(--u)));
+        text-align: center;
+      }
+    }
   }
 </style>

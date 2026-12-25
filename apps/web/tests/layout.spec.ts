@@ -4,6 +4,7 @@ import type { FriendsView, Invitation, Person } from '@sudoku/model';
 
 import { Member } from './member';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
+import { solve } from './solver';
 import { expect, test } from './support';
 
 const WINDOWS = [
@@ -102,13 +103,16 @@ test('an invitation fits every window', async ({ page }) => {
   await page.goto('/');
   const notice = page.getByRole('alert');
   await expect(notice).toBeVisible();
-  for (const [width, height] of Object.values(LAYOUTS).flat()) {
-    await page.setViewportSize({ width, height });
-    await stillness(page);
-    for (const part of [notice, ...(await notice.getByRole('button').all())]) {
-      const { x, y, ...size } = (await part.boundingBox())!;
-      const fits = x >= 0 && y >= 0 && x + size.width <= width && y + size.height <= height;
-      expect.soft(fits && size.height > 28, `invitation at ${width}×${height}`).toBe(true);
+  for (const [layout, sizes] of Object.entries(LAYOUTS)) {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('html')).toHaveAttribute('data-layout', layout);
+      await stillness(page);
+      for (const part of [notice, ...(await notice.getByRole('button').all())]) {
+        const { x, y, ...size } = (await part.boundingBox())!;
+        const fits = x >= 0 && y >= 0 && x + size.width <= width && y + size.height <= height;
+        expect.soft(fits && size.height > 28, `invitation at ${width}×${height}`).toBe(true);
+      }
     }
   }
 });
@@ -157,16 +161,39 @@ test('a won game fits every window', async ({ page, table }) => {
   await expectToFit(page, 'won');
 });
 
+test('the daily sudoku fits every window from start to finish', async ({ page, table }) => {
+  test.setTimeout(60_000);
+  await page.goto('/diario');
+  await expectToFit(page, 'daily');
+  const board = await table.digits();
+  const solution = solve(board);
+  for (const [cell, digit] of board.entries()) {
+    if (digit === 0) await table.place(cell, solution[cell]!);
+  }
+  await expect(page.getByText('Mañana tienes otro.')).toBeVisible();
+  await expectToFit(page, 'daily solved');
+});
+
 test('the level sheet fits every phone', async ({ page, table }) => {
   await table.open(beforeSkyscraper());
-  for (const layout of ['phone upright', 'phone turned'] as const) {
-    const sizes = LAYOUTS[layout];
-    await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
-    await page.getByRole('button', { name: /Nueva partida$/ }).click();
-    await expectToFit(page, 'levels', { [layout]: sizes });
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+  await expectSheetToFit(page, 'levels', /Nueva partida$/);
+});
+
+test('the sheet with the limit of mistakes fits every phone', async ({ page }) => {
+  await page.goto('/');
+  await expectSheetToFit(page, 'limit', /^Límite de fallos/);
+});
+
+test('the chat fits every phone', async ({ party }) => {
+  test.setTimeout(60_000);
+  const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  await expectSheetToFit(ana!.page, 'empty chat', 'Chat');
+  await leo!.press('Chat');
+  for (const line of ['Hola', 'Una frase bastante larga para que ocupe más de una línea', 'Ya']) {
+    await leo!.page.getByRole('textbox', { name: 'Mensaje' }).fill(line);
+    await leo!.page.keyboard.press('Enter');
   }
+  await expectSheetToFit(ana!.page, 'chat', /^Chat/);
 });
 
 const NAMES = ['Ana', 'Leo', 'Mar', 'Noa', 'Iker', 'Vera', 'Hugo', 'Sol'];
@@ -258,6 +285,17 @@ async function expectToFit(
   }
 }
 
+async function expectSheetToFit(page: Page, sheet: string, opener: string | RegExp): Promise<void> {
+  for (const layout of ['phone upright', 'phone turned'] as const) {
+    const sizes = LAYOUTS[layout];
+    await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
+    await page.getByRole('button', { name: opener }).click();
+    await expectToFit(page, sheet, { [layout]: sizes });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+}
+
 async function stillness(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const passing = document
@@ -314,7 +352,7 @@ function misplaced(page: Page): Promise<string[]> {
       return [...outside, ...overlaps, ...crowded, ...loose, ...tiny];
 
       function isPart(part: HTMLElement): boolean {
-        if (part.matches('.slab, .mark')) return true;
+        if (part.matches('.slab, .mark, kbd')) return true;
         if (part.closest('.slab, .mark, [aria-hidden="true"], svg')) return false;
         const { visibility, color } = getComputedStyle(part);
         if (visibility === 'hidden' || color === 'rgba(0, 0, 0, 0)') return false;
@@ -326,7 +364,7 @@ function misplaced(page: Page): Promise<string[]> {
 
       function inkOf(part: HTMLElement): DOMRect {
         const { backgroundColor, fontSize } = getComputedStyle(part);
-        const isShape = part.matches('.slab, .mark, input, [role="slider"]');
+        const isShape = part.matches('.slab, .mark, kbd, input, [role="slider"]');
         if (isShape || backgroundColor !== 'rgba(0, 0, 0, 0)') return visibleRect(part);
         const { left, top, width, height } = visibleRect(part, true);
         const air = 0.16 * parseFloat(fontSize);
@@ -336,7 +374,7 @@ function misplaced(page: Page): Promise<string[]> {
       function visibleRect(part: HTMLElement, onlyContents = false): DOMRect {
         const contents = document.createRange();
         contents.selectNodeContents(part);
-        const isControl = part.matches('.slab, .mark, button, input, [role="slider"]');
+        const isControl = part.matches('.slab, .mark, kbd, button, input, [role="slider"]');
         const box = isControl && !onlyContents ? part : contents;
         const { left, top, right, bottom } = box.getBoundingClientRect();
         const clip = { left, top, right, bottom };

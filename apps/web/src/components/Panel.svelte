@@ -230,6 +230,17 @@
     }
   }
 
+  :global([data-layout~='upright'] main:has(.corner > :nth-child(3))) .label {
+    max-width: calc(100% - 3 * var(--bar));
+    line-height: 1.2;
+  }
+
+  @media (max-height: 340px) and (max-width: 700px) {
+    :global([data-layout~='turned']) .small .hero {
+      font-size: min(calc(46 * var(--u)), calc(160cqw / var(--longest)));
+    }
+  }
+
   @media (max-height: 700px) {
     :global([data-layout~='upright']) .small {
       grid-template-rows: 0 minmax(var(--bar), auto) auto;
@@ -242,6 +253,10 @@
       .beside {
         align-self: center;
       }
+    }
+
+    :global([data-layout~='upright'] main:has(.corner > :nth-child(3))) .small {
+      padding-right: calc(3 * var(--bar) + 8 * var(--u));
     }
   }
 </style>

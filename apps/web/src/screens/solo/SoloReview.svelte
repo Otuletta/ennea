@@ -23,7 +23,7 @@
     level: Level;
     replay: Replay;
     onclose: () => void;
-    onagain: () => void;
+    onagain?: () => void;
   }
 
   let { level, replay, onclose, onagain }: Props = $props();
@@ -51,7 +51,11 @@
     {:else if replay.stall}
       <Actions><Pill large onclick={() => replay.close()}>{text.close}</Pill></Actions>
     {:else}
-      <Actions><Pill large main onclick={onagain}>{text.playAnother}</Pill></Actions>
+      <Actions>
+        <Pill large main onclick={onagain ?? onclose}>
+          {onagain ? text.playAnother : text.back}
+        </Pill>
+      </Actions>
     {/if}
   {/snippet}
   {#snippet side()}
@@ -60,7 +64,7 @@
         <Timeline {replay} />
         {#if !layout.isTurned}<Moments {replay} />{/if}
       </div>
-    {:else}
+    {:else if onagain}
       <ToolButton icon="replay" label={text.playAnother} onclick={onagain} />
     {/if}
   {/snippet}

@@ -268,6 +268,18 @@ test('the link can be copied and leads to the room', async ({ party }) => {
   await expect(ana!.page).toHaveURL(link);
 });
 
+test('the code can be copied and pasted to get in', async ({ party }) => {
+  const [ana] = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  const link = ana!.page.url();
+  await ana!.press('Copiar código');
+  await expect(ana!.page.getByRole('button', { name: 'Copiado' })).toBeVisible();
+
+  await ana!.press('Salir de la sala');
+  const field = ana!.page.getByRole('textbox', { name: 'Código de la sala' });
+  await field.press('ControlOrMeta+v');
+  await expect(ana!.page).toHaveURL(link);
+});
+
 test('says so when the link cannot be copied', async ({ party }) => {
   const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
   await ana!.page.evaluate(() => {

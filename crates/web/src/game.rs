@@ -1,7 +1,7 @@
 use serde::Serialize;
 use sudoku_game::Millis;
 use sudoku_game::solo::{Rules, SavedSession, Session};
-use sudoku_puzzles::catalog;
+use sudoku_puzzles::{catalog, daily};
 use wasm_bindgen::prelude::*;
 
 use crate::view::{GameView, Outcome};
@@ -11,9 +11,23 @@ pub struct Game(Session);
 
 #[wasm_bindgen]
 impl Game {
-    pub fn start(level: &str, seed: u64, now: u64) -> Result<Self, JsError> {
+    pub fn start(
+        level: &str,
+        seed: u64,
+        mistake_limit: Option<u32>,
+        now: u64,
+    ) -> Result<Self, JsError> {
         let puzzle = catalog::pick(level.parse()?, seed);
-        Ok(Self(Session::start(puzzle, Rules::default(), Millis(now))))
+        let rules = Rules {
+            mistake_limit,
+            ..Rules::default()
+        };
+        Ok(Self(Session::start(puzzle, rules, Millis(now))))
+    }
+
+    pub fn daily(day: u32, now: u64) -> Self {
+        let puzzle = daily::pick(day);
+        Self(Session::start(puzzle, Rules::default(), Millis(now)))
     }
 
     pub fn restore(saved: JsValue) -> Result<Self, JsError> {

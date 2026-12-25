@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
-use sudoku_core::{Cell, CellSet, Digit};
+use sudoku_core::{Cell, Digit};
 use sudoku_puzzles::catalog;
 
+use super::chat::{Chat, ChatLine, ChatText, Reaction};
 use super::contest::{Attempt, BlockTaken};
 use super::view::{ContestView, RoomView, Roster, StageView};
 use super::{
@@ -11,6 +12,7 @@ use super::{
     PlayerName, Presence, Recap, Rejection, Settings, TeamId, Update,
 };
 use crate::Millis;
+use crate::board::Edit;
 
 const COUNTDOWN: Millis = Millis::from_secs(3);
 const LONGEST_WAIT: Millis = Millis::from_secs(10);
@@ -37,6 +39,10 @@ pub struct Room {
     players: BTreeMap<PlayerId, Player>,
     departs_at: Option<Millis>,
     stage: Stage,
+    #[serde(default)]
+    chat: Chat,
+    #[serde(default)]
+    rematch: BTreeSet<PlayerId>,
 }
 
 type Outcome = Result<Vec<Message>, Rejection>;
@@ -55,6 +61,8 @@ impl Room {
             players: BTreeMap::new(),
             departs_at: None,
             stage: Stage::Lobby,
+            chat: Chat::default(),
+            rematch: BTreeSet::new(),
         }
     }
 
@@ -77,6 +85,7 @@ impl Room {
 
     pub fn disconnect(&mut self, id: PlayerId, now: Millis) -> Result<Update, Rejection> {
         self.member_mut(id)?.presence = Presence::Offline;
+        self.rematch.remove(&id);
         if self.is_gathering() {
             self.players.remove(&id);
         }
@@ -133,9 +142,15 @@ impl Room {
             Command::SetReady { ready } => self.set_ready(id, ready)?,
             Command::Start => self.start(id, now)?,
             Command::Place { cell, digit } => self.place(id, cell, digit, now)?,
-            Command::ToggleNotes { cells, digit } => self.toggle_notes(id, cells, digit)?,
+            Command::ToggleNotes { cells, digit } => {
+                self.change_notes(id, |contest, team| contest.toggle_notes(team, cells, digit))?
+            }
+            Command::FillNotes => self.change_notes(id, Contest::fill_notes)?,
             Command::Aim { cell } => self.show_team(id, Event::Aimed { player: id, cell })?,
             Command::Ping { cell } => self.show_team(id, Event::Pinged { player: id, cell })?,
+            Command::Say { text } => self.say(id, text, now)?,
+            Command::React { reaction } => Self::react(id, reaction),
+            Command::Rematch { wanted } => self.want_rematch(id, wanted, now)?,
             Command::BackToLobby => self.back_to_lobby(id)?,
             Command::Leave => self.leave(id, now),
         };
@@ -159,7 +174,12 @@ impl Room {
             host: self.host,
             players: self.players.values().cloned().collect(),
             departs_at: self.departs_at,
+            rematch: self.rematch.clone(),
         }
+    }
+
+    pub fn chat(&self) -> impl Iterator<Item = &ChatLine> {
+        self.chat.lines()
     }
 
     pub fn recipients(&self, audience: Audience) -> impl Iterator<Item = PlayerId> {
@@ -189,6 +209,7 @@ impl Room {
         };
         Ok(RoomView {
             version: self.version,
+            said: self.chat.said(),
             roster: self.roster(),
             stage,
         })
@@ -223,7 +244,7 @@ impl Room {
     fn regroup(&mut self, now: Millis) -> Update {
         self.choose_host();
         self.plan_departure(now);
-        let messages = vec![self.roster_changed()];
+        let messages = self.settle_rematch(now);
         self.publish(messages)
     }
 
@@ -294,10 +315,39 @@ impl Room {
         if !everyone_is_ready {
             return Err(Rejection::PlayersNotReady);
         }
-        if self.settings.mode.needs_rivals() && self.online_teams().len() < 2 {
+        if !self.has_enough_teams() {
             return Err(Rejection::NeedsRivals);
         }
         Ok(self.launch(now))
+    }
+
+    fn want_rematch(&mut self, id: PlayerId, wanted: bool, now: Millis) -> Outcome {
+        match self.stage {
+            Stage::Lobby => return Err(Rejection::NotPlaying),
+            Stage::Playing(_) => return Err(Rejection::StillPlaying),
+            Stage::Finished(_) => {}
+        }
+        let has_changed = if wanted {
+            self.rematch.insert(id)
+        } else {
+            self.rematch.remove(&id)
+        };
+        if !has_changed {
+            return Err(Rejection::NothingToChange);
+        }
+        Ok(self.settle_rematch(now))
+    }
+
+    fn settle_rematch(&mut self, now: Millis) -> Vec<Message> {
+        let is_agreed = !self.rematch.is_empty()
+            && self
+                .online()
+                .all(|player| self.rematch.contains(&player.id));
+        if is_agreed && self.has_enough_teams() {
+            self.launch(now)
+        } else {
+            vec![self.roster_changed()]
+        }
     }
 
     fn launch(&mut self, now: Millis) -> Vec<Message> {
@@ -314,6 +364,7 @@ impl Room {
         };
         self.round += 1;
         self.departs_at = None;
+        self.rematch.clear();
         self.stage = Stage::Playing(Box::new(Contest::new(mode, puzzle, teams, starts_at)));
 
         vec![
@@ -367,11 +418,13 @@ impl Room {
         Ok(messages)
     }
 
-    fn toggle_notes(&mut self, id: PlayerId, cells: CellSet, digit: Digit) -> Outcome {
+    fn change_notes(
+        &mut self,
+        id: PlayerId,
+        change: impl FnOnce(&mut Contest, TeamId) -> Result<Vec<Edit>, Rejection>,
+    ) -> Outcome {
         let team = self.member(id)?.team;
-        let changes = self
-            .contest_mut()?
-            .toggle_notes(team, cells, digit)?
+        let changes = change(self.contest_mut()?, team)?
             .into_iter()
             .map(|edit| CellNotes {
                 cell: edit.cell,
@@ -396,6 +449,28 @@ impl Room {
         }])
     }
 
+    fn say(&mut self, id: PlayerId, text: ChatText, now: Millis) -> Outcome {
+        if self.access == Access::World {
+            return Err(Rejection::InvitedOnly);
+        }
+        let speaker = self.member(id)?.clone();
+        let line = self.chat.say(&speaker, text, now)?;
+        Ok(vec![Message {
+            to: Audience::Everyone,
+            event: Event::Said { line },
+        }])
+    }
+
+    fn react(id: PlayerId, reaction: Reaction) -> Vec<Message> {
+        vec![Message {
+            to: Audience::Everyone,
+            event: Event::Reacted {
+                player: id,
+                reaction,
+            },
+        }]
+    }
+
     fn back_to_lobby(&mut self, id: PlayerId) -> Outcome {
         self.require_host(id)?;
         match self.stage {
@@ -403,6 +478,7 @@ impl Room {
             Stage::Playing(_) => return Err(Rejection::StillPlaying),
             Stage::Finished(_) => self.stage = Stage::Lobby,
         }
+        self.rematch.clear();
         self.players
             .retain(|_, player| player.presence != Presence::Gone);
         for player in self.players.values_mut() {
@@ -419,10 +495,11 @@ impl Room {
             let team = player.team;
             self.forfeit_if_abandoned(team);
         }
+        self.rematch.remove(&id);
         self.choose_host();
         self.plan_departure(now);
 
-        let mut messages = vec![self.roster_changed()];
+        let mut messages = self.settle_rematch(now);
         messages.extend(self.finish_if_over(now));
         messages
     }
@@ -510,6 +587,10 @@ impl Room {
 
     fn is_gathering(&self) -> bool {
         self.access == Access::World && self.stage == Stage::Lobby
+    }
+
+    fn has_enough_teams(&self) -> bool {
+        !self.settings.mode.needs_rivals() || self.online_teams().len() > 1
     }
 
     fn online_teams(&self) -> BTreeSet<TeamId> {

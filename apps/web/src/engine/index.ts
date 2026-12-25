@@ -16,9 +16,13 @@ export class Session {
     this.#game = game;
   }
 
-  static start(level: Level): Session {
+  static start(level: Level, mistakeLimit: number | null): Session {
     const seed = crypto.getRandomValues(new BigUint64Array(1))[0]!;
-    return new Session(Game.start(level, seed, now()));
+    return new Session(Game.start(level, seed, mistakeLimit, now()));
+  }
+
+  static daily(day: number): Session {
+    return new Session(Game.daily(day, now()));
   }
 
   static restore(saved: SavedGame): Session {

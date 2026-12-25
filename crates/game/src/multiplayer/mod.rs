@@ -1,3 +1,4 @@
+mod chat;
 mod contest;
 mod player;
 mod protocol;
@@ -7,6 +8,7 @@ mod rules;
 mod settings;
 mod view;
 
+pub use chat::{ChatLine, ChatText, InvalidChatText, Reaction};
 pub use contest::{Contest, Solve, Standing};
 pub use player::{InvalidName, Player, PlayerId, PlayerName, Presence, TeamId};
 pub use protocol::{Audience, CellNotes, Command, Event, Message, Rejection, Update};

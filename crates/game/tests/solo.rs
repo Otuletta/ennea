@@ -199,6 +199,50 @@ fn placing_a_digit_tidies_notes_and_undo_restores_them() {
 }
 
 #[test]
+fn automatic_notes_fill_the_blanks_and_ignore_mistakes() {
+    let mut session = start(Rules::default());
+    let (noted, wrong) = (cell(0, 2), cell(0, 3));
+    let own = Action::ToggleNotes {
+        cells: CellSet::of(noted),
+        digit: digit(1),
+    };
+    session.apply(own, Millis(1)).unwrap();
+    session.apply(misplace(&session, wrong), Millis(2)).unwrap();
+    session.apply(Action::FillNotes, Millis(3)).unwrap();
+
+    let board = session.board();
+    assert_eq!(board.notes(noted), DigitSet::of(digit(1)));
+    for cell in board.open().iter().filter(|&cell| cell != noted) {
+        assert!(board.notes(cell).contains(answer(&session, cell)));
+    }
+    assert_eq!(
+        session.apply(Action::FillNotes, Millis(4)),
+        Err(Rejection::NothingToChange)
+    );
+}
+
+#[test]
+fn the_player_chooses_how_many_mistakes_end_the_game() {
+    for limit in [Some(1), Some(3), Some(5), None] {
+        let mut session = start(Rules {
+            mistake_limit: limit,
+            ..Rules::default()
+        });
+        let empty = session.board().grid().empty();
+        for (cell, made) in empty.iter().take(12).zip(1..) {
+            assert_eq!(session.status(), Status::Playing);
+            session.apply(misplace(&session, cell), Millis(1)).unwrap();
+            if limit == Some(made) {
+                break;
+            }
+        }
+        let expected = limit.map_or(Status::Playing, |_| Status::Lost);
+        assert_eq!(session.status(), expected);
+        assert_eq!(session.mistakes(), limit.unwrap_or(12));
+    }
+}
+
+#[test]
 fn toggling_notes_on_several_cells_levels_them_first() {
     let mut session = start(Rules::default());
     let (left, right) = (cell(0, 2), cell(0, 3));

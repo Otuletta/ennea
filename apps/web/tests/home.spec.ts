@@ -1,4 +1,5 @@
 import { MEDIUM, savedGame } from './puzzles';
+import { solve } from './solver';
 import { expect, test } from './support';
 
 test('has its name and its icons', async ({ page, request }) => {
@@ -25,6 +26,23 @@ test('starts a game of the chosen level and remembers it', async ({ page, table 
 
   await page.goto('/');
   await expect(chosen).toHaveText('Experto');
+});
+
+test('the mistakes allowed are chosen before playing and remembered', async ({ page, table }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Límite de fallos: 3 fallos' }).click();
+  await page.getByRole('radio', { name: '1 fallo', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  await expect(table.cell(0)).toBeAttached();
+  const board = await table.digits();
+  const cell = board.indexOf(0);
+  await table.place(cell, (solve(board)[cell]! % 9) + 1);
+  await expect(page.getByRole('heading', { name: 'Se acabó' })).toBeVisible();
+  await expect(page.getByText('Has llegado a 1 fallo.')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Límite de fallos: 1 fallo' })).toBeVisible();
 });
 
 test('a level chosen inside a game is remembered too', async ({ page, table }) => {

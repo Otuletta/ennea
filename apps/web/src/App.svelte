@@ -1,6 +1,7 @@
 <script lang="ts">
   import { account } from './account/account.svelte';
   import InvitationNotice from './components/InvitationNotice.svelte';
+  import { dailyGame } from './daily/daily-game.svelte';
   import { friends } from './friends/friends.svelte';
   import Horizon from './layout/Horizon.svelte';
   import { layout } from './layout/layout.svelte';
@@ -11,6 +12,7 @@
   import Online from './screens/online/Online.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
+  import { currentGame } from './solo/current-game.svelte';
 
   const route = $derived(router.current);
   const room = $derived(route.screen === 'room' ? route.code : null);
@@ -29,7 +31,9 @@
 <svelte:window onpopstate={() => router.sync()} />
 
 {#if route.screen === 'solo'}
-  <SoloScreen />
+  <SoloScreen game={currentGame()} />
+{:else if route.screen === 'daily'}
+  <SoloScreen game={dailyGame()} />
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
 {:else if route.screen === 'online' || route.screen === 'search'}

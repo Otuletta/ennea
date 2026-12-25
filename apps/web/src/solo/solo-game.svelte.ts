@@ -15,7 +15,8 @@ import { CELLS, cellsOf } from '../play/cells';
 import { placementIn } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 import { bestScores } from './best-scores.svelte';
-import { saveGame } from './storage';
+import { chosenLimit } from './preferences.svelte';
+import type { Shelf } from './shelf';
 
 const HINT_SAFE = new Set<Action['type']>(['requestHint', 'pause', 'resume']);
 const PHASES: Record<Status, Phase> = {
@@ -26,6 +27,7 @@ const PHASES: Record<Status, Phase> = {
 };
 
 export class SoloGame extends Play {
+  readonly #shelf: Shelf;
   #session: Session;
   #view = $state.raw() as GameView;
   #pendingHint = $state.raw<Hint | null>(null);
@@ -51,8 +53,9 @@ export class SoloGame extends Play {
     return square.kind === 'notes' ? square.value.length > 0 : !this.isSettled(this.selected);
   });
 
-  constructor(session: Session) {
+  constructor(session: Session, shelf: Shelf) {
     super();
+    this.#shelf = shelf;
     this.#session = session;
     this.#enter();
   }
@@ -62,7 +65,7 @@ export class SoloGame extends Play {
   }
 
   start(level: Level): void {
-    this.#session = Session.start(level);
+    this.#session = Session.start(level, chosenLimit.current);
     this.#enter();
   }
 
@@ -89,6 +92,10 @@ export class SoloGame extends Play {
     } else if (!this.completed.has(digit)) {
       this.#apply({ type: 'place', cell: this.selected, digit });
     }
+  }
+
+  fillNotes(): void {
+    this.#apply({ type: 'fillNotes' });
   }
 
   erase(): void {
@@ -119,8 +126,13 @@ export class SoloGame extends Play {
     if (this.view.status === 'playing') this.#apply({ type: 'pause' });
   }
 
+  resume(): void {
+    if (this.view.status === 'paused') this.#apply({ type: 'resume' });
+  }
+
   togglePause(): void {
-    this.#apply({ type: this.view.status === 'paused' ? 'resume' : 'pause' });
+    if (this.view.status === 'paused') this.resume();
+    else this.pause();
   }
 
   protected override findWrong(): number[] {
@@ -129,6 +141,12 @@ export class SoloGame extends Play {
 
   protected override findHint(): Hint | null {
     return this.hinting ? this.#pendingHint : null;
+  }
+
+  protected record(won: boolean, elapsed: number): void {
+    const { level, score } = this.#view;
+    if (won) bestScores.raise(level, score.total);
+    account.record({ level, won, seconds: Math.floor(elapsed / 1000), points: score.total });
   }
 
   #enter(): void {
@@ -159,7 +177,7 @@ export class SoloGame extends Play {
   #sync(): void {
     this.#view = this.#session.view();
     this.tick();
-    saveGame(this.#session.save());
+    this.#shelf.save(this.#session.save());
   }
 
   #react(events: GameEvent[]): void {
@@ -194,21 +212,15 @@ export class SoloGame extends Play {
           break;
         case 'won':
           lit.push(...CELLS);
-          this.#record(true, event.elapsed);
+          this.record(true, event.elapsed);
           break;
         case 'lost':
-          this.#record(false, event.elapsed);
+          this.record(false, event.elapsed);
           break;
       }
     }
 
     this.light(origin, lit, this.phase === 'solved');
-  }
-
-  #record(won: boolean, elapsed: number): void {
-    const { level, score } = this.#view;
-    if (won) bestScores.raise(level, score.total);
-    account.record({ level, won, seconds: Math.floor(elapsed / 1000), points: score.total });
   }
 
   #show(hint: Hint): void {

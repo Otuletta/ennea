@@ -7,12 +7,14 @@
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
   import ShareButton from '../../components/ShareButton.svelte';
-  import { SharedLink } from '../../components/shared-link.svelte';
+  import { Sharing } from '../../components/sharing.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { LEVELS, LINK_LABELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import { COPY_LABELS, LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import ChatButton from './chat/ChatButton.svelte';
+  import CopyCode from './CopyCode.svelte';
   import InviteList from './InviteList.svelte';
   import Seats from './Seats.svelte';
   import Setup from './Setup.svelte';
@@ -20,7 +22,7 @@
 
   let { room, onleave }: { room: Room; onleave: () => void } = $props();
 
-  const link = new SharedLink();
+  const link = new Sharing();
 
   let isChoosing = $state(false);
   let isInviting = $state(false);
@@ -39,7 +41,7 @@
   const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
   const status = $derived.by(() => {
     if (failed) return text.notOpened;
-    if (layout.isPhone && link.state !== 'idle') return LINK_LABELS[link.state];
+    if (layout.isPhone && link.state !== 'idle') return COPY_LABELS[link.state];
     return waitsForHost ? text.waitingForHost(room.host!.name) : text.share;
   });
 
@@ -52,19 +54,23 @@
 <Scene under={240}>
   {#snippet panel()}
     <Panel hero={room.code}>
-      {#snippet label()}{text.room}{/snippet}
+      {#snippet label()}
+        <div class="room">{text.room} <CopyCode code={room.code} /></div>
+      {/snippet}
       <div>{status}</div>
       {#snippet beside()}
         {#if layout.isPhone}
           <ShareButton
             isCopied={link.state === 'done'}
-            onshare={() => link.share(text.invited(room.code), location.href)}
+            onshare={() => link.share({ title: text.invited(room.code), url: location.href })}
           />
         {:else}
           <div class="copy">
             <Pill onclick={() => link.copy(location.href)}>
               <Icon name={link.state === 'done' ? 'check' : 'link'} size={22} />
-              <span aria-live="polite">{LINK_LABELS[link.state]}</span>
+              <span aria-live="polite">
+                {link.state === 'idle' ? text.copyLink : COPY_LABELS[link.state]}
+              </span>
             </Pill>
           </div>
         {/if}
@@ -122,6 +128,7 @@
   {/snippet}
 
   {#snippet corner()}
+    <ChatButton {room} />
     <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
     <ThemeButton />
   {/snippet}
@@ -136,6 +143,12 @@
 {/if}
 
 <style>
+  .room {
+    display: flex;
+    align-items: center;
+    gap: calc(14 * var(--u));
+  }
+
   .copy {
     margin-top: calc(20 * var(--u));
   }

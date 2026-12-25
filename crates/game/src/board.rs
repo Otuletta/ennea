@@ -109,6 +109,22 @@ impl Board {
         self.set_all(changes)
     }
 
+    pub(crate) fn fill_notes(&mut self, known: &Grid) -> Vec<Edit> {
+        let changes = self
+            .open()
+            .iter()
+            .map(|cell| (cell, Square::Notes(self.notes_or_candidates(cell, known))))
+            .collect();
+        self.set_all(changes)
+    }
+
+    pub(crate) fn notes_or_candidates(&self, cell: Cell, known: &Grid) -> DigitSet {
+        match self.notes(cell) {
+            DigitSet::EMPTY => known.candidates(cell),
+            notes => notes,
+        }
+    }
+
     pub(crate) fn toggle_notes(&mut self, cells: CellSet, digit: Digit) -> Vec<Edit> {
         let open = cells & self.open();
         let everywhere = open.iter().all(|cell| self.notes(cell).contains(digit));

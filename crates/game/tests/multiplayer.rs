@@ -1,8 +1,8 @@
 use proptest::prelude::*;
 use sudoku_core::{Cell, CellSet, Digit, Grid, solve};
 use sudoku_game::multiplayer::{
-    Access, Audience, Command, ContestView, Event, Mode, PlayerId, PlayerName, Rejection, Room,
-    Settings, StageView, Standing, TeamId, Update,
+    Access, Audience, ChatText, Command, ContestView, Event, Message, Mode, PlayerId, PlayerName,
+    Reaction, Rejection, Room, Settings, StageView, Standing, TeamId, Update,
 };
 use sudoku_game::{Award, Millis};
 use sudoku_solver::Level;
@@ -146,10 +146,10 @@ fn games_start_only_when_everything_is_in_place() {
     assert_eq!(start(&mut room, ANA), Err(Rejection::PlayersNotReady));
 
     let ready = Command::SetReady { ready: true };
-    room.handle(LEO, ready, Millis::ZERO).unwrap();
+    room.handle(LEO, ready.clone(), Millis::ZERO).unwrap();
     let together = Command::SwitchTeam { team: TeamId(0) };
     room.handle(LEO, together, Millis::ZERO).unwrap();
-    room.handle(LEO, ready, Millis::ZERO).unwrap();
+    room.handle(LEO, ready.clone(), Millis::ZERO).unwrap();
     assert_eq!(start(&mut room, ANA), Err(Rejection::NeedsRivals));
 
     let apart = Command::SwitchTeam { team: TeamId(1) };
@@ -167,7 +167,7 @@ fn nobody_plays_during_the_countdown() {
     let mut room = started(Mode::Race, &[ANA, LEO]);
     let command = next_answer(&room, ANA);
     assert_eq!(
-        room.handle(ANA, command, Millis(2_999)),
+        room.handle(ANA, command.clone(), Millis(2_999)),
         Err(Rejection::TooEarly)
     );
     assert!(room.handle(ANA, command, KICKOFF).is_ok());
@@ -272,7 +272,7 @@ fn conquest_rewards_whoever_solves_the_cell_first() {
     let mut room = started(Mode::Conquest, &[ANA, LEO]);
     let contested = next_answer(&room, ANA);
 
-    let award = award_in(&room.handle(ANA, contested, KICKOFF).unwrap());
+    let award = award_in(&room.handle(ANA, contested.clone(), KICKOFF).unwrap());
     assert!(award.points > 0);
     assert_eq!(
         room.handle(LEO, contested, KICKOFF),
@@ -477,6 +477,161 @@ fn rematches_use_a_new_puzzle() {
         .unwrap();
     room.handle(ANA, Command::Start, KICKOFF).unwrap();
     assert_ne!(contest(&room, ANA).board, first);
+}
+
+fn want_rematch(room: &mut Room, player: PlayerId, wanted: bool) -> Result<Update, Rejection> {
+    room.handle(player, Command::Rematch { wanted }, KICKOFF)
+}
+
+#[test]
+fn a_rematch_starts_when_everyone_wants_it() {
+    let mut room = started(Mode::Race, &[ANA, LEO, MIA]);
+    assert_eq!(
+        want_rematch(&mut room, ANA, true),
+        Err(Rejection::StillPlaying)
+    );
+    let first = contest(&room, ANA).board;
+    finish(&mut room, ANA, KICKOFF);
+
+    want_rematch(&mut room, ANA, true).unwrap();
+    want_rematch(&mut room, LEO, true).unwrap();
+    want_rematch(&mut room, LEO, false).unwrap();
+    assert_eq!(room.roster().rematch, [ANA].into());
+    want_rematch(&mut room, MIA, true).unwrap();
+    assert!(is_finished(&room));
+
+    want_rematch(&mut room, LEO, true).unwrap();
+    assert!(!is_finished(&room));
+    assert_ne!(contest(&room, ANA).board, first);
+    assert!(room.roster().rematch.is_empty());
+}
+
+#[test]
+fn a_rematch_does_not_wait_for_whoever_leaves() {
+    let mut room = started(Mode::Race, &[ANA, LEO, MIA]);
+    finish(&mut room, ANA, KICKOFF);
+    want_rematch(&mut room, ANA, true).unwrap();
+    want_rematch(&mut room, LEO, true).unwrap();
+    room.handle(MIA, Command::Leave, KICKOFF).unwrap();
+    assert_eq!(contest(&room, ANA).teams.len(), 2);
+
+    finish(&mut room, ANA, Millis(KICKOFF.0 * 2));
+    room.handle(ANA, Command::Rematch { wanted: true }, KICKOFF)
+        .unwrap();
+    room.disconnect(LEO, KICKOFF).unwrap();
+    assert!(is_finished(&room));
+}
+
+#[test]
+fn strangers_can_have_a_rematch() {
+    let mut room = gathering(Mode::Duel, &[ANA, LEO]);
+    let departure = room.next_tick().unwrap();
+    room.tick(departure).unwrap();
+    finish(&mut room, ANA, departure + KICKOFF);
+    want_rematch(&mut room, LEO, true).unwrap();
+    want_rematch(&mut room, ANA, true).unwrap();
+    assert!(!is_finished(&room));
+}
+
+fn line(text: &str) -> Command {
+    let text = ChatText::try_from(text.to_owned()).unwrap();
+    Command::Say { text }
+}
+
+#[test]
+fn chat_lines_are_trimmed_and_validated() {
+    let text = |text: &str| ChatText::try_from(text.to_owned());
+    assert_eq!(text("  vamos ").unwrap().as_str(), "vamos");
+    for invalid in ["", "  ", "a\nb", &"x".repeat(ChatText::LONGEST + 1)] {
+        assert!(text(invalid).is_err());
+    }
+}
+
+#[test]
+fn chats_last_for_as_long_as_the_room() {
+    let mut room = lobby(Mode::Race, &[ANA, LEO]);
+    room.handle(ANA, line("hola"), Millis::ZERO).unwrap();
+    let update = room.handle(LEO, line("vamos"), Millis::ZERO).unwrap();
+    assert!(matches!(
+        &update.messages[..],
+        [Message { to: Audience::Everyone, event: Event::Said { line } }]
+            if line.id == 2 && line.player == LEO
+    ));
+
+    room.handle(LEO, Command::Leave, Millis::ZERO).unwrap();
+    let said: Vec<_> = room
+        .chat()
+        .map(|line| (line.name.as_str(), line.text.as_str()))
+        .collect();
+    assert_eq!(said, [("player", "hola"), ("player", "vamos")]);
+    assert_eq!(room.view(ANA).unwrap().said, 2);
+}
+
+#[test]
+fn nobody_can_flood_the_chat() {
+    let mut room = lobby(Mode::Race, &[ANA, LEO]);
+    for _ in 0..6 {
+        room.handle(ANA, line("hola"), Millis::ZERO).unwrap();
+    }
+    assert_eq!(
+        room.handle(ANA, line("hola"), Millis(9_999)),
+        Err(Rejection::TooFast)
+    );
+    assert!(room.handle(LEO, line("hola"), Millis(9_999)).is_ok());
+    assert!(room.handle(ANA, line("hola"), Millis(10_000)).is_ok());
+
+    for second in (20..1_000).step_by(10) {
+        room.handle(ANA, line("hola"), Millis::from_secs(second))
+            .unwrap();
+    }
+    assert_eq!(room.chat().count(), 60);
+}
+
+#[test]
+fn strangers_only_react() {
+    let mut room = gathering(Mode::Race, &[ANA, LEO]);
+    assert_eq!(
+        room.handle(ANA, line("hola"), Millis::ZERO),
+        Err(Rejection::InvitedOnly)
+    );
+    let reaction = Reaction::Clap;
+    let update = room
+        .handle(ANA, Command::React { reaction }, Millis::ZERO)
+        .unwrap();
+    let reacted = Event::Reacted {
+        player: ANA,
+        reaction,
+    };
+    assert_eq!(update.messages[0].event, reacted);
+    assert!(reacted.is_fleeting());
+}
+
+#[test]
+fn rooms_saved_before_the_chat_still_open() {
+    let room = lobby(Mode::Race, &[ANA, LEO]);
+    let mut saved = serde_json::to_value(&room).unwrap();
+    let fields = saved.as_object_mut().unwrap();
+    fields.remove("chat").unwrap();
+    fields.remove("rematch").unwrap();
+    assert_eq!(serde_json::from_value::<Room>(saved).unwrap(), room);
+}
+
+#[test]
+fn automatic_notes_reach_the_whole_team() {
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    let update = room.handle(ANA, Command::FillNotes, KICKOFF).unwrap();
+    assert_eq!(update.messages[0].to, Audience::Team(TeamId(0)));
+
+    let board = contest(&room, ANA).board;
+    let solution = solution(&room, ANA);
+    for cell in board.open().iter() {
+        assert!(board.notes(cell).contains(solution.get(cell).unwrap()));
+    }
+    assert_ne!(contest(&room, LEO).board, board);
+    assert_eq!(
+        room.handle(ANA, Command::FillNotes, KICKOFF),
+        Err(Rejection::NothingToChange)
+    );
 }
 
 #[test]
@@ -760,6 +915,10 @@ fn commands() -> impl Strategy<Value = Command> {
         }),
         1 => cells.clone().prop_map(|cell| Command::Ping { cell }),
         1 => cells.prop_map(|cell| Command::Aim { cell }),
+        1 => Just(Command::FillNotes),
+        1 => Just(line("hola")),
+        1 => Just(Command::React { reaction: Reaction::Fire }),
+        2 => any::<bool>().prop_map(|wanted| Command::Rematch { wanted }),
         3 => any::<bool>().prop_map(|ready| Command::SetReady { ready }),
         1 => (0u8..20).prop_map(|team| Command::SwitchTeam { team: TeamId(team) }),
         3 => Just(Command::Start),

@@ -234,11 +234,23 @@ impl Contest {
         cells: CellSet,
         digit: Digit,
     ) -> Result<Vec<Edit>, Rejection> {
+        self.change_notes(team, |board| board.toggle_notes(cells, digit))
+    }
+
+    pub(super) fn fill_notes(&mut self, team: TeamId) -> Result<Vec<Edit>, Rejection> {
+        self.change_notes(team, |board| board.fill_notes(&board.grid()))
+    }
+
+    fn change_notes(
+        &mut self,
+        team: TeamId,
+        change: impl FnOnce(&mut Board) -> Vec<Edit>,
+    ) -> Result<Vec<Edit>, Rejection> {
         let side = self.sides.get_mut(&team).ok_or(Rejection::UnknownTeam)?;
         if !side.is_playing() {
             return Err(Rejection::Eliminated);
         }
-        let edits = side.board.toggle_notes(cells, digit);
+        let edits = change(&mut side.board);
         if edits.is_empty() {
             Err(Rejection::NothingToChange)
         } else {

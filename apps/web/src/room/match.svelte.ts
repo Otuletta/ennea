@@ -207,6 +207,10 @@ export class Match extends Play {
     }
   }
 
+  fillNotes(): void {
+    this.#link.send({ type: 'fillNotes' });
+  }
+
   ping(): void {
     this.#link.send({ type: 'ping', cell: this.selected });
   }

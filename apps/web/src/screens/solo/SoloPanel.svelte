@@ -2,6 +2,7 @@
   import Panel from '../../components/Panel.svelte';
   import ScoreLine from '../../components/ScoreLine.svelte';
   import { rise } from '../../components/transitions';
+  import { DailyGame } from '../../daily/daily-game.svelte';
   import { layout } from '../../layout/layout.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { clock, text } from '../../text/es';
@@ -30,7 +31,13 @@
 {/snippet}
 
 <Panel hero={clock(game.seconds)} heroRole="timer">
-  {#snippet label()}<LevelMenu {game} />{/snippet}
+  {#snippet label()}
+    {#if game instanceof DailyGame}
+      <h1>{text.dailyLevel(game.view.level)}</h1>
+    {:else}
+      <LevelMenu {game} />
+    {/if}
+  {/snippet}
 
   {#if !layout.isPhone}{@render points()}{/if}
   {#if isTold}
@@ -55,6 +62,11 @@
 </Panel>
 
 <style>
+  h1 {
+    margin: 0;
+    font: inherit;
+  }
+
   .mistakes {
     color: var(--wrong);
   }

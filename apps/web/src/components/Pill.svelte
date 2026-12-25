@@ -35,7 +35,7 @@
   }
 
   .large {
-    height: max(44px, calc(70 * var(--u)));
+    height: var(--pill-height, max(44px, calc(70 * var(--u))));
     padding: 0 calc(38 * var(--u));
     font-size: max(15px, calc(22 * var(--u)));
   }

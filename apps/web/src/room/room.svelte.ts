@@ -13,12 +13,14 @@ import {
   type TeamId,
 } from '@sudoku/model';
 
+import { text } from '../text/es';
 import { socketUrl } from './api';
 import { Connection } from './connection';
 import { forgetSeat, identity, seatIn, type Seat } from './identity.svelte';
 import { Match, type MatchLink } from './match.svelte';
 import { MOST_PLAYERS, TRAITS } from './modes';
 import { ServerClock } from './server-clock';
+import { Talk } from './talk.svelte';
 import { Teams } from './teams';
 
 export type RoomEnd = 'missing' | 'full' | 'started' | 'replaced' | 'left' | 'failed';
@@ -37,6 +39,7 @@ const REFUSED_ENTRY: Partial<Record<RoomRejection['reason'], RoomEnd>> = {
 
 export class Room implements MatchLink {
   readonly code: string;
+  readonly talk: Talk;
   readonly #seat: Seat;
   readonly #clock = new ServerClock();
   readonly #connection: Connection;
@@ -65,6 +68,7 @@ export class Room implements MatchLink {
         host: null,
         players: [],
         departsAt: null,
+        rematch: [],
       },
       this.#you,
     ),
@@ -76,6 +80,15 @@ export class Room implements MatchLink {
     TRAITS[this.settings.mode].hasRivals && this.teams.sides.length < 2,
   );
   readonly access = $derived<Access>(this.#view?.roster.access ?? 'invited');
+  readonly isChatty = $derived(this.access === 'invited');
+  readonly #online = $derived(this.players.filter(({ presence }) => presence === 'online'));
+  readonly #rematch = $derived(this.#view?.roster.rematch ?? []);
+  readonly wantsRematch = $derived(this.#rematch.includes(this.#you));
+  readonly isAskedForRematch = $derived(this.#rematch.length > 0 && !this.wantsRematch);
+  readonly undecided = $derived(this.#online.filter(({ id }) => !this.#rematch.includes(id)));
+  readonly canRepeat = $derived(
+    !TRAITS[this.settings.mode].hasRivals || new Set(this.#online.map(({ team }) => team)).size > 1,
+  );
   readonly departsAt = $derived(this.#view?.roster.departsAt ?? null);
   readonly seats = $derived(
     this.access === 'world' && this.settings.mode === 'duel' ? 2 : MOST_PLAYERS,
@@ -89,6 +102,10 @@ export class Room implements MatchLink {
   constructor(code: string) {
     this.code = code;
     this.#seat = seatIn(code);
+    this.talk = new Talk(
+      (message) => this.#connection.send(message),
+      (player) => player === this.#you,
+    );
     this.#connection = new Connection(socketUrl(code), {
       greeting: () => ({ type: 'join', name: identity.name, ...this.#seat }),
       onMessage: (message) => this.#receive(message),
@@ -129,6 +146,10 @@ export class Room implements MatchLink {
     this.send({ type: 'setReady', ready: !this.me?.ready });
   }
 
+  askForRematch(wanted: boolean): void {
+    this.send({ type: 'rematch', wanted });
+  }
+
   leave(): void {
     this.send({ type: 'leave' });
     this.#finish('left');
@@ -141,6 +162,7 @@ export class Room implements MatchLink {
   #lose(): void {
     this.isOnline = false;
     this.#clock.forget();
+    this.talk.lose();
   }
 
   #receive(message: ServerMessage): void {
@@ -160,16 +182,22 @@ export class Room implements MatchLink {
       case 'recap':
         this.recap = message.recap;
         break;
+      case 'chat':
+        this.talk.load(message.lines);
+        break;
     }
   }
 
   #update(view: RoomView | null, events: RoomEvent[]): void {
     if (!view) {
-      events.forEach((event) => this.match?.react(event));
+      events.forEach((event) => this.#notice(event));
       return;
     }
     if (this.#view && view.version < this.#view.version) return;
+    const wanted = this.#view?.roster.rematch ?? view.roster.rematch;
     this.#view = view;
+    this.#listen(events, view.said);
+    this.#announceRematch(view.roster.rematch.filter((player) => !wanted.includes(player)));
     const isReturning = this.#isReturning;
     this.#isReturning = false;
     const { stage } = view;
@@ -185,12 +213,37 @@ export class Room implements MatchLink {
       if (isReturning) this.match.resume();
     } else {
       this.recap = null;
+      this.talk.hush();
       this.match = new Match(this, stage.contest, standings);
     }
     if (standings && !this.recap) this.#connection.send({ type: 'recap' });
   }
 
+  #notice(event: RoomEvent): void {
+    if (event.type === 'reacted') {
+      this.talk.watch(event.player, this.teams.nameOf(event.player), event.reaction);
+    } else {
+      this.match?.react(event);
+    }
+  }
+
+  #listen(events: RoomEvent[], said: number): void {
+    for (const event of events) if (event.type === 'said') this.talk.hear(event.line);
+    this.talk.catchUp(said);
+  }
+
+  #announceRematch(players: PlayerId[]): void {
+    for (const player of players) {
+      if (player === this.#you) continue;
+      this.talk.announce(player, this.teams.nameOf(player), text.wantsRematch);
+    }
+  }
+
   #refuse(rejection: RoomRejection): void {
+    if (rejection.reason === 'tooFast') {
+      this.talk.slowDown();
+      return;
+    }
     const refusedEntry = this.me ? undefined : REFUSED_ENTRY[rejection.reason];
     if (refusedEntry) this.#finish(refusedEntry);
     else this.match?.refuse(rejection);

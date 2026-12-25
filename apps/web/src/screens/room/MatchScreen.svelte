@@ -18,6 +18,8 @@
   import type { Room } from '../../room/room.svelte';
   import { TRAITS } from '../../room/modes';
   import { LEVELS, MODES, clock, text } from '../../text/es';
+  import ChatButton from './chat/ChatButton.svelte';
+  import { chatEntry } from './chat/entry';
   import { describeOutcome } from './outcome';
   import BlockWashes from './BlockWashes.svelte';
   import Countdown from './Countdown.svelte';
@@ -43,6 +45,7 @@
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
   const isEliminated = $derived(match.mine?.eliminated ?? false);
   const isOut = $derived(verdict !== null || isEliminated);
+  const chat = $derived(chatEntry(room));
   const standing = $derived.by(() => {
     if (room.mode === 'duel') return text.lead(match.lead);
     if (room.mode === 'lines')
@@ -134,6 +137,7 @@
       <div class="tools" role="toolbar" aria-label={text.tools}>
         {#if hasMates}
           <ToolButton
+            stacked
             icon="ping"
             shortcut={SHORTCUTS.ping}
             label={text.ping}
@@ -142,6 +146,7 @@
           />
         {/if}
         <ToolButton
+          stacked
           icon="notes"
           shortcut={SHORTCUTS.notes}
           title={text.notesTip}
@@ -150,11 +155,30 @@
           disabled={!isPlaying}
           onclick={() => match.toggleNoting()}
         />
+        <ToolButton
+          stacked
+          icon="autoNotes"
+          shortcut={SHORTCUTS.autoNotes}
+          title={text.autoNotesTip}
+          label={layout.isTurned ? text.autoNotesShort : text.autoNotes}
+          disabled={!isPlaying || !match.hasBlanks}
+          onclick={() => match.fillNotes()}
+        />
+        {#if layout.isUpright}
+          <ToolButton
+            icon={chat.icon}
+            label={chat.name}
+            title={chat.label}
+            badge={room.talk.unread}
+            onclick={() => room.talk.open()}
+          />
+        {/if}
       </div>
     {/if}
   {/snippet}
 
   {#snippet corner()}
+    {#if !layout.isUpright || isOut}<ChatButton {room} />{/if}
     <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
     <ThemeButton />
   {/snippet}
@@ -175,7 +199,7 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: calc(12 * var(--u));
+    gap: calc(6 * var(--u));
     height: calc(78 * var(--u));
   }
 
@@ -197,8 +221,9 @@
     }
 
     .tools {
-      flex-direction: column;
-      justify-content: space-evenly;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: minmax(0, 1fr);
     }
 
     .news {
@@ -210,10 +235,17 @@
     align-self: center;
     width: calc(100% - 3 * var(--key) - 10 * var(--u));
     height: calc(3 * var(--key));
+
+    > :global(:last-child:nth-child(odd)) {
+      grid-column: span 2;
+    }
   }
 
   :global([data-layout~='turned']) .tools {
-    flex-direction: row;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
     height: max(76px, calc(100 * var(--u)));
   }
 </style>

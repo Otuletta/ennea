@@ -14,9 +14,12 @@ const COMMAND = /Mac|iPad|iPhone/.test(navigator.platform)
 export const SHORTCUTS = {
   hint: { keys: 'H', shown: 'H' },
   notes: { keys: 'N', shown: 'N' },
+  autoNotes: { keys: 'Shift+N', shown: '⇧N' },
+  chat: { keys: 'C', shown: 'C' },
   ping: { keys: 'Space', shown: '␣' },
   erase: { keys: 'Backspace', shown: '⌫' },
   undo: { keys: `${COMMAND.key}+Z`, shown: `${COMMAND.shown}Z` },
+  redo: { keys: `Shift+${COMMAND.key}+Z`, shown: `⇧${COMMAND.shown}Z` },
 } satisfies Record<string, Shortcut>;
 
 const MOVES: Record<string, [rows: number, columns: number]> = {
@@ -43,5 +46,7 @@ export function playCommand(event: KeyboardEvent, play: Play): Command | undefin
 
   const move = MOVES[event.code];
   if (move) return () => play.move(...move);
-  if (event.code === 'KeyN') return () => play.toggleNoting();
+  if (event.code === 'KeyN') {
+    return () => (event.shiftKey ? play.fillNotes() : play.toggleNoting());
+  }
 }

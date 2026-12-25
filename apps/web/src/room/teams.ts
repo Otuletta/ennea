@@ -13,6 +13,7 @@ export interface Side {
 }
 
 export const OWN_TINT = 'var(--mine)';
+const UNKNOWN_TINT = 'var(--soft)';
 const tint = (index: number) => `var(--tint-${index % TINTS})`;
 const ALL_TINTS = Array.from({ length: TINTS }, (_, index) => tint(index));
 
@@ -56,7 +57,7 @@ export class Teams {
   tintOfPlayer(id: PlayerId): string {
     if (id === this.#you) return OWN_TINT;
     const player = this.#roster.players.find((candidate) => candidate.id === id);
-    if (!player) return OWN_TINT;
+    if (!player) return UNKNOWN_TINT;
     if (player.team !== this.mine?.team) return tint(player.team);
     return this.#mateTints[this.mine!.players.indexOf(player) % this.#mateTints.length]!;
   }

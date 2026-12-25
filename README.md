@@ -64,6 +64,12 @@ A streak multiplies them: twice after 10 correct digits in a row, three times af
 
 Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minutes, depending on the level. A room pays them to the winner, unless the rivals just left. The best win of each level is kept as the record.
 
+## Playing alone
+
+Before starting, the player chooses a level and how many mistakes end the game: 1, 3, 5, 10 or no limit. Three hints explain the next step. Notes can be taken by hand or filled in all at once with every digit that fits, and any move can be undone and redone.
+
+The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, which is kept on the device, and the result can be shared without giving the puzzle away.
+
 ## Multiplayer
 
 | Mode        | Rules                                                                                            |
@@ -81,6 +87,8 @@ There are two ways in:
 
 - **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
 - **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
+
+Friends in a room can write to each other, and everybody can send quick reactions. Strangers only get the reactions. After a match, another one starts with the same players as soon as all of them ask for a rematch.
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 

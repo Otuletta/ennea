@@ -102,6 +102,7 @@ function isKnown(message: ClientMessage): boolean {
       );
     case 'command':
       return typeof message.command === 'object';
+    case 'chat':
     case 'recap':
       return true;
     default:

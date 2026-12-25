@@ -20,7 +20,7 @@ export class Table {
   }
 
   tool(name: string | RegExp): Locator {
-    return this.page.getByRole('toolbar').getByRole('button', { name });
+    return this.page.getByRole('toolbar').getByRole('button', { name, exact: true });
   }
 
   async place(index: number, digit: number): Promise<void> {

@@ -3,14 +3,20 @@
 
   import AccountButton from '../../components/AccountButton.svelte';
   import Avatar from '../../components/Avatar.svelte';
+  import Dropdown from '../../components/Dropdown.svelte';
+  import Icon from '../../components/Icon.svelte';
+  import LimitPicker from '../../components/LimitPicker.svelte';
   import Logo from '../../components/Logo.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
+  import { today } from '../../daily/calendar';
+  import { dailyGame } from '../../daily/daily-game.svelte';
+  import { dailyRecord } from '../../daily/record.svelte';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import Relief from '../../relief/Relief.svelte';
-  import { chosenLevel } from '../../solo/chosen-level.svelte';
   import { discardGame, startGame, unfinishedGame } from '../../solo/current-game.svelte';
+  import { chosenLevel, chosenLimit } from '../../solo/preferences.svelte';
   import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
   import LevelPicker from './LevelPicker.svelte';
   import PlayButton from './PlayButton.svelte';
@@ -22,6 +28,7 @@
 
   let unfinished = $state.raw(unfinishedGame());
 
+  const isDailyDone = $derived(dailyRecord.has(today()));
   const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline));
 
   function step(by: 1 | -1) {
@@ -35,8 +42,13 @@
   }
 
   function resume() {
-    if (unfinished?.phase === 'hidden') unfinished.togglePause();
+    unfinished?.resume();
     router.go({ screen: 'solo' });
+  }
+
+  function playDaily() {
+    dailyGame().resume();
+    router.go({ screen: 'daily' });
   }
 
   function discard() {
@@ -46,7 +58,11 @@
 </script>
 
 {#snippet ways()}
-  <nav aria-label={text.together}>
+  <nav aria-label={text.moreWays}>
+    <button aria-label={isDailyDone ? text.dailyDone : text.daily} onclick={playDaily}>
+      {layout.isPhone ? text.dailyShort : text.daily}
+      {#if isDailyDone}<Icon name="check" size={22} />{/if}
+    </button>
     <button onclick={() => router.go({ screen: 'online' })}>{text.online}</button>
     <button onclick={() => router.go({ screen: 'friends' })}>
       {text.friends}
@@ -88,7 +104,17 @@
         onplay={play}
       />
       {#if layout.isUpright}<p>{LEVEL_DETAILS[chosenLevel.current]}</p>{/if}
-      <PlayButton label={unfinished ? text.newGame : text.play} onclick={play} />
+      <div class="start">
+        <Dropdown
+          above
+          shown={text.limit(chosenLimit.current)}
+          label="{text.mistakeLimit}: {text.limit(chosenLimit.current)}"
+          title={text.mistakeLimit}
+        >
+          <div class="limits"><LimitPicker /></div>
+        </Dropdown>
+        <PlayButton label={unfinished ? text.newGame : text.play} onclick={play} />
+      </div>
     </div>
     {#if layout.isUpright}{@render ways()}{/if}
   </div>
@@ -153,6 +179,10 @@
   }
 
   nav button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
     min-height: max(40px, calc(54 * var(--u)));
     padding: 0 calc(14 * var(--u));
     border-radius: calc(30 * var(--u));
@@ -165,7 +195,6 @@
   small {
     display: inline-block;
     min-width: 1.6em;
-    margin-left: 0.3em;
     padding: 0 0.4em;
     border-radius: 1em;
     background: var(--amber);
@@ -180,8 +209,6 @@
     --avatar: 1.5em;
 
     display: inline-flex;
-    margin-left: 0.35em;
-    vertical-align: middle;
   }
 
   .faces > :global(.avatar + .avatar) {
@@ -220,6 +247,19 @@
       inset 0 1px 0 var(--edge),
       inset 0 0 0 1px var(--hair),
       0 calc(30 * var(--u)) calc(60 * var(--u)) calc(-24 * var(--u)) var(--shade);
+  }
+
+  .start {
+    --trigger-room: 0 calc(18 * var(--u));
+
+    display: flex;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    font-size: max(14px, calc(22 * var(--u)));
+  }
+
+  .start > :global(:last-child) {
+    flex: 1;
   }
 
   :global([data-layout='tall']) {
@@ -289,6 +329,12 @@
       gap: calc(6 * var(--u));
       padding: calc(6 * var(--u));
     }
+
+    .start {
+      --trigger-room: 0 calc(8 * var(--u));
+
+      font-size: max(13px, calc(18 * var(--u)));
+    }
   }
 
   :global([data-layout~='upright']) {
@@ -340,13 +386,25 @@
       color: var(--soft);
     }
 
+    .start {
+      --trigger-height: max(50px, calc(78 * var(--u)));
+      --trigger-ground: color-mix(in srgb, var(--ink) 9%, transparent);
+
+      gap: calc(12 * var(--u));
+      font-size: max(15px, calc(21 * var(--u)));
+    }
+
+    .limits {
+      margin: 0 calc(10 * var(--u));
+    }
+
     nav {
       margin: 0;
       gap: calc(12 * var(--u));
     }
 
     nav button {
-      flex: 1;
+      flex: auto;
       min-height: max(44px, calc(65 * var(--u)));
       background: color-mix(in srgb, var(--ink) 9%, transparent);
       font-size: max(15px, calc(21 * var(--u)));

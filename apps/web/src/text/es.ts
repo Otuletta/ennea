@@ -1,4 +1,13 @@
-import type { Award, Level, Mode, Person, RecordView, Score, SignInWay } from '@sudoku/model';
+import type {
+  Award,
+  Level,
+  Mode,
+  Person,
+  Reaction,
+  RecordView,
+  Score,
+  SignInWay,
+} from '@sudoku/model';
 
 import { count, list } from './lists';
 
@@ -38,6 +47,15 @@ export const MODE_DETAILS: Record<Mode, string> = {
   coop: 'Todos juntos en el mismo tablero.',
 };
 
+export const REACTIONS: Record<Reaction, { face: string; name: string }> = {
+  clap: { face: '👏', name: 'Aplauso' },
+  fire: { face: '🔥', name: 'Fuego' },
+  laugh: { face: '😂', name: 'Risa' },
+  wow: { face: '😮', name: 'Asombro' },
+  cry: { face: '😭', name: 'Llanto' },
+  hurry: { face: '⏳', name: 'Date prisa' },
+};
+
 export const WAYS: Record<SignInWay, string> = {
   google: 'Google',
   apple: 'Apple',
@@ -58,8 +76,7 @@ export function codeProblem({ status, code }: { status: number; code: string }):
   return CODE_PROBLEMS[code] ?? text.notOpened;
 }
 
-export const LINK_LABELS = {
-  idle: 'Copiar enlace',
+export const COPY_LABELS = {
   done: 'Copiado',
   failed: 'No se ha podido copiar',
 };
@@ -67,12 +84,26 @@ export const LINK_LABELS = {
 export const text = {
   newGame: 'Nueva partida',
   losesProgress: 'La partida actual se perderá.',
+  mistakeLimit: 'Límite de fallos',
+  limit: (limit: number | null) =>
+    limit === null ? 'Sin límite' : count(limit, 'fallo', 'fallos'),
+  daily: 'Sudoku del día',
+  dailyShort: 'Del día',
+  dailyDone: 'Sudoku del día, resuelto',
+  dailyLevel: (level: Level) => `Sudoku del día, ${LEVELS[level].toLowerCase()}`,
+  streak: (days: number) => (days > 1 ? `Llevas ${days} días seguidos.` : 'Mañana tienes otro.'),
+  shareResult: 'Compartir',
+  copyResult: 'Copiar resultado',
   hint: 'Pista',
   hintsLeft: (left: number) => (left === 0 ? 'Sin pistas' : count(left, 'pista', 'pistas')),
   notes: 'Notas',
   notesTip: 'Con Mayús y un número apuntas una sola nota.',
+  autoNotes: 'Autonotas',
+  autoNotesShort: 'Auto',
+  autoNotesTip: 'Apunta en cada casilla vacía los números que caben.',
   erase: 'Borrar',
   undo: 'Deshacer',
+  redo: 'Rehacer',
   pause: 'Pausar',
   resume: 'Seguir',
   lightMode: 'Modo claro',
@@ -122,7 +153,7 @@ export const text = {
   alone: 'Solo',
   online: 'Online',
   friends: 'Amigos',
-  together: 'Con más gente',
+  moreWays: 'Más formas de jugar',
   levels: 'Niveles',
   modes: 'Modos de juego',
   onlineAdvice: 'Busca rival o juega con tu gente.',
@@ -238,6 +269,8 @@ export const text = {
   invited: (code: string) => `Sala ${code}`,
   enter: 'Entrar',
   shareLink: 'Compartir enlace',
+  copyLink: 'Copiar enlace',
+  copyCode: 'Copiar código',
   share: 'Entra quien tenga el código o el enlace.',
   mode: 'Modo',
   level: 'Nivel',
@@ -257,6 +290,14 @@ export const text = {
     `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length > 3 ? names.length : list(names)}`,
   waitingForHost: (name: string) => `${name} empieza la partida.`,
   leaveRoom: 'Salir de la sala',
+
+  chat: 'Chat',
+  unreadChat: (lines: number) => `Chat, ${count(lines, 'mensaje nuevo', 'mensajes nuevos')}`,
+  reactions: 'Reacciones',
+  message: 'Mensaje',
+  writeMessage: 'Escribe algo',
+  nothingSaid: 'Aún no ha escrito nadie.',
+  tooFast: 'Vas muy rápido. Espera un momento.',
 
   findMatch: 'Buscar partida',
   lookingFor: 'Buscamos a alguien que quiera jugar a lo mismo.',
@@ -301,6 +342,11 @@ export const text = {
   teamDefeat: (names: string) => `Ganan ${names}`,
   tie: 'Empate',
   standings: 'Clasificación',
+  rematch: 'Revancha',
+  acceptRematch: 'Aceptar revancha',
+  wantsRematch: 'Quiere la revancha',
+  waitingRematch: (names: string[]) =>
+    `Esperando a ${names.length > 2 ? names.length : list(names)}`,
   backToRoom: 'Volver a la sala',
   hostDecides: (name: string) => `Cuando ${name} vuelva a la sala, irás también.`,
 

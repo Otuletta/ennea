@@ -23,8 +23,10 @@
   import Stuck from '../review/Stuck.svelte';
   import Timeline from '../review/Timeline.svelte';
   import { describeOutcome } from './outcome';
+  import ChatButton from './chat/ChatButton.svelte';
   import Ranking from './Ranking.svelte';
   import { playerTracks, teamTracks } from './recap-tracks';
+  import Rematch from './Rematch.svelte';
 
   const ROOM = 360;
   const LESSON_ROOM = 340;
@@ -118,11 +120,12 @@
 {/snippet}
 
 {#snippet next()}
+  <Rematch {room} />
   {#if room.access === 'world'}
-    <Pill large main onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
+    <Pill large onclick={() => onsearch(room.settings)}>{text.searchAnother}</Pill>
   {:else if room.isHost}
-    <Pill large main onclick={() => room.send({ type: 'backToLobby' })}>{text.backToRoom}</Pill>
-  {:else if room.host}
+    <Pill large onclick={() => room.send({ type: 'backToLobby' })}>{text.backToRoom}</Pill>
+  {:else if room.host && !layout.isPhone}
     <p class="wait">{text.hostDecides(room.host.name)}</p>
   {/if}
 {/snippet}
@@ -141,8 +144,8 @@
           )}{/if}
       {/snippet}
       {#if !layout.isPhone}<h1>{outcome}</h1>{/if}
-      {#if layout.isUpright}
-        {@render total()}
+      {#if layout.isPhone}
+        {#if layout.isUpright || !(sharesBoard || replay.stall)}{@render total()}{/if}
       {:else if !layout.isPhone && !replay.stall}
         <div class="tally">
           <ScoreLine score={match.score} />
@@ -170,7 +173,7 @@
         {#if replay.stall}
           {@render highlights()}
         {:else}
-          {@render total()}
+          {#if sharesBoard}{@render total()}{/if}
           {@render ranking()}
         {/if}
       </div>
@@ -203,6 +206,7 @@
   {/snippet}
 
   {#snippet corner()}
+    <ChatButton {room} />
     <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
     <ThemeButton />
   {/snippet}
@@ -222,8 +226,9 @@
   .next {
     display: grid;
     flex: none;
-    align-items: center;
-    height: calc(78 * var(--u));
+    justify-items: end;
+    gap: calc(12 * var(--u));
+    margin-top: calc(20 * var(--u));
   }
 
   .total {
@@ -259,6 +264,13 @@
     .bonus {
       margin: 0;
     }
+
+    .next {
+      --pill-height: calc(60 * var(--u));
+
+      gap: calc(8 * var(--u));
+      margin: 0;
+    }
   }
 
   :global([data-layout~='phone']) {
@@ -272,25 +284,20 @@
       align-self: start;
       gap: calc(14 * var(--u));
     }
+  }
 
-    .wait {
-      flex: 1;
-      max-width: none;
-      padding: calc(18 * var(--u)) 0;
-      font-size: max(14px, calc(20 * var(--u)));
-      text-align: center;
-    }
+  :global([data-layout~='turned']) .total {
+    font-size: max(13px, calc(19 * var(--u)));
+    line-height: 1.3;
+  }
+
+  :global([data-layout~='turned']) .companion .total {
+    margin: 0 calc(8 * var(--u));
   }
 
   :global([data-layout~='turned']) .review {
     padding-top: calc(12 * var(--u));
     gap: calc(8 * var(--u));
-
-    .total {
-      margin: 0 calc(8 * var(--u));
-      font-size: max(13px, calc(19 * var(--u)));
-      line-height: 1.3;
-    }
 
     &:not(.companion) {
       align-self: end;

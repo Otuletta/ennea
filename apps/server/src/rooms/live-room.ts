@@ -100,13 +100,8 @@ export class LiveRoom {
   }
 
   async #receive(connection: Connection, message: ClientMessage): Promise<void> {
-    if (message.type === 'recap') {
-      const recap = this.#journal.replica.recap();
-      if (recap) connection.send({ type: 'recap', recap });
-      return;
-    }
     const action = this.#actionFor(connection, message);
-    if (!action) return;
+    if (!action) return this.#answer(connection, message);
     try {
       const result = await this.#journal.commit(action);
       if (result.type === 'refused' && result.rejection) {
@@ -115,6 +110,16 @@ export class LiveRoom {
     } catch (error) {
       if (!(error instanceof InvalidAction)) throw error;
       connection.close(CloseCode.invalidMessage);
+    }
+  }
+
+  #answer(connection: Connection, { type }: ClientMessage): void {
+    if (connection.player === null) return;
+    const { replica } = this.#journal;
+    if (type === 'chat') connection.send({ type, lines: replica.chat() });
+    if (type === 'recap') {
+      const recap = replica.recap();
+      if (recap) connection.send({ type, recap });
     }
   }
 
@@ -224,6 +229,7 @@ export class LiveRoom {
         const { player } = connection;
         return player === null ? null : { type: 'command', player, command: message.command };
       }
+      case 'chat':
       case 'recap':
         return null;
     }

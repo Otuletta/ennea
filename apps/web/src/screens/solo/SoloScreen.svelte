@@ -9,16 +9,18 @@
   import Sparks from '../../components/Sparks.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { dissolve, land } from '../../components/transitions';
+  import { DailyGame } from '../../daily/daily-game.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { runKey } from '../../play/keyboard';
   import { Replay } from '../../replay/replay.svelte';
-  import { currentGame } from '../../solo/current-game.svelte';
   import { soloCommand } from '../../solo/keyboard';
+  import type { SoloGame } from '../../solo/solo-game.svelte';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
   import HintPills from './HintPills.svelte';
   import PauseVeil from './PauseVeil.svelte';
+  import ShareResult from './ShareResult.svelte';
   import SoloNotice from './SoloNotice.svelte';
   import SoloPanel from './SoloPanel.svelte';
   import SoloReview from './SoloReview.svelte';
@@ -26,11 +28,12 @@
 
   const ROOM = { play: 212, ending: 250, hint: 300 };
 
-  const game = currentGame();
+  let { game }: { game: SoloGame } = $props();
 
   let replay = $state.raw<Replay | null>(null);
 
   const isPaused = $derived(game.phase === 'hidden');
+  const daily = $derived(game instanceof DailyGame ? game : null);
   const isWon = $derived(game.phase === 'solved');
   const moment = $derived(game.isOver ? 'ending' : game.hint ? 'hint' : 'play');
 
@@ -70,7 +73,12 @@
 <svelte:document onvisibilitychange={pauseWhenHidden} />
 
 {#if replay}
-  <SoloReview level={game.view.level} {replay} onclose={closeReview} onagain={playAnother} />
+  <SoloReview
+    level={game.view.level}
+    {replay}
+    onclose={closeReview}
+    onagain={daily ? undefined : playAnother}
+  />
 {:else}
   <Scene under={ROOM[moment]}>
     {#snippet panel()}<SoloPanel {game} />{/snippet}
@@ -90,9 +98,13 @@
           {:else}
             <Pill large main onclick={() => game.retry()}>{text.retry}</Pill>
           {/if}
-          <Pill large main={isWon} onclick={() => game.start(game.view.level)}>
-            {text.playAnother}
-          </Pill>
+          {#if !daily}
+            <Pill large main={isWon} onclick={() => game.start(game.view.level)}>
+              {text.playAnother}
+            </Pill>
+          {:else if isWon}
+            <ShareResult game={daily} />
+          {/if}
         </Actions>
       {:else if !layout.isPhone}
         <div in:land out:dissolve><Dock play={game} /></div>

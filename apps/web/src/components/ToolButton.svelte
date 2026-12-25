@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Shortcut } from '../play/keyboard';
+  import Badge from './Badge.svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
   interface Props {
@@ -9,14 +10,26 @@
     pressed?: boolean;
     shortcut?: Shortcut;
     title?: string;
+    badge?: number;
+    stacked?: boolean;
     onclick: () => void;
   }
 
-  let { icon, label, disabled = false, pressed, shortcut, title, onclick }: Props = $props();
+  let {
+    icon,
+    label,
+    disabled = false,
+    pressed,
+    shortcut,
+    title,
+    badge = 0,
+    stacked = false,
+    onclick,
+  }: Props = $props();
 </script>
 
 <button
-  class={{ on: pressed }}
+  class={{ on: pressed, stacked }}
   aria-pressed={pressed}
   aria-keyshortcuts={shortcut?.keys}
   {title}
@@ -24,7 +37,10 @@
   {onclick}
 >
   {#if shortcut}<kbd aria-hidden="true">{shortcut.shown}</kbd>{/if}
-  <span>{label}</span><i><Icon name={icon} /></i>
+  <span>{label}</span><i>
+    <Icon name={icon} />
+    {#if badge > 0}<Badge amount={badge} />{/if}
+  </i>
 </button>
 
 <style>
@@ -41,6 +57,7 @@
   }
 
   i {
+    position: relative;
     display: grid;
     place-items: center;
     width: max(40px, calc(54 * var(--u)));
@@ -75,6 +92,24 @@
     }
   }
 
+  .stacked {
+    position: relative;
+    flex-direction: column-reverse;
+    gap: calc(7 * var(--u));
+    min-width: calc(80 * var(--u));
+
+    kbd {
+      position: absolute;
+      z-index: 1;
+      top: calc(36 * var(--u));
+      left: calc(50% + 12 * var(--u));
+      min-width: 1.6em;
+      padding: 0 0.4em;
+      border-radius: 0.5em;
+      background: var(--sheet-solid);
+    }
+  }
+
   .on {
     color: var(--ink);
   }
@@ -106,7 +141,7 @@
     button {
       flex-direction: column-reverse;
       gap: calc(8 * var(--u));
-      width: calc(150 * var(--u));
+      width: calc(114 * var(--u));
     }
   }
 
@@ -114,19 +149,29 @@
     button {
       flex-direction: column-reverse;
       justify-content: center;
-      gap: calc(6 * var(--u));
+      gap: calc(5 * var(--u));
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
       font-size: max(12px, calc(16 * var(--u)));
       line-height: 1.2;
     }
 
     i {
-      width: max(44px, calc(62 * var(--u)));
-      height: max(44px, calc(62 * var(--u)));
+      flex: 0 1 max(44px, calc(62 * var(--u)));
+      width: auto;
+      height: auto;
+      min-height: 0;
+      aspect-ratio: 1;
       background: var(--key-ground);
     }
 
     .on i {
       background: var(--lens);
     }
+  }
+
+  :global([data-layout~='turned']) button {
+    font-size: max(11px, calc(16 * var(--u)));
   }
 </style>
