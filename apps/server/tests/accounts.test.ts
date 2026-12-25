@@ -36,7 +36,7 @@ describe('signing in by email', () => {
   test('the code opens an account that every instance recognizes', async () => {
     const ana = await Member.byEmail(world, north, 'ana@example.com', '  Ana  ');
     const { profile } = await ana.account();
-    expect(profile).toEqual({ name: 'Ana', email: 'ana@example.com' });
+    expect(profile).toEqual({ name: 'Ana', email: 'ana@example.com', isNamed: false });
 
     const elsewhere = await fetch(`http://${south}/api/account`, {
       headers: { cookie: ana.cookie },
@@ -50,6 +50,27 @@ describe('signing in by email', () => {
     const second = await Member.byEmail(world, north, 'back@example.com', 'Otro');
     expect((await second.account()).profile?.name).toBe('Leo');
     expect(await second.records()).toHaveLength(1);
+  });
+
+  test('the name is asked for until one is chosen', async () => {
+    const ana = await Member.byEmail(world, north, 'named@example.com', '');
+    expect((await ana.account()).profile).toMatchObject({ name: '', isNamed: false });
+    await ana.call('auth/update-user', { name: '   ' });
+    expect((await ana.account()).profile).toMatchObject({ name: '', isNamed: false });
+    await ana.call('auth/update-user', { name: ' Anita ' });
+    expect((await ana.account()).profile).toMatchObject({ name: 'Anita', isNamed: true });
+
+    const again = await Member.byEmail(world, south, 'named@example.com', '');
+    expect((await again.account()).profile).toMatchObject({ name: 'Anita', isNamed: true });
+  });
+
+  test('the session keeps neither the address nor the browser', async () => {
+    await Member.byEmail(world, north, 'traces@example.com');
+    const sessions = await world.database.query(
+      'SELECT "ipAddress", "userAgent" FROM sessions JOIN users ON users.id = "userId" WHERE email = $1',
+      ['traces@example.com'],
+    );
+    expect(sessions).toEqual([{ ipAddress: null, userAgent: null }]);
   });
 
   test('a wrong code is refused, and guessing burns the good one', async () => {
@@ -156,11 +177,27 @@ describe('signing in with Google', () => {
       given_name: 'Eva',
       picture: 'https://example.com/eva.png',
     });
-    expect((await eva.account()).profile).toEqual({ name: 'Eva', email: 'eva@example.com' });
+    expect((await eva.account()).profile).toEqual({
+      name: 'Eva',
+      email: 'eva@example.com',
+      isNamed: false,
+    });
     const [stored] = await world.database.query<{ image: string | null }>(
       "SELECT image FROM users WHERE email = 'eva@example.com'",
     );
     expect(stored!.image).toBeNull();
+  });
+
+  test('keeps no key of the Google account, not even when coming back', async () => {
+    const claims = { sub: 'google-key', email: 'key@example.com', email_verified: true };
+    const enter = () => enterWithGoogle({ ...claims, name: 'Kay' });
+    await (await enter()).call('auth/update-user', { name: 'Kaya' });
+    expect((await (await enter()).account()).profile).toMatchObject({ name: 'Kaya' });
+    const kept = await world.database.query(
+      'SELECT "accessToken", "refreshToken", "idToken" FROM accounts WHERE "accountId" = $1',
+      ['google-key'],
+    );
+    expect(kept).toEqual([{ accessToken: null, refreshToken: null, idToken: null }]);
   });
 
   test('joins the account that already uses the same email', async () => {

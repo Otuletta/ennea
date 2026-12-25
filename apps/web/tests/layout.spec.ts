@@ -131,9 +131,13 @@ test('the account screens fit every window', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expectToFit(page, 'code');
 
-  const profile = { name: 'Ana', email: 'a.really.long.name.for.an.email@example.com' };
+  const email = 'a.really.long.name.for.an.email@example.com';
+  let profile = { name: 'Maximiliano Fernánde', email, isNamed: false };
   await page.route('**/api/account', (route) => route.fulfill({ json: { ways: [], profile } }));
   await page.route('**/api/results', (route) => route.fulfill({ json: [] }));
+  await page.reload();
+  await expectToFit(page, 'name');
+  profile = { ...profile, isNamed: true };
   await page.reload();
   await expectToFit(page, 'profile');
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
@@ -254,7 +258,7 @@ function momentsOn(page: Page): Locator {
 }
 
 async function mockFriends(page: Page, names: string[], invitations: Invitation[]): Promise<void> {
-  const profile = { name: 'Ana', email: 'ana@example.com' };
+  const profile = { name: 'Ana', email: 'ana@example.com', isNamed: true };
   const people = names.map((name, index): Person => ({
     id: name,
     name,

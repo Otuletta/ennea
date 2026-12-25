@@ -34,7 +34,9 @@ test('strangers looking for the same thing play together and can look again', as
   await expect(ana.page.getByRole('dialog', { name: 'Reacciones' })).toBeVisible();
   await expect(ana.page.getByRole('textbox')).toHaveCount(0);
   await ana.press('Aplauso');
-  await expect(leo.page.locator('.bubbles').getByRole('img', { name: 'Aplauso' })).toBeVisible();
+  for (const { page } of [ana, leo]) {
+    await expect(page.locator('.bubbles').getByRole('img', { name: 'Aplauso' })).toBeVisible();
+  }
 
   await leo.press('Salir de la sala');
   await expect(ana.page.getByRole('heading', { name: 'Has ganado', exact: true })).toBeVisible();

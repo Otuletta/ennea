@@ -13,6 +13,7 @@ import type { Action, Entry, Result } from './replica';
 
 const PULSE = 15_000;
 const HANDOVER = 1_000;
+const REACTION_REST = 200;
 const TRY_AGAIN_LATER = 1013;
 
 type Timer = ReturnType<typeof setTimeout> | undefined;
@@ -31,6 +32,7 @@ export class LiveRoom {
   readonly #tasks = new Tasks();
   readonly #connections = new Map<string, Connection>();
   readonly #retiring = new WeakSet<Connection>();
+  readonly #reactedAt = new WeakMap<Connection, number>();
   #unsubscribe: Unsubscribe | null = null;
   #pulse: Timer;
   #alarm: Timer;
@@ -102,6 +104,7 @@ export class LiveRoom {
   async #receive(connection: Connection, message: ClientMessage): Promise<void> {
     const action = this.#actionFor(connection, message);
     if (!action) return this.#answer(connection, message);
+    if (this.#isRestless(connection, message)) return;
     try {
       const result = await this.#journal.commit(action);
       if (result.type === 'refused' && result.rejection) {
@@ -111,6 +114,14 @@ export class LiveRoom {
       if (!(error instanceof InvalidAction)) throw error;
       connection.close(CloseCode.invalidMessage);
     }
+  }
+
+  #isRestless(connection: Connection, message: ClientMessage): boolean {
+    if (message.type !== 'command' || message.command?.type !== 'react') return false;
+    const now = Date.now();
+    if (now - (this.#reactedAt.get(connection) ?? 0) < REACTION_REST) return true;
+    this.#reactedAt.set(connection, now);
+    return false;
   }
 
   #answer(connection: Connection, { type }: ClientMessage): void {

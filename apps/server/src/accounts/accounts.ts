@@ -13,6 +13,8 @@ import type { AccountSettings } from './settings';
 
 const SESSION_LIFE = 60 * 24 * 60 * 60;
 const CODE_LIFE = 10 * 60;
+const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
+const NO_TRACES = { ipAddress: null, userAgent: null };
 
 export type KeepAlive = (work: Promise<void>) => void;
 
@@ -38,8 +40,8 @@ export class Accounts {
     if (!headers.cookie) return null;
     const session = await this.#auth.api.getSession({ headers: fromNodeHeaders(headers) });
     if (!session) return null;
-    const { id, name, email } = session.user;
-    return { id, name, email };
+    const { id, name, email, isNamed } = session.user;
+    return { id, name, email, isNamed };
   }
 }
 
@@ -61,15 +63,26 @@ export function createAuth(
     telemetry: { enabled: false },
     trustedOrigins: apple ? [APPLE] : [],
     rateLimit: { enabled: hasLimits, storage: 'database', modelName: 'rate_limits' },
-    user: { modelName: 'users', deleteUser: { enabled: true } },
+    user: {
+      modelName: 'users',
+      deleteUser: { enabled: true },
+      additionalFields: { isNamed: { type: 'boolean', defaultValue: false, input: false } },
+    },
     session: { modelName: 'sessions', expiresIn: SESSION_LIFE, freshAge: 0 },
-    account: { modelName: 'accounts', encryptOAuthTokens: true },
+    account: { modelName: 'accounts' },
     verification: { modelName: 'verifications' },
     advanced: { useSecureCookies: isSecure, disableOriginCheck: false },
     databaseHooks: {
       user: {
         create: { before: async (user) => ({ data: { ...tidy(user), image: null } }) },
-        update: { before: async (user) => ({ data: tidy(user) }) },
+        update: { before: async (user) => ({ data: named(tidy(user)) }) },
+      },
+      account: {
+        create: { before: async () => ({ data: NO_TOKENS }) },
+        update: { before: async () => ({ data: NO_TOKENS }) },
+      },
+      session: {
+        create: { before: async () => ({ data: NO_TRACES }) },
       },
     },
     socialProviders: {
@@ -101,7 +114,17 @@ export function createAuth(
   });
 }
 
+function named<User extends { name?: string }>(user: User): User & { isNamed?: boolean } {
+  return user.name ? { ...user, isNamed: true } : user;
+}
+
 function tidy<User extends { name?: string }>(user: User): User {
   if (user.name === undefined) return user;
-  return { ...user, name: user.name.trim().slice(0, LONGEST_NAME) };
+  return {
+    ...user,
+    name: user.name
+      .replace(/\p{Cc}+/gu, ' ')
+      .trim()
+      .slice(0, LONGEST_NAME),
+  };
 }

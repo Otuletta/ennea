@@ -10,6 +10,7 @@ const STATEMENTS = [
     "createdAt" timestamptz NOT NULL DEFAULT now(),
     "updatedAt" timestamptz NOT NULL DEFAULT now()
   )`,
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS "isNamed" boolean NOT NULL DEFAULT false',
   `CREATE TABLE IF NOT EXISTS sessions (
     id text PRIMARY KEY,
     "expiresAt" timestamptz NOT NULL,

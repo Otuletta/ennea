@@ -2,7 +2,7 @@ import { CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
 
 import { transition } from '../theme/transition';
 
-type Place = 'home' | 'solo' | 'daily' | 'online' | 'search' | 'friends' | 'account';
+type Place = 'home' | 'solo' | 'daily' | 'online' | 'search' | 'friends' | 'account' | 'privacy';
 
 export type Route =
   | { screen: Exclude<Place, 'friends'> }
@@ -17,6 +17,7 @@ const PATHS: Record<Place, string> = {
   search: '/online/buscar',
   friends: '/amigos',
   account: '/cuenta',
+  privacy: '/privacidad',
 };
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);

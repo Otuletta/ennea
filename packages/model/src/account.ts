@@ -6,6 +6,7 @@ export type SignInWay = 'google' | 'apple' | 'email';
 export interface Profile {
   name: string;
   email: string;
+  isNamed: boolean;
 }
 
 export interface AccountView {

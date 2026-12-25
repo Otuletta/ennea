@@ -7,20 +7,22 @@
   import AccountCorner from './AccountCorner.svelte';
 
   interface Props {
+    hero?: string;
     status: Snippet;
+    beside?: Snippet;
     children?: Snippet;
     deck: Snippet;
     writing?: boolean;
   }
 
-  let { status, children, deck, writing = false }: Props = $props();
+  let { hero = text.enter, status, beside, children, deck, writing = false }: Props = $props();
 </script>
 
 <main class={{ writing }}>
   <div class="frame">
     {#if children}<div class="light" aria-hidden="true"></div>{/if}
     <div class="mark"><Logo /></div>
-    <div class="panel"><Panel hero={text.enter} size="large">{@render status()}</Panel></div>
+    <div class="panel"><Panel {hero} size="large" {beside}>{@render status()}</Panel></div>
     <div class="answer">{@render children?.()}</div>
     <div class="deck">{@render deck()}</div>
   </div>

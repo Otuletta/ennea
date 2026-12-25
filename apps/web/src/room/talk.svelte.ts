@@ -1,7 +1,10 @@
 import type { ChatLine, ClientMessage, PlayerId, Reaction } from '@sudoku/model';
 
+import { tidy } from '../text/tidy';
+
 const BUBBLE_TIME = 4_500;
 const MOST_BUBBLES = 3;
+const MOST_REMARKS = 200;
 const REACTION_REST = 400;
 const HURRY_TIME = 2_500;
 
@@ -18,7 +21,7 @@ export class Talk {
   readonly #isMine: (player: PlayerId) => boolean;
   #lastLine: number | null = null;
   #askedFor: number | null = null;
-  #lastSent = '';
+  #unheard = '';
   #reactedAt = 0;
   #count = 0;
 
@@ -50,10 +53,10 @@ export class Talk {
   }
 
   say(): void {
-    const text = this.draft.trim();
+    const text = tidy(this.draft);
     if (!text) return;
     this.#send({ type: 'command', command: { type: 'say', text } });
-    this.#lastSent = text;
+    this.#unheard = text;
     this.draft = '';
   }
 
@@ -70,7 +73,7 @@ export class Talk {
 
   watch(player: PlayerId, name: string, reaction: Reaction): void {
     const remark = { key: this.#nextKey(), player, name, text: '', reaction };
-    this.remarks = [...this.remarks, remark];
+    this.#keep([remark]);
     this.#show(remark);
   }
 
@@ -98,13 +101,28 @@ export class Talk {
   }
 
   slowDown(): void {
-    this.draft ||= this.#lastSent;
+    this.#takeBack();
     this.isHurried = true;
     setTimeout(() => (this.isHurried = false), HURRY_TIME);
   }
 
   lose(): void {
     this.#askedFor = null;
+    this.#takeBack();
+  }
+
+  #takeBack(): void {
+    this.draft ||= this.#unheard;
+  }
+
+  #settle(text: string): void {
+    if (text !== this.#unheard) return;
+    this.#unheard = '';
+    if (this.draft === text) this.draft = '';
+  }
+
+  #keep(remarks: Remark[]): void {
+    this.remarks = [...this.remarks, ...remarks].slice(-MOST_REMARKS);
   }
 
   #add(lines: ChatLine[], isOld = false): void {
@@ -114,7 +132,8 @@ export class Talk {
     const remarks = lines.map(({ id, player, name, text }) => {
       return { key: `line-${id}`, player, name, text };
     });
-    this.remarks = [...this.remarks, ...remarks];
+    this.#keep(remarks);
+    for (const { player, text } of lines) if (this.#isMine(player)) this.#settle(text);
     if (isOld) return;
     for (const remark of remarks) {
       if (!this.isOpen && !this.#isMine(remark.player)) this.unread += 1;

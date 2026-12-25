@@ -3,7 +3,9 @@
   import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
   import { pathOf, router } from '../../navigation/router.svelte';
+  import { identity } from '../../room/identity.svelte';
   import { text } from '../../text/es';
+  import ChooseName from './ChooseName.svelte';
   import Entrance from './Entrance.svelte';
   import Profile from './Profile.svelte';
   import SignIn from './SignIn.svelte';
@@ -17,16 +19,25 @@
     if (account.status === 'ready' && !account.isOffered) router.replace({ screen: 'home' });
   });
 
+  let wasUnnamed = $state(false);
+
   const isPassing = $derived(account.profile !== null && router.hasReturn);
+  const isUnnamed = $derived(account.profile !== null && !account.profile.isNamed);
+
+  $effect.pre(() => {
+    if (isUnnamed) wasUnnamed = true;
+  });
 
   $effect(() => {
-    if (account.profile) router.comeBack();
+    if (account.profile?.isNamed) router.comeBack();
   });
 
   $effect(() => () => router.forgetReturn());
 </script>
 
-{#if account.profile && !isPassing}
+{#if account.profile && (isUnnamed || (isPassing && wasUnnamed))}
+  <ChooseName suggestion={identity.name || account.profile.name} />
+{:else if account.profile && !isPassing}
   <Profile profile={account.profile} />
 {:else if account.isOffered}
   <SignIn back={PATH} {wasRefused} />

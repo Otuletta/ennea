@@ -6,12 +6,13 @@
   import Actions from '../../components/Actions.svelte';
   import Choices from '../../components/Choices.svelte';
   import Pill from '../../components/Pill.svelte';
+  import PrivacyLink from '../../components/PrivacyLink.svelte';
   import { router } from '../../navigation/router.svelte';
   import { RequestFailed } from '../../network/request';
   import { WAYS, codeProblem, text } from '../../text/es';
   import CodeForm from './CodeForm.svelte';
-  import EmailForm from './EmailForm.svelte';
   import Entrance from './Entrance.svelte';
+  import Question from './Question.svelte';
   import WayMark from './WayMark.svelte';
 
   let { back, wasRefused }: { back: string; wasRefused: boolean } = $props();
@@ -72,6 +73,7 @@
   {#snippet status()}
     <div class="advice" role={problem ? 'alert' : undefined}>{problem || advice}</div>
   {/snippet}
+  {#snippet beside()}<PrivacyLink />{/snippet}
 
   {#if step === 'ways'}
     <div class="ways" style:--count={items.length}>
@@ -80,7 +82,15 @@
       </Choices>
     </div>
   {:else if step === 'email'}
-    <EmailForm id={FORM} bind:email onanswer={askForCode} />
+    <Question
+      form={FORM}
+      question={text.askEmail}
+      type="email"
+      autocomplete="email"
+      autocapitalize="off"
+      bind:value={email}
+      onanswer={askForCode}
+    />
   {:else}
     <CodeForm
       failed={problem !== ''}

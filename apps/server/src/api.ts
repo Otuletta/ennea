@@ -48,7 +48,11 @@ export function createApi({ rooms, results, friends, accounts }: Services): Hand
     '/api/account': {
       GET: async (request) => {
         const member = await whoIs(request);
-        const profile = member && { name: member.name, email: member.email };
+        const profile = member && {
+          name: member.name,
+          email: member.email,
+          isNamed: member.isNamed,
+        };
         return { status: 200, body: { ways: accounts?.ways ?? [], profile } satisfies AccountView };
       },
     },

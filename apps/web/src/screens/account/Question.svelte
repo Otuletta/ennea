@@ -1,16 +1,22 @@
 <script lang="ts">
+  import type { HTMLInputAttributes } from 'svelte/elements';
+
   import FittedInput from '../../components/FittedInput.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
-  import { text } from '../../text/es';
 
-  interface Props {
-    id: string;
-    email: string;
+  type Details = 'type' | 'autocomplete' | 'autocapitalize' | 'maxlength';
+
+  interface Props extends Pick<HTMLInputAttributes, Details> {
+    form: string;
+    question: string;
+    value: string;
     onanswer: () => void;
   }
 
-  let { id, email = $bindable(), onanswer }: Props = $props();
+  let { form, question, value = $bindable(), onanswer, ...rest }: Props = $props();
+
+  const id = $props.id();
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -18,17 +24,15 @@
   }
 </script>
 
-<form {id} onsubmit={submit} in:rise|global={{ delay: 120 }}>
-  <label for="email">{text.askEmail}</label>
+<form id={form} onsubmit={submit} in:rise|global={{ delay: 120 }}>
+  <label for={id}>{question}</label>
   <FittedInput
-    id="email"
+    {id}
     width={layout.isPhone ? 428 : 560}
     largest={layout.isPhone ? 42 : 60}
-    type="email"
     required
-    autocomplete="email"
-    autocapitalize="off"
-    bind:value={email}
+    bind:value
+    {...rest}
   />
 </form>
 

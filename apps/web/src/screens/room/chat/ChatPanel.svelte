@@ -19,7 +19,11 @@
 
   function react(reaction: Reaction) {
     room.talk.react(reaction);
-    if (layout.isPhone) close();
+    if (layout.isPhone || !room.isChatty) close();
+  }
+
+  function focusWithoutForm(panel: HTMLElement) {
+    if (!room.isChatty) panel.focus();
   }
 
   function closeWithEscape(event: KeyboardEvent) {
@@ -50,6 +54,7 @@
     tabindex="-1"
     aria-label={title}
     onkeydown={closeWithEscape}
+    {@attach focusWithoutForm}
     transition:rise={{ duration: 260 }}
   >
     <header>

@@ -8,6 +8,7 @@
   import Options from '../../components/Options.svelte';
   import Panel from '../../components/Panel.svelte';
   import Pill from '../../components/Pill.svelte';
+  import PrivacyLink from '../../components/PrivacyLink.svelte';
   import Scene from '../../components/Scene.svelte';
   import { LEVELS, text } from '../../text/es';
   import AccountCorner from './AccountCorner.svelte';
@@ -59,6 +60,7 @@
       {:else}
         <div class="email">{profile.email}</div>
       {/if}
+      <PrivacyLink />
       {#snippet beside()}<NameField />{/snippet}
     </Panel>
   {/snippet}

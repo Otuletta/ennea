@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import type { Guest } from './party';
 import { expect, test } from './support';
+import { Wire } from './wire';
 
 test.describe.configure({ timeout: 45_000 });
 
@@ -19,7 +20,7 @@ test('friends write to each other and latecomers read what was said', async ({ p
   const [ana, leo] = (await party.gather('race', 'easy', ['Ana', 'Leo'])) as [Guest, Guest];
   await ana.press('Chat');
   await expect(field(ana.page)).toBeFocused();
-  await write(ana.page, '¿Jugamos ya?');
+  await write(ana.page, '¿Jugamos\tya?');
   await expect(chat(ana.page).getByRole('log')).toContainText('¿Jugamos ya?');
   await expect(leo.page.getByText('¿Jugamos ya?')).toBeVisible();
 
@@ -68,6 +69,51 @@ test('a reaction flies over the board of everyone', async ({ party }) => {
   await expect(ana.page.locator('.bubbles').getByText('Leo')).toBeVisible();
   await expect(ana.page.locator('.bubbles').getByRole('img')).toBeHidden({ timeout: 8_000 });
   await expect(ana.page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
+});
+
+test('a message lost with the connection goes back to the form', async ({ party }) => {
+  const [ana, leo] = (await party.gather('race', 'easy', ['Ana', 'Leo'])) as [Guest, Guest];
+  const wire = await Wire.under(ana.page);
+  await ana.press('Chat');
+  wire.isMute = true;
+  await write(ana.page, '¿Sigues ahí?');
+  await expect(field(ana.page)).toHaveValue('');
+  await wire.cut();
+  await expect(field(ana.page)).toHaveValue('¿Sigues ahí?');
+  wire.mend();
+  const send = ana.page.getByRole('button', { name: 'Enviar' });
+  await expect(send).toBeEnabled({ timeout: 8_000 });
+  await send.click();
+  await expect(leo.page.getByText('¿Sigues ahí?')).toBeVisible();
+  await expect(field(ana.page)).toHaveValue('');
+});
+
+test('the space bar presses the buttons of the chat', async ({ party }) => {
+  const guests = await party.gather('coop', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [Guest, Guest];
+  await party.start(guests);
+  await ana.press('Chat');
+  await ana.page.getByRole('button', { name: 'Risa', exact: true }).focus();
+  await ana.page.keyboard.press('Space');
+  await expect(leo.page.locator('.bubbles').getByRole('img', { name: 'Risa' })).toBeVisible();
+});
+
+test('whoever misses the rematch is told that the others are playing', async ({ party }) => {
+  const guests = await party.gather('race', 'beginner', ['Ana', 'Leo', 'Mar']);
+  const [ana, leo, mar] = guests as [Guest, Guest, Guest];
+  const wire = await Wire.under(mar.page);
+  await expect(mar.page.getByRole('list', { name: 'Jugadores' })).toContainText('Leo');
+  const puzzle = await party.start(guests);
+  await puzzle.finish(ana);
+  await expect(mar.page.getByRole('button', { name: 'Revancha' })).toBeVisible();
+  await wire.cut();
+  await ana.press('Revancha');
+  await leo.press('Aceptar revancha');
+  await expect(ana.page.getByRole('group', { name: 'Números' })).toBeVisible({ timeout: 12_000 });
+  wire.mend();
+  await expect(mar.page.getByRole('heading', { name: 'Ya están jugando' })).toBeVisible({
+    timeout: 12_000,
+  });
 });
 
 test('a rematch starts as soon as everybody accepts it', async ({ party }) => {

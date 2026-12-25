@@ -10,9 +10,11 @@
   import Friends from './screens/friends/Friends.svelte';
   import Home from './screens/home/Home.svelte';
   import Online from './screens/online/Online.svelte';
+  import Privacy from './screens/privacy/Privacy.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
   import { currentGame } from './solo/current-game.svelte';
+  import { text } from './text/es';
 
   const route = $derived(router.current);
   const room = $derived(route.screen === 'room' ? route.code : null);
@@ -20,6 +22,10 @@
 
   $effect.pre(() => {
     document.documentElement.dataset.layout = layout.name;
+  });
+
+  $effect(() => {
+    document.title = route.screen === 'privacy' ? `${text.privacy} · ${text.title}` : text.title;
   });
 
   $effect(() => {
@@ -42,6 +48,8 @@
   <Friends number={route.number} />
 {:else if route.screen === 'account'}
   <AccountScreen />
+{:else if route.screen === 'privacy'}
+  <Privacy />
 {:else}
   <Home />
 {/if}

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { blockOf } from '../src/play/cells';
 import { expect, test } from './support';
+import { Wire } from './wire';
 
 test.describe.configure({ timeout: 45_000 });
 
@@ -255,6 +256,38 @@ test('the host waits until everyone is ready', async ({ party }) => {
   await expect(ana.page.getByRole('button', { name: 'Empezar' })).toBeEnabled();
   await leo.press('Salir de la sala');
   await expect(ana.page.getByRole('button', { name: 'Falta un rival' })).toBeDisabled();
+});
+
+test('a mode and a level picked in a row are both kept on a slow network', async ({ party }) => {
+  const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  await Wire.under(ana!.page, 200);
+  await ana!.page.getByRole('radio', { name: 'Conquista' }).click();
+  await ana!.page.getByRole('radio', { name: 'Experto' }).click();
+  for (const { page } of [ana!, leo!]) {
+    await expect(page.getByRole('radio', { name: 'Experto' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Conquista' })).toBeChecked();
+  }
+});
+
+test('what is picked without a connection is not applied later', async ({ party }) => {
+  const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
+  const wire = await Wire.under(ana!.page);
+  await expect(ana!.page.getByRole('radio', { name: 'Fácil' })).toBeChecked();
+  await wire.cut();
+  await expect(ana!.page.getByText('Sin conexión. Reintentando.')).toBeVisible();
+  await ana!.page.getByRole('radio', { name: 'Conquista' }).click();
+  wire.mend();
+  await expect(ana!.page.getByText('Sin conexión. Reintentando.')).toBeHidden({ timeout: 8_000 });
+  await ana!.page.getByRole('radio', { name: 'Experto' }).click();
+  await expect(leo!.page.getByRole('radio', { name: 'Experto' })).toBeChecked();
+  await expect(leo!.page.getByRole('radio', { name: 'Carrera' })).toBeChecked();
+});
+
+test('a name with strange characters can still play', async ({ party }) => {
+  const { page } = await party.guest('Ana\tBel');
+  await page.goto('/online');
+  await page.getByRole('button', { name: /^Crear sala/ }).click();
+  await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText('Ana Bel');
 });
 
 test('the link can be copied and leads to the room', async ({ party }) => {

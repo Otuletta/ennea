@@ -30,8 +30,8 @@ export async function sendCode(email: string): Promise<void> {
   await request('auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
 }
 
-export async function enterCode(email: string, otp: string, name: string): Promise<void> {
-  await request('auth/sign-in/email-otp', { email, otp, name });
+export async function enterCode(email: string, otp: string): Promise<void> {
+  await request('auth/sign-in/email-otp', { email, otp });
 }
 
 export async function rename(name: string): Promise<void> {

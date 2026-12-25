@@ -148,6 +148,7 @@ export const text = {
     return best === null ? parts : `${parts} Tu récord: ${numeral(best)}.`;
   },
   title: 'ennea',
+  privacy: 'Privacidad',
   home: 'Inicio',
   play: 'Jugar',
   alone: 'Solo',
@@ -224,6 +225,10 @@ export const text = {
 
   account: 'Cuenta',
   signIn: 'Entrar en tu cuenta',
+  hello: 'Hola',
+  chooseName: '¿Qué nombre quieres que se vea?',
+  whoSeesName: 'Lo verán tus amigos y quien juegue contigo. Puedes cambiarlo cuando quieras.',
+  useName: 'Usar este nombre',
   whyAccount: 'Tu nombre y tus resultados, en todos tus dispositivos.',
   playAsGuest: 'Jugar sin cuenta',
   ways: 'Formas de entrar',

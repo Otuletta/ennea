@@ -1,19 +1,20 @@
 import { LONGEST_NAME } from '@sudoku/model';
 
+import { tidy } from '../text/tidy';
 import { randomUuid } from './uuid';
 
 const NAME_KEY = 'sudoku.name';
 const seatKey = (code: string) => `sudoku.seat.${code}`;
 
 class Identity {
-  #name = $state(localStorage.getItem(NAME_KEY) ?? '');
+  #name = $state(tidy(localStorage.getItem(NAME_KEY) ?? ''));
 
   get name(): string {
     return this.#name;
   }
 
   set name(name: string) {
-    this.#name = name.trim().slice(0, LONGEST_NAME);
+    this.#name = tidy(name).slice(0, LONGEST_NAME);
     localStorage.setItem(NAME_KEY, this.#name);
   }
 }

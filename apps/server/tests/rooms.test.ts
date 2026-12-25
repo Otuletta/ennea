@@ -118,6 +118,18 @@ describe.concurrent('rooms spread over several instances', () => {
     expect(await leo.chat()).toEqual([]);
   });
 
+  test('a flood of reactions is cut down', async () => {
+    const code = await world.open(north);
+    const ana = await world.player(north, code, 'Ana');
+    const leo = await world.player(south, code, 'Leo');
+    for (let sent = 0; sent < 20; sent += 1) ana.command({ type: 'react', reaction: 'clap' });
+    ana.command({ type: 'say', text: 'Ya paro' });
+    await leo.until(() => leo.events.some(({ type }) => type === 'said'));
+    const heard = leo.events.filter(({ type }) => type === 'reacted').length;
+    expect(heard).toBeGreaterThan(0);
+    expect(heard).toBeLessThan(10);
+  });
+
   test('a rematch starts once everybody wants it', async () => {
     const { guests } = await world.start('race', [north, south]);
     const [ana, leo] = guests as [Guest, Guest];

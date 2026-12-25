@@ -37,8 +37,7 @@ class Account {
       this.status = 'failed';
       return;
     }
-    if (this.profile?.name) identity.name = this.profile.name;
-    else this.rename(identity.name);
+    if (this.profile?.isNamed) identity.name = this.profile.name;
     await this.#sync();
     if (this.profile) this.#recallBest().catch(() => undefined);
   }
@@ -48,14 +47,19 @@ class Account {
   }
 
   async enterWithCode(email: string, code: string): Promise<void> {
-    await enterCode(email, code, identity.name);
+    await enterCode(email, code);
     await this.load();
   }
 
+  async chooseName(name: string): Promise<void> {
+    await rename(name);
+    this.#adopt(name);
+  }
+
   rename(name: string): void {
-    identity.name = name;
-    if (!this.profile || !identity.name || identity.name === this.profile.name) return;
-    this.profile = { ...this.profile, name: identity.name };
+    const before = this.profile;
+    this.#adopt(name);
+    if (!before || !identity.name || (before.isNamed && before.name === identity.name)) return;
     rename(identity.name).catch(() => undefined);
   }
 
@@ -72,6 +76,12 @@ class Account {
   async delete(): Promise<void> {
     await deleteAccount();
     this.profile = null;
+  }
+
+  #adopt(name: string): void {
+    identity.name = name;
+    if (!this.profile || !identity.name) return;
+    this.profile = { ...this.profile, name: identity.name, isNamed: true };
   }
 
   async #recallBest(): Promise<void> {

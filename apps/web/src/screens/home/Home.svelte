@@ -7,6 +7,7 @@
   import Icon from '../../components/Icon.svelte';
   import LimitPicker from '../../components/LimitPicker.svelte';
   import Logo from '../../components/Logo.svelte';
+  import PrivacyLink from '../../components/PrivacyLink.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { today } from '../../daily/calendar';
   import { dailyGame } from '../../daily/daily-game.svelte';
@@ -25,11 +26,22 @@
 
   const ITEMS = Object.keys(LEVELS) as Level[];
   const MOST_FACES = 3;
+  const MINUTE = 60_000;
 
   let unfinished = $state.raw(unfinishedGame());
+  let day = $state(today());
 
-  const isDailyDone = $derived(dailyRecord.has(today()));
+  const isDailyDone = $derived(dailyRecord.has(day));
   const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline));
+
+  $effect(() => {
+    const timer = setInterval(checkDay, MINUTE);
+    return () => clearInterval(timer);
+  });
+
+  function checkDay() {
+    day = today();
+  }
 
   function step(by: 1 | -1) {
     const next = ITEMS[ITEMS.indexOf(chosenLevel.current) + by];
@@ -56,6 +68,8 @@
     unfinished = null;
   }
 </script>
+
+<svelte:document onvisibilitychange={checkDay} />
 
 {#snippet ways()}
   <nav aria-label={text.moreWays}>
@@ -118,6 +132,8 @@
     </div>
     {#if layout.isUpright}{@render ways()}{/if}
   </div>
+
+  {#if !layout.isPhone}<div class="footnote"><PrivacyLink /></div>{/if}
 </main>
 
 <style>
@@ -262,6 +278,12 @@
     flex: 1;
   }
 
+  .footnote {
+    position: absolute;
+    right: calc(64 * var(--u));
+    bottom: calc(4 * var(--u));
+  }
+
   :global([data-layout='tall']) {
     h1 {
       margin-top: calc(110 * var(--u));
@@ -279,8 +301,15 @@
     }
 
     .deck {
-      bottom: calc(44 * var(--u));
+      bottom: calc(76 * var(--u));
       width: calc(684 * var(--u));
+    }
+
+    .footnote {
+      right: 0;
+      bottom: calc(14 * var(--u));
+      left: 0;
+      text-align: center;
     }
 
     .dock {

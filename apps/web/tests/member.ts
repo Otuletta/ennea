@@ -13,7 +13,8 @@ export class Member {
     const member = new Member(page);
     const email = `${randomUUID()}@example.com`;
     await member.#post('auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
-    await member.#post('auth/sign-in/email-otp', { email, otp: await codeFor(email), name });
+    await member.#post('auth/sign-in/email-otp', { email, otp: await codeFor(email) });
+    await member.#post('auth/update-user', { name });
     return member;
   }
 
@@ -48,4 +49,12 @@ export async function signInByEmail(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('textbox', { name: 'Código del correo' })).toBeFocused();
   await page.keyboard.type(await codeFor(email));
+  await chooseName(page);
+}
+
+export async function chooseName(page: Page, name?: string): Promise<void> {
+  const field = page.getByRole('textbox', { name: '¿Qué nombre quieres que se vea?' });
+  await expect(field).toBeFocused();
+  if (name) await field.fill(name);
+  await page.getByRole('button', { name: 'Usar este nombre' }).click();
 }

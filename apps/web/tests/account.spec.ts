@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import type { SoloResult } from '@sudoku/model';
 
 import { codeFor } from './mailbox';
+import { chooseName } from './member';
 import { MEDIUM, savedGame } from './puzzles';
 import { expect, test } from './support';
 
@@ -19,9 +20,11 @@ async function askForCode(page: Page, email: string): Promise<string> {
   return codeFor(email);
 }
 
-async function enterByEmail(page: Page, email = newEmail()): Promise<string> {
+async function enterByEmail(page: Page): Promise<string> {
+  const email = newEmail();
   await page.goto('/cuenta');
   await page.keyboard.type(await askForCode(page, email));
+  await chooseName(page, 'Ana');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   return email;
 }
@@ -46,6 +49,7 @@ test('an email and a code are enough to enter, and the session stays', async ({ 
   await expect(page).toHaveURL('/cuenta');
   const email = newEmail();
   await page.keyboard.type(await askForCode(page, email));
+  await chooseName(page, 'Ana');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.reload();
@@ -65,13 +69,14 @@ test('a wrong code is explained and another one can be asked for', async ({ page
   await page.getByRole('button', { name: 'Enviar otro' }).click();
   const second = await codeFor(email);
   await page.getByRole('textbox', { name: 'Código del correo' }).fill(second);
+  await chooseName(page, 'Ana');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Tus resultados' })).toBeVisible();
 });
 
 test('the name follows the account to another device', async ({ page, browser }) => {
   const email = await enterByEmail(page);
-  await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Ana');
+  await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Anita');
   await page.keyboard.press('Tab');
   await page.waitForLoadState('networkidle');
 
@@ -79,8 +84,9 @@ test('the name follows the account to another device', async ({ page, browser })
   const elsewhere = await context.newPage();
   await elsewhere.goto(new URL('/', page.url()).href);
   await elsewhere.evaluate(() => localStorage.setItem('sudoku.name', 'Otra'));
-  await enterByEmail(elsewhere, email);
-  await expect(elsewhere.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Ana');
+  await elsewhere.goto(new URL('/cuenta', page.url()).href);
+  await elsewhere.keyboard.type(await askForCode(elsewhere, email));
+  await expect(elsewhere.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Anita');
   await context.close();
 });
 
@@ -129,8 +135,51 @@ test('deleting the account asks first and forgets the results', async ({ page })
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await page.getByRole('button', { name: 'Borrar para siempre' }).click();
   await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
-  await enterByEmail(page, email);
+  await page.keyboard.type(await askForCode(page, email));
+  await chooseName(page);
   await expect(page.getByText('Sin jugar')).toHaveCount(7);
+});
+
+test('whoever enters chooses the name that others see', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('sudoku.name', 'Leo'));
+  await page.goto('/cuenta');
+  await page.keyboard.type(await askForCode(page, newEmail()));
+  const field = page.getByRole('textbox', { name: '¿Qué nombre quieres que se vea?' });
+  const use = page.getByRole('button', { name: 'Usar este nombre' });
+  await expect(field).toHaveValue('Leo');
+  await field.fill('   ');
+  await expect(use).toBeDisabled();
+
+  await page.reload();
+  await expect(field).toHaveValue('Leo');
+  await field.fill(' Leo el Rápido ');
+  await page.route('**/api/auth/update-user', (route) => route.abort());
+  await use.click();
+  await expect(page.getByRole('alert')).toHaveText('No se ha podido conectar. Prueba otra vez.');
+  await page.unroute('**/api/auth/update-user');
+  await field.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Leo el Rápido');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Leo el Rápido');
+});
+
+test('entering with Google also asks for the name', async ({ page }) => {
+  const profile = { name: 'Eva', email: 'eva@example.com', isNamed: false };
+  const ways = ['google', 'email'];
+  await page.route('**/api/account', (route) => route.fulfill({ json: { ways, profile } }));
+  await page.route('**/api/results', (route) => route.fulfill({ json: [] }));
+  let asked: unknown;
+  await page.route('**/api/auth/update-user', (route) => {
+    asked = route.request().postDataJSON();
+    return route.fulfill({ json: { status: true } });
+  });
+  await page.goto('/cuenta');
+  const field = page.getByRole('textbox', { name: '¿Qué nombre quieres que se vea?' });
+  await expect(field).toHaveValue('Eva');
+  await chooseName(page, 'Evita');
+  await expect(page.getByText('eva@example.com')).toBeVisible();
+  expect(asked).toEqual({ name: 'Evita' });
 });
 
 test.describe('with Google and Apple', () => {

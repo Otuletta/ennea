@@ -32,8 +32,14 @@ const MOVES: Record<string, [rows: number, columns: number]> = {
 export const hasSystemKey = (event: KeyboardEvent) =>
   event.metaKey || event.ctrlKey || event.altKey;
 
+function isForControl({ target, code }: KeyboardEvent): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const pressesButton = code === 'Space' && target.closest('dialog, [role="dialog"]') !== null;
+  return target instanceof HTMLInputElement || pressesButton;
+}
+
 export function runKey(event: KeyboardEvent, command: Command | undefined): void {
-  if (!command || event.target instanceof HTMLInputElement) return;
+  if (!command || isForControl(event)) return;
   event.preventDefault();
   command();
 }

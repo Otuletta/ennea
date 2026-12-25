@@ -44,6 +44,7 @@ export class Room implements MatchLink {
   readonly #clock = new ServerClock();
   readonly #connection: Connection;
   #isReturning = false;
+  #wanted: Settings | null = null;
   #view = $state.raw<RoomView | null>(null);
   #you = $state<PlayerId>(0);
 
@@ -131,7 +132,9 @@ export class Room implements MatchLink {
   }
 
   configure(change: Partial<Settings>): void {
-    this.send({ type: 'configure', settings: { ...this.settings, ...change } });
+    if (!this.isOnline) return;
+    this.#wanted = { ...(this.#wanted ?? this.settings), ...change };
+    this.send({ type: 'configure', settings: this.#wanted });
   }
 
   joinTeam(team: TeamId): void {
@@ -161,6 +164,7 @@ export class Room implements MatchLink {
 
   #lose(): void {
     this.isOnline = false;
+    this.#wanted = null;
     this.#clock.forget();
     this.talk.lose();
   }
@@ -196,6 +200,7 @@ export class Room implements MatchLink {
     if (this.#view && view.version < this.#view.version) return;
     const wanted = this.#view?.roster.rematch ?? view.roster.rematch;
     this.#view = view;
+    if (isSame(view.roster.settings, this.#wanted)) this.#wanted = null;
     this.#listen(events, view.said);
     this.#announceRematch(view.roster.rematch.filter((player) => !wanted.includes(player)));
     const isReturning = this.#isReturning;
@@ -240,11 +245,12 @@ export class Room implements MatchLink {
   }
 
   #refuse(rejection: RoomRejection): void {
+    this.#wanted = null;
     if (rejection.reason === 'tooFast') {
       this.talk.slowDown();
       return;
     }
-    const refusedEntry = this.me ? undefined : REFUSED_ENTRY[rejection.reason];
+    const refusedEntry = this.isOnline ? undefined : REFUSED_ENTRY[rejection.reason];
     if (refusedEntry) this.#finish(refusedEntry);
     else this.match?.refuse(rejection);
   }
@@ -254,4 +260,8 @@ export class Room implements MatchLink {
     this.close();
     if (end !== 'replaced' && end !== 'started') forgetSeat(this.code);
   }
+}
+
+function isSame(settings: Settings, other: Settings | null): boolean {
+  return settings.mode === other?.mode && settings.level === other.level;
 }

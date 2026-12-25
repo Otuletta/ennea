@@ -82,3 +82,15 @@ test('solving it every day makes a streak that can be shared', async ({ table })
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page.getByRole('button', { name: 'Sudoku del día, resuelto' })).toBeVisible();
 });
+
+test('a new one waits on the home screen after midnight', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 25, 23, 58) });
+  await page.addInitScript(
+    (day) => localStorage.setItem('sudoku.daily.record', JSON.stringify([day])),
+    Date.UTC(2026, 11, 25) / DAY,
+  );
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Sudoku del día, resuelto' })).toBeVisible();
+  await page.clock.runFor('03:00');
+  await expect(page.getByRole('button', { name: 'Sudoku del día', exact: true })).toBeVisible();
+});

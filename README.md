@@ -98,11 +98,13 @@ The server checks every move and sends the result to each player, without the di
 
 Nobody needs one to play, alone or online. An account keeps the name, the results and the records of a player on every device, and results earned before signing in are added to it.
 
-There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Players can delete theirs, and their results and friends go with it.
+There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Whoever enters for the first time chooses the name that others will see. Players can delete their account, and their results and friends go with it.
+
+Accounts keep as little as possible: the server throws away the keys and the picture that come from Google or Apple, and stores neither the address nor the browser of a session. The [privacy page](apps/web/src/text/privacy.ts) at `/privacidad` tells players what is kept, so it has to change whenever that does.
 
 Every account has a friend number of nine digits and a link that carries it. Whoever gets either can send a request, which has to be accepted. Friends see each other's name and whether they are online, never an email, and can invite each other to a room. An invitation lasts 10 minutes and shows up on whatever screen the friend is on, except inside another room.
 
-[Better Auth](https://better-auth.com) handles the sessions. The server stores a name and an email, never a picture.
+[Better Auth](https://better-auth.com) handles the sessions.
 
 ## Running it
 
