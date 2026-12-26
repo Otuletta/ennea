@@ -1,7 +1,8 @@
 use serde::Serialize;
 use sudoku_game::Millis;
 use sudoku_game::solo::{Rules, SavedSession, Session};
-use sudoku_puzzles::{catalog, daily};
+use sudoku_puzzles::{catalog, daily, lessons};
+use sudoku_solver::Technique;
 use wasm_bindgen::prelude::*;
 
 use crate::view::{GameView, Outcome};
@@ -28,6 +29,17 @@ impl Game {
     pub fn daily(day: u32, now: u64) -> Self {
         let puzzle = daily::pick(day);
         Self(Session::start(puzzle, Rules::default(), Millis(now)))
+    }
+
+    pub fn lesson(technique: JsValue, seed: u32, now: u64) -> Result<Self, JsError> {
+        let technique: Technique = serde_wasm_bindgen::from_value(technique)?;
+        let (puzzle, exercise) = lessons::pick(technique, u64::from(seed))
+            .ok_or_else(|| JsError::new("there is no lesson for this technique"))?;
+        Ok(Self(Session::practice(
+            puzzle,
+            &exercise.notes,
+            Millis(now),
+        )))
     }
 
     pub fn restore(saved: JsValue) -> Result<Self, JsError> {

@@ -316,6 +316,28 @@ describe('the daily sudoku', () => {
   });
 });
 
+describe('the learning path', () => {
+  test('the techniques learnt on every device are put together', async () => {
+    const phone = await Member.byEmail(world, north, 'path@example.com');
+    const computer = await Member.byEmail(world, south, 'path@example.com');
+    const other = await Member.byEmail(world, north, 'pathless@example.com');
+    expect(await phone.learn('fullHouse', 'fullHouse')).toEqual(['fullHouse']);
+    const all = ['fullHouse', 'hiddenSingleInBlock'];
+    expect((await computer.learn('hiddenSingleInBlock', 'fullHouse')).sort()).toEqual(all);
+    expect((await phone.learn()).sort()).toEqual(all);
+    expect(await other.learn()).toEqual([]);
+  });
+
+  test('nonsense and guests are turned away', async () => {
+    const ana = await Member.byEmail(world, north, 'nonsense@example.com');
+    for (const lessons of [['guessing'], ['jellyfish'], [3], [null], 'fullHouse', {}, null]) {
+      expect((await ana.call('lessons', lessons)).status).toBe(400);
+    }
+    expect(await ana.learn()).toEqual([]);
+    expect((await new Member(north).call('lessons', ['fullHouse'])).status).toBe(401);
+  });
+});
+
 describe('leaving', () => {
   test('signing out closes only this session', async () => {
     const phone = await Member.byEmail(world, north, 'two@example.com');
@@ -331,6 +353,7 @@ describe('leaving', () => {
     const [user] = await world.database.query<{ id: string }>(id, ['gone@example.com']);
     await ana.call('results', [soloWin(90)]);
     await ana.solve([20_812]);
+    await ana.learn('fullHouse');
     const { cookie } = ana;
     expect((await ana.call('auth/delete-user', {})).ok).toBe(true);
 
@@ -342,7 +365,8 @@ describe('leaving', () => {
          (SELECT count(*) FROM sessions WHERE "userId" = $1) +
          (SELECT count(*) FROM accounts WHERE "userId" = $1) +
          (SELECT count(*) FROM results WHERE member = $1) +
-         (SELECT count(*) FROM dailies WHERE member = $1)
+         (SELECT count(*) FROM dailies WHERE member = $1) +
+         (SELECT count(*) FROM lessons WHERE member = $1)
        )::int AS traces`,
       [user!.id],
     );

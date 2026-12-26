@@ -1,4 +1,4 @@
-import type { AccountView, RecordView, SolvedDays, SoloResult } from '@sudoku/model';
+import type { AccountView, RecordView, SolvedDays, SoloResult, Technique } from '@sudoku/model';
 
 import { request } from '../network/request';
 
@@ -18,6 +18,10 @@ export async function sendResults(results: SoloResult[]): Promise<void> {
 
 export function shareDays(days: SolvedDays): Promise<SolvedDays> {
   return request('daily', days);
+}
+
+export function shareLessons(lessons: Technique[]): Promise<Technique[]> {
+  return request('lessons', lessons);
 }
 
 export async function addressOf(provider: Provider, back: string): Promise<string> {

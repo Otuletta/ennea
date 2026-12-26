@@ -1,6 +1,7 @@
 pub mod catalog;
 pub mod daily;
 mod generator;
+pub mod lessons;
 mod puzzle;
 mod symmetry;
 

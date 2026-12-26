@@ -1,9 +1,9 @@
 <script lang="ts">
   import { RacedGame } from '../../challenge/raced-game.svelte';
   import Panel from '../../components/Panel.svelte';
+  import PanelLink from '../../components/PanelLink.svelte';
   import ScoreLine from '../../components/ScoreLine.svelte';
   import { rise } from '../../components/transitions';
-  import Icon from '../../components/Icon.svelte';
   import { DailyGame } from '../../daily/daily-game.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
@@ -39,16 +39,14 @@
 <Panel hero={clock(game.seconds)} heroRole="timer">
   {#snippet label()}
     {#if game instanceof DailyGame}
-      <h1>
-        <button title={dailyText.calendar} onclick={() => router.go({ screen: 'calendar' })}>
-          <span>
-            {game.isLate
-              ? dailyText.level(game.day, game.view.level)
-              : text.dailyLevel(game.view.level)}
-          </span>
-          <Icon name="calendar" size={22} />
-        </button>
-      </h1>
+      <PanelLink
+        icon="calendar"
+        tip={dailyText.calendar}
+        label={game.isLate
+          ? dailyText.level(game.day, game.view.level)
+          : text.dailyLevel(game.view.level)}
+        onclick={() => router.go({ screen: 'calendar' })}
+      />
     {:else if raced}
       <h1>{challengeText.against(raced.rival.name)}</h1>
     {:else}
@@ -85,27 +83,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font: inherit;
-  }
-
-  button {
-    display: flex;
-    align-items: center;
-    gap: 0.4em;
-    max-width: 100%;
-    transition: color 0.2s ease;
-  }
-
-  button:hover {
-    color: var(--ink);
-  }
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  :global([data-layout~='phone']) button {
-    min-height: var(--bar);
   }
 
   .mistakes {

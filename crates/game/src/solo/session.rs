@@ -80,6 +80,18 @@ impl Session {
         }
     }
 
+    pub fn practice(puzzle: Puzzle, notes: &CandidateSet, now: Millis) -> Self {
+        let rules = Rules {
+            mistake_limit: None,
+            hint_limit: None,
+            ..Rules::default()
+        };
+        Self {
+            board: Board::with_notes(puzzle.givens(), notes),
+            ..Self::start(puzzle, rules, now)
+        }
+    }
+
     pub fn restore(saved: SavedSession) -> Result<Self, RestoreError> {
         let mut session = Self::start(saved.puzzle, saved.rules, saved.started_at);
         for (index, entry) in saved.journal.into_iter().enumerate() {

@@ -8,6 +8,7 @@ type Place =
   | 'solo'
   | 'daily'
   | 'calendar'
+  | 'course'
   | 'online'
   | 'search'
   | 'recorded'
@@ -18,6 +19,7 @@ type Place =
 export type Route =
   | { screen: Exclude<Place, 'daily' | 'friends'> }
   | { screen: 'daily'; day?: number }
+  | { screen: 'lesson'; stage: number }
   | { screen: 'friends'; number?: string }
   | { screen: 'room' | 'challenge'; code: string };
 
@@ -26,6 +28,7 @@ const PATHS: Record<Place, string> = {
   solo: '/solo',
   daily: '/diario',
   calendar: '/diario/calendario',
+  course: '/aprender',
   online: '/online',
   search: '/online/buscar',
   recorded: '/online/grabada',
@@ -37,6 +40,7 @@ const PATHS: Record<Place, string> = {
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 const FRIEND_PATH = new RegExp(`^${PATHS.friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`);
 const DAY_PATH = new RegExp(`^${PATHS.daily}/(\\d{4}-\\d{2}-\\d{2})$`);
+const LESSON_PATH = new RegExp(`^${PATHS.course}/([1-9]\\d?)$`);
 const CHALLENGE_PATH = new RegExp(`^/reto/([1-9]{${CHALLENGE_CODE_LENGTH}})$`);
 
 const RETURN_KEY = 'sudoku.return';
@@ -90,6 +94,8 @@ function parse(path: string): Route {
   if (number) return { screen: 'friends', number };
   const day = playableDay(DAY_PATH.exec(path)?.[1] ?? '');
   if (day !== null) return { screen: 'daily', day };
+  const stage = LESSON_PATH.exec(path)?.[1];
+  if (stage) return { screen: 'lesson', stage: Number(stage) };
   const places = Object.keys(PATHS) as Place[];
   return { screen: places.find((place) => PATHS[place] === path) ?? 'home' };
 }
@@ -97,6 +103,7 @@ function parse(path: string): Route {
 export function pathOf(route: Route): string {
   if (route.screen === 'room') return `/${route.code}`;
   if (route.screen === 'challenge') return `/reto/${route.code}`;
+  if (route.screen === 'lesson') return `${PATHS.course}/${route.stage}`;
   if (route.screen === 'friends' && route.number) return `${PATHS.friends}/${route.number}`;
   if (route.screen === 'daily' && route.day) return `${PATHS.daily}/${isoOf(route.day)}`;
   return PATHS[route.screen];

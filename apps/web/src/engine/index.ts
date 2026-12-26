@@ -1,4 +1,4 @@
-import type { Action, GameView, Level, Outcome, Review, SavedGame } from '@sudoku/model';
+import type { Action, GameView, Level, Outcome, Review, SavedGame, Technique } from '@sudoku/model';
 
 import init, { Game } from './wasm/sudoku_web.js';
 import wasmUrl from './wasm/sudoku_web_bg.wasm?url';
@@ -23,6 +23,10 @@ export class Session {
 
   static daily(day: number): Session {
     return new Session(Game.daily(day, now()));
+  }
+
+  static lesson(technique: Technique, seed: number): Session {
+    return new Session(Game.lesson(technique, seed, now()));
   }
 
   static restore(saved: SavedGame): Session {

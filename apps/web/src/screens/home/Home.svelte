@@ -9,6 +9,7 @@
   import LimitPicker from '../../components/LimitPicker.svelte';
   import Logo from '../../components/Logo.svelte';
   import PrivacyLink from '../../components/PrivacyLink.svelte';
+  import RoundButton from '../../components/RoundButton.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { today } from '../../daily/calendar';
   import { dailyGame } from '../../daily/daily-game.svelte';
@@ -19,6 +20,7 @@
   import Relief from '../../relief/Relief.svelte';
   import { discardGame, startGame, unfinishedGame } from '../../solo/current-game.svelte';
   import { chosenLevel, chosenLimit } from '../../solo/preferences.svelte';
+  import { courseText } from '../../text/course';
   import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
   import LevelPicker from './LevelPicker.svelte';
   import PlayButton from './PlayButton.svelte';
@@ -47,7 +49,7 @@
 
   function lookAgain() {
     checkDay();
-    if (document.visibilityState === 'visible') void account.syncDays();
+    if (document.visibilityState === 'visible') void account.syncProgress();
   }
 
   function step(by: 1 | -1) {
@@ -71,6 +73,10 @@
     router.go({ screen: 'daily' });
   }
 
+  function learn() {
+    router.go({ screen: 'course' });
+  }
+
   function discard() {
     discardGame();
     unfinished = null;
@@ -91,6 +97,7 @@
         <Icon name="check" size={22} />
       {/if}
     </button>
+    {#if !layout.isUpright}<button onclick={learn}>{courseText.learn}</button>{/if}
     <button onclick={() => router.go({ screen: 'online' })}>{text.online}</button>
     <button onclick={() => router.go({ screen: 'friends' })}>
       {text.friends}
@@ -117,7 +124,11 @@
   <div class="mark"><Logo /></div>
 
   <div class="corner">
-    {#if !layout.isUpright}{@render ways()}{/if}
+    {#if layout.isUpright}
+      <RoundButton icon="learn" label={courseText.learn} onclick={learn} />
+    {:else}
+      {@render ways()}
+    {/if}
     <AccountButton />
     <ThemeButton />
   </div>

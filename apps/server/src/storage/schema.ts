@@ -71,6 +71,11 @@ const STATEMENTS = [
     PRIMARY KEY (member, day)
   )`,
   'ALTER TABLE dailies ADD COLUMN IF NOT EXISTS on_time boolean NOT NULL DEFAULT true',
+  `CREATE TABLE IF NOT EXISTS lessons (
+    member text NOT NULL REFERENCES users ON DELETE CASCADE,
+    technique text NOT NULL,
+    PRIMARY KEY (member, technique)
+  )`,
   `CREATE TABLE IF NOT EXISTS rooms (
     code text PRIMARY KEY,
     pool text,

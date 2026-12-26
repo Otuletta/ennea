@@ -14,6 +14,8 @@
   import Home from './screens/home/Home.svelte';
   import Online from './screens/online/Online.svelte';
   import Privacy from './screens/privacy/Privacy.svelte';
+  import CourseScreen from './screens/lessons/CourseScreen.svelte';
+  import LessonScreen from './screens/lessons/LessonScreen.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
   import { currentGame } from './solo/current-game.svelte';
@@ -45,6 +47,10 @@
   {#key route.day}<DailyScreen day={route.day} />{/key}
 {:else if route.screen === 'calendar'}
   <CalendarScreen />
+{:else if route.screen === 'course'}
+  <CourseScreen />
+{:else if route.screen === 'lesson'}
+  {#key route.stage}<LessonScreen stage={route.stage} />{/key}
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
 {:else if route.screen === 'challenge'}

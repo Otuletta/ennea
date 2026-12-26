@@ -8,23 +8,23 @@ The engine is pure Rust with no I/O, clocks or global randomness, so the same ru
 
 ## Layout
 
-| Crate                              | Responsibility                                          |
-| ---------------------------------- | ------------------------------------------------------- |
-| [`sudoku-core`](crates/core)       | Cells, houses, grids and an exact solver                |
-| [`sudoku-solver`](crates/solver)   | Human techniques, explained steps and difficulty rating |
-| [`sudoku-puzzles`](crates/puzzles) | Generator, symmetries and a catalog of 3,000 puzzles    |
-| [`sudoku-game`](crates/game)       | Single player sessions and multiplayer rooms            |
-| [`sudoku-cli`](crates/cli)         | Command line tools                                      |
-| [`sudoku-web`](crates/web)         | WebAssembly bindings for the browser                    |
-| [`sudoku-server`](crates/server)   | WebAssembly bindings for the room server                |
+| Crate                              | Responsibility                                                                     |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| [`sudoku-core`](crates/core)       | Cells, houses, grids and an exact solver                                           |
+| [`sudoku-solver`](crates/solver)   | Human techniques, explained steps and difficulty rating                            |
+| [`sudoku-puzzles`](crates/puzzles) | Generator, symmetries, a catalog of 3,000 puzzles and the exercises of each lesson |
+| [`sudoku-game`](crates/game)       | Single player sessions and multiplayer rooms                                       |
+| [`sudoku-cli`](crates/cli)         | Command line tools                                                                 |
+| [`sudoku-web`](crates/web)         | WebAssembly bindings for the browser                                               |
+| [`sudoku-server`](crates/server)   | WebAssembly bindings for the room server                                           |
 
 Each crate depends only on the ones above it, and the two sets of bindings never on each other.
 
-| Package                           | Responsibility                                       |
-| --------------------------------- | ---------------------------------------------------- |
-| [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                   |
-| [`@sudoku/server`](apps/server)   | Rooms, accounts and friends on Node and Postgres     |
-| [`@sudoku/model`](packages/model) | Types shared by both, including the network messages |
+| Package                           | Responsibility                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| [`@sudoku/web`](apps/web)         | The game, in Svelte and TypeScript                                                |
+| [`@sudoku/server`](apps/server)   | Rooms, challenges, accounts and friends on Node and Postgres                      |
+| [`@sudoku/model`](packages/model) | Types shared by both, including the network messages and the order of the lessons |
 
 The apps draw, animate and carry messages. Every rule comes from the engine.
 
@@ -68,7 +68,19 @@ Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minut
 
 Before starting, the player chooses a level and how many mistakes end the game: 1, 3, 5, 10 or no limit. Three hints explain the next step. Notes can be taken by hand or filled in all at once with every digit that fits, and any move can be undone and redone.
 
-The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, which is kept on the device or, after signing in, in the account, and the result can be shared without giving the puzzle away.
+The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, and the result can be shared without giving the puzzle away. Once a month, a streak of two days or more survives a missed day.
+
+A calendar shows every month since January 2026. Past days can still be solved: they do not lengthen the streak, but they count for the medal of the month, which takes all of its days.
+
+### Learning
+
+The learning path has 22 stages, one per technique, from full houses to alternating chains. Naked quads, hidden quads and jellyfish are left out, because real puzzles hardly ever need them. Each stage starts with an example that is played step by step. Then come three exercises, and only those solved with the technique, without hints or mistakes, count. Finishing a stage opens the next one.
+
+An exercise is a position where the simplest way forward is that technique, with the notes already taken. There are 12 per technique in [`lessons`](crates/puzzles/lessons), and symmetries turn each into many.
+
+### Challenges
+
+Any game won alone can become a challenge: a link of twelve digits to the same board with the same rules. Whoever opens it races against the pace of the original game, once, and everybody's times share a table. A challenge is deleted after 60 days without anybody playing it.
 
 ## Multiplayer
 
@@ -84,9 +96,10 @@ The daily sudoku is the same for everybody. It has three mistakes and gets harde
 
 A wrong digit never lands on the board. It freezes the player for 5 seconds, and 5 more for each further mistake, up to 30.
 
-There are two ways in:
+There are three ways in:
 
 - **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
+- **A recorded race.** If nobody turns up in 20 seconds, the game offers a race against a recording of the same level, and always says that it is one. The server keeps the last 200 games won in each level, without names, and disguises the board with a symmetry.
 - **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode, the level and whether there are powers inside, and up to 16 players can pair up before starting.
 
 Friends in a room can write to each other, and everybody can send quick reactions. Strangers only get the reactions. After a match, another one starts with the same players as soon as all of them ask for a rematch.
@@ -129,13 +142,15 @@ The server checks every move and sends the result to each player, without the di
 
 ## Accounts
 
-Nobody needs one to play, alone or online. An account keeps the name, the results, the records and the daily streak of a player on every device, and whatever was earned before signing in is added to it.
+Nobody needs one to play, alone or online. An account keeps the name, the results, the records, the days of the daily sudoku and the lessons of a player on every device, and whatever was earned before signing in is added to it.
 
 There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Whoever enters for the first time chooses the name that others will see. Players can delete their account, and their results and friends go with it.
 
 Accounts keep as little as possible: the server throws away the keys and the picture that come from Google or Apple, and stores neither the address nor the browser of a session. The [privacy page](apps/web/src/text/privacy.ts) at `/privacidad` tells players what is kept, so it has to change whenever that does.
 
 Every account has a friend number of nine digits and a link that carries it. Whoever gets either can send a request, which has to be accepted. Friends see each other's name and whether they are online, never an email, and can invite each other to a room. An invitation lasts 10 minutes and shows up on whatever screen the friend is on, except inside another room.
+
+Friends also share a weekly table, from Monday to Sunday at midnight UTC. It adds up the points of every online match and of every game won alone, and the winner of the last week stays on top until the next one ends.
 
 [Better Auth](https://better-auth.com) handles the sessions.
 
@@ -197,4 +212,5 @@ cargo run --release -p sudoku-cli -- generate expert --count 3
 cargo run --release -p sudoku-cli -- rate <81 characters>
 cargo run --release -p sudoku-cli -- explain <81 characters>
 cargo run --release -p sudoku-cli -- catalog crates/puzzles/catalog
+cargo run --release -p sudoku-cli -- lessons crates/puzzles/lessons
 ```

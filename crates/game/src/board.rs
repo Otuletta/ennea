@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use sudoku_core::{Cell, CellSet, Digit, DigitSet, Grid};
+use sudoku_solver::CandidateSet;
 use thiserror::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +51,14 @@ impl Board {
             squares[cell.index()] = Square::Given(digit);
         }
         Self(squares)
+    }
+
+    pub fn with_notes(givens: &Grid, notes: &CandidateSet) -> Self {
+        let mut board = Self::new(givens);
+        for cell in givens.empty().iter() {
+            board.0[cell.index()] = Square::Notes(notes.digits_at(cell));
+        }
+        board
     }
 
     pub fn square(&self, cell: Cell) -> Square {

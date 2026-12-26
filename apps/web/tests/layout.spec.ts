@@ -1,12 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 
-import type {
-  ContestView,
-  FriendsView,
-  HandView,
-  Invitation,
-  Person,
-  WeekView,
+import {
+  LESSONS,
+  type ContestView,
+  type FriendsView,
+  type HandView,
+  type Invitation,
+  type Person,
+  type SolvedDays,
+  type WeekView,
 } from '@sudoku/model';
 
 import { Member } from './member';
@@ -93,6 +95,39 @@ test('the online screens fit every window', async ({ page }) => {
   await expectToFit(page, 'online');
   await page.getByRole('button', { name: /^Buscar partida/ }).click();
   await expectToFit(page, 'search');
+});
+
+test('the calendar fits every window', async ({ page }) => {
+  test.setTimeout(60_000);
+  await keepStreak(page, 365);
+  await page.goto('/diario/calendario');
+  await expect(page.getByText(/^Llevas 365 días seguidos/)).toBeVisible();
+  await expectToFit(page, 'calendar');
+  await page.getByRole('button', { name: 'Mes anterior' }).click();
+  await expectToFit(page, 'calendar of a past month');
+});
+
+test('the learning path fits every window', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript((learnt) => {
+    localStorage.setItem('sudoku.lessons', learnt);
+  }, JSON.stringify(LESSONS));
+  await page.goto('/aprender');
+  await page.getByRole('button', { name: /^Etapa 13, / }).click();
+  await expectToFit(page, 'path');
+  await page.getByRole('button', { name: 'Repasar la etapa 13' }).click();
+  await expect(page.getByRole('button', { name: 'Ya me la sé' })).toBeVisible();
+  await expectToFit(page, 'example');
+  await page.getByRole('button', { name: 'Ya me la sé' }).click();
+  await expect(page.getByRole('button', { name: 'Pista' })).toBeVisible();
+  await expectToFit(page, 'exercise');
+});
+
+test('a lesson fits every window when it ends', async ({ page }) => {
+  await page.goto('/aprender/1');
+  await page.getByRole('button', { name: /^Poner/ }).click();
+  await expect(page.getByRole('button', { name: 'Practicar' })).toBeVisible();
+  await expectToFit(page, 'end of the example');
 });
 
 test('a challenge fits every window', async ({ page }) => {
@@ -412,7 +447,8 @@ async function keepStreak(page: Page, length: number): Promise<void> {
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
   const days = Array.from({ length }, (_, ago) => today - ago);
-  await page.route('**/api/daily', (route) => route.fulfill({ json: days }));
+  const json: SolvedDays = { onTime: days, late: [] };
+  await page.route('**/api/daily', (route) => route.fulfill({ json }));
   await page.addInitScript((kept) => {
     localStorage.setItem('sudoku.daily.record', kept);
   }, JSON.stringify(days));

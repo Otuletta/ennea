@@ -2,10 +2,10 @@
   import ToolButton from '../../components/ToolButton.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { SHORTCUTS } from '../../play/keyboard';
-  import type { SoloGame } from '../../solo/solo-game.svelte';
+  import type { SessionGame } from '../../play/session-game.svelte';
   import { text } from '../../text/es';
 
-  let { game }: { game: SoloGame } = $props();
+  let { game }: { game: SessionGame } = $props();
 
   const isPlaying = $derived(game.phase === 'playing');
   const hintLabel = $derived(game.hintsLeft === null ? text.hint : text.hintsLeft(game.hintsLeft));

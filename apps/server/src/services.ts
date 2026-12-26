@@ -1,5 +1,6 @@
 import { Accounts, type KeepAlive } from './accounts/accounts';
 import { Dailies } from './accounts/dailies';
+import { Lessons } from './accounts/lessons';
 import { Results } from './accounts/results';
 import type { AccountSettings } from './accounts/settings';
 import type { Services } from './api';
@@ -32,6 +33,7 @@ export function createServices(
     rooms: new Rooms(new Ledger(database), results, recordings, social),
     results,
     dailies: new Dailies(database),
+    lessons: new Lessons(database),
     friends,
     weeks: new Weeks(database),
     challenges: new Challenges(database),

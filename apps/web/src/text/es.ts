@@ -42,11 +42,11 @@ export const MODES: Record<Mode, string> = {
 
 export const MODE_DETAILS: Record<Mode, string> = {
   race: 'Cada uno en su tablero. Gana quien lo llena antes.',
-  sprint: 'Tres minutos, cada uno en su tablero. Gana quien más casillas acierta.',
+  sprint: 'Tres minutos. Gana quien más casillas acierta.',
   duel: 'Uno contra uno. Cada acierto tira de la cuerda, y los difíciles tiran más.',
   conquest: 'Un tablero para todos. Cada casilla es de quien la resuelve.',
-  lines: 'Un tablero para todos. Gana quien se queda tres bloques en línea.',
-  survival: 'Cada uno en su tablero. Cada poco cae quien va último.',
+  lines: 'Gana quien se queda tres bloques en línea.',
+  survival: 'Cada poco cae quien va último.',
   coop: 'Todos juntos en el mismo tablero.',
 };
 

@@ -36,6 +36,14 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
+    /// Rebuild the exercises of every lesson, one file per technique
+    Lessons {
+        directory: PathBuf,
+        #[arg(long, default_value_t = 12)]
+        count: usize,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+    },
 }
 
 fn main() -> ExitCode {
@@ -51,6 +59,11 @@ fn main() -> ExitCode {
             count,
             seed,
         } => commands::catalog(&directory, count, seed),
+        Command::Lessons {
+            directory,
+            count,
+            seed,
+        } => commands::lessons(&directory, count, seed),
     };
 
     match outcome {

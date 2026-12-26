@@ -1,6 +1,7 @@
 import type { Profile, SignInWay, SoloResult } from '@sudoku/model';
 
 import { dailyRecord } from '../daily/record.svelte';
+import { learntLessons } from '../lessons/learnt.svelte';
 import { RequestFailed } from '../network/request';
 import { identity } from '../room/identity.svelte';
 import { randomUuid } from '../room/uuid';
@@ -14,6 +15,7 @@ import {
   rename,
   sendResults,
   shareDays,
+  shareLessons,
   signOut,
   type Provider,
 } from './api';
@@ -28,7 +30,7 @@ class Account {
   ways = $state.raw<SignInWay[]>([]);
   profile = $state.raw<Profile | null>(null);
 
-  #daysTold = Promise.resolve();
+  #progressTold: Promise<unknown> = Promise.resolve();
 
   readonly isOffered = $derived(this.profile !== null || this.ways.length > 0);
 
@@ -43,7 +45,7 @@ class Account {
       return;
     }
     if (this.profile?.isNamed) identity.name = this.profile.name;
-    void this.syncDays();
+    void this.syncProgress();
     await this.#sync();
     if (this.profile) this.#recallBest().catch(() => undefined);
   }
@@ -71,12 +73,13 @@ class Account {
 
   record(result: Omit<SoloResult, 'id'>): void {
     keepResult({ id: randomUuid(), ...result });
-    void this.syncDays();
+    void this.syncProgress();
     void this.#sync();
   }
 
-  syncDays(): Promise<void> {
-    return (this.#daysTold = this.#daysTold.then(() => this.#tellDays()).catch(() => undefined));
+  syncProgress(): Promise<unknown> {
+    const tell = () => Promise.allSettled([this.#tellDays(), this.#tellLessons()]);
+    return (this.#progressTold = this.#progressTold.then(tell));
   }
 
   async signOut(): Promise<void> {
@@ -108,6 +111,12 @@ class Account {
       dailyRecord.adopt(await shareDays(dailyRecord.sort(days)), days);
       isUpToDate = dailyRecord.pending.length === 0;
     }
+  }
+
+  async #tellLessons(): Promise<void> {
+    if (!this.profile) return;
+    const lessons = learntLessons.pending;
+    learntLessons.adopt(await shareLessons(lessons), lessons);
   }
 
   async #sync(): Promise<void> {

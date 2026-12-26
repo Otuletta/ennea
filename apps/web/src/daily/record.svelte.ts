@@ -1,5 +1,6 @@
 import type { SolvedDays } from '@sudoku/model';
 
+import { keepList, keptList } from '../storage/lists';
 import { daysOf } from './calendar';
 import { streakOn, type Streak } from './streak';
 
@@ -59,27 +60,14 @@ class DailyRecord {
   #keep({ onTime, late }: SolvedDays, pending: number[]): void {
     this.#onTime = new Set(onTime);
     this.#late = new Set(late);
-    write(KEY, this.#onTime);
-    write(LATE_KEY, this.#late);
-    write(PENDING_KEY, new Set(pending));
+    keepList(KEY, this.#onTime);
+    keepList(LATE_KEY, this.#late);
+    keepList(PENDING_KEY, new Set(pending));
   }
 }
 
 function read(key: string): number[] | null {
-  try {
-    const days: number[] | null = JSON.parse(localStorage.getItem(key) ?? 'null');
-    return days && days.filter(Number.isInteger);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, days: ReadonlySet<number>): void {
-  try {
-    localStorage.setItem(key, JSON.stringify([...days]));
-  } catch {
-    return;
-  }
+  return keptList<number>(key)?.filter(Number.isInteger) ?? null;
 }
 
 export const dailyRecord = new DailyRecord();

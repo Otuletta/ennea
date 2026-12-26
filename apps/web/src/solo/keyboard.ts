@@ -1,27 +1,10 @@
-import { hasSystemKey, playCommand, type Command } from '../play/keyboard';
+import { hasSystemKey, type Command } from '../play/keyboard';
+import { sessionCommand } from '../play/session-keyboard';
 import type { SoloGame } from './solo-game.svelte';
 
 export function soloCommand(event: KeyboardEvent, game: SoloGame): Command | undefined {
-  if (game.isOver) return;
-  const isPlaying = game.phase === 'playing';
-
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-    if (!isPlaying) return;
-    return () => (event.shiftKey ? game.redo() : game.undo());
+  if (event.code === 'KeyP' && !hasSystemKey(event) && !game.isOver) {
+    return () => game.togglePause();
   }
-  if (hasSystemKey(event)) return;
-  if (event.code === 'KeyP') return () => game.togglePause();
-  if (!isPlaying) return;
-
-  switch (event.code) {
-    case 'Backspace':
-    case 'Delete':
-      return () => game.erase();
-    case 'KeyH':
-      return game.canHint ? () => game.requestHint() : undefined;
-    case 'Escape':
-      return game.hinting ? () => game.dismissHint() : undefined;
-    default:
-      return playCommand(event, game);
-  }
+  return sessionCommand(event, game);
 }
