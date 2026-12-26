@@ -5,6 +5,7 @@ use sudoku_solver::Level;
 #[serde(rename_all = "camelCase")]
 pub enum Mode {
     Race,
+    Sprint,
     Duel,
     Conquest,
     Lines,
@@ -29,7 +30,7 @@ impl Mode {
         match self {
             Self::Coop => 1,
             Self::Duel => 2,
-            Self::Race | Self::Conquest | Self::Lines | Self::Survival => u8::MAX,
+            Self::Race | Self::Sprint | Self::Conquest | Self::Lines | Self::Survival => u8::MAX,
         }
     }
 }

@@ -20,6 +20,7 @@ const traits = (changes: Partial<Traits> = {}): Traits => ({
 
 export const TRAITS: Record<Mode, Traits> = {
   race: traits(),
+  sprint: traits(),
   duel: traits({ isDecidedByPoints: true, mostTeams: 2 }),
   conquest: traits({ sharesBoard: true, isDecidedByPoints: true }),
   lines: traits({ sharesBoard: true }),

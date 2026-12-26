@@ -32,6 +32,7 @@ export const LEVEL_DETAILS: Record<Level, string> = {
 
 export const MODES: Record<Mode, string> = {
   race: 'Carrera',
+  sprint: 'Contrarreloj',
   duel: 'Duelo',
   conquest: 'Conquista',
   lines: 'Tres en raya',
@@ -41,6 +42,7 @@ export const MODES: Record<Mode, string> = {
 
 export const MODE_DETAILS: Record<Mode, string> = {
   race: 'Cada uno en su tablero. Gana quien lo llena antes.',
+  sprint: 'Tres minutos, cada uno en su tablero. Gana quien más casillas acierta.',
   duel: 'Uno contra uno. Cada acierto tira de la cuerda, y los difíciles tiran más.',
   conquest: 'Un tablero para todos. Cada casilla es de quien la resuelve.',
   lines: 'Un tablero para todos. Gana quien se queda tres bloques en línea.',

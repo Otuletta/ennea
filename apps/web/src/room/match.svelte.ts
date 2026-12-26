@@ -95,6 +95,10 @@ export class Match extends Play {
   readonly untilCut = $derived(
     this.#contest.nextCut === null ? null : Math.max(0, this.#contest.nextCut - this.#now),
   );
+  readonly untilEnd = $derived.by(() => {
+    const { startsAt, endsAt } = this.#contest;
+    return endsAt === null ? null : Math.max(0, endsAt - Math.max(this.#now, startsAt));
+  });
   readonly isInDanger = $derived.by(() => {
     const { mine } = this;
     if (!mine || mine.eliminated) return false;

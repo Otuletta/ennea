@@ -74,6 +74,7 @@ pub struct ContestView {
     pub rope: Option<u32>,
     pub blocks: Option<[Option<TeamId>; BLOCKS]>,
     pub next_cut: Option<Millis>,
+    pub ends_at: Option<Millis>,
     pub powers: Option<PowersView>,
 }
 
@@ -130,6 +131,7 @@ impl ContestView {
             rope: contest.rope(),
             blocks: contest.blocks().copied(),
             next_cut: contest.next_cut(),
+            ends_at: contest.ends_at(),
             powers: powers(contest),
         })
     }

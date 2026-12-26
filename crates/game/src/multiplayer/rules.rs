@@ -5,6 +5,7 @@ use crate::Millis;
 use crate::award::points_for;
 
 pub const BLOCKS: usize = 9;
+pub const SPRINT: Millis = Millis::from_secs(180);
 
 const SHORTEST_ROPE: u32 = 200;
 const ROPE_PER_POINT: u32 = 6;

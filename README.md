@@ -75,6 +75,7 @@ The daily sudoku is the same for everybody. It has three mistakes and gets harde
 | Mode        | Rules                                                                                            |
 | ----------- | ------------------------------------------------------------------------------------------------ |
 | Race        | Each team has its own board. The first to fill it wins.                                          |
+| Sprint      | Three minutes, each team on its own board. Whoever solves the most cells wins.                   |
 | Duel        | Two sides, one rope. Each cell pulls as many points as it pays, and pulling the whole rope wins. |
 | Conquest    | One shared board. Each cell belongs to whoever solves it first, and the most points win.         |
 | Tic-tac-toe | One shared board. Whoever solves most of a block keeps it, and three blocks in a line win.       |

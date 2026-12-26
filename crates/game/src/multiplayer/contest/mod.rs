@@ -12,7 +12,7 @@ use sudoku_core::{Cell, CellSet, Digit};
 use sudoku_puzzles::Puzzle;
 
 use super::powers::{Boost, Powers};
-use super::rules::{BLOCKS, blocks_of, has_line, rope_for, time_between_cuts};
+use super::rules::{BLOCKS, SPRINT, blocks_of, has_line, rope_for, time_between_cuts};
 use super::{Audience, CellNotes, Event, Message, Mode, PlayerId, Rejection, TeamId};
 use crate::board::{Board, Edit, Square};
 use crate::{Award, Millis, Score};
@@ -56,6 +56,10 @@ pub struct Contest {
     blocks: Option<[Option<TeamId>; BLOCKS]>,
     next_cut: Option<Millis>,
     #[serde(default)]
+    ends_at: Option<Millis>,
+    #[serde(default)]
+    is_time_up: bool,
+    #[serde(default)]
     powers: Option<Powers>,
 }
 
@@ -88,6 +92,8 @@ impl Contest {
             mode,
             blocks: (mode == Mode::Lines).then_some([None; BLOCKS]),
             next_cut: (mode == Mode::Survival).then(first_cut),
+            ends_at: (mode == Mode::Sprint).then_some(starts_at + SPRINT),
+            is_time_up: false,
             puzzle,
             starts_at,
             sides: teams.into_iter().map(|team| (team, side.clone())).collect(),
@@ -123,6 +129,10 @@ impl Contest {
 
     pub fn next_cut(&self) -> Option<Millis> {
         self.next_cut
+    }
+
+    pub fn ends_at(&self) -> Option<Millis> {
+        self.ends_at
     }
 
     pub fn score(&self, team: TeamId) -> Option<Score> {
@@ -186,6 +196,9 @@ impl Contest {
         if now < self.starts_at {
             return Err(Rejection::TooEarly);
         }
+        if self.ends_at.is_some_and(|end| end <= now) {
+            return Err(Rejection::TooLate);
+        }
         Ok(side)
     }
 
@@ -236,7 +249,7 @@ impl Contest {
     }
 
     pub(super) fn next_due(&self) -> Option<Millis> {
-        [self.next_cut, self.next_power_due()]
+        [self.ends_at, self.next_cut, self.next_power_due()]
             .into_iter()
             .flatten()
             .min()
@@ -245,7 +258,9 @@ impl Contest {
     pub(super) fn advance(&mut self, now: Millis) -> Vec<Message> {
         let mut messages = Vec::new();
         while let Some(due) = self.next_due().filter(|&due| due <= now && !self.is_over()) {
-            if self.next_cut == Some(due) {
+            if self.ends_at == Some(due) {
+                self.is_time_up = true;
+            } else if self.next_cut == Some(due) {
                 messages.push(self.cut(due));
             } else {
                 messages.extend(self.advance_powers(due));
@@ -269,7 +284,7 @@ impl Contest {
     pub fn is_over(&self) -> bool {
         let playing = self.sides.values().filter(|side| side.is_playing()).count();
         let survivors_needed = if self.mode.needs_rivals() { 2 } else { 1 };
-        playing < survivors_needed || self.is_decided()
+        playing < survivors_needed || self.is_time_up || self.is_decided()
     }
 
     pub(super) fn conclude(&mut self, now: Millis) -> Vec<Standing> {

@@ -85,6 +85,23 @@ test('three blocks in a line win before the board is full', async ({ party }) =>
   expect((await leo.digits()).includes(0)).toBe(true);
 });
 
+test('in a sprint the clock runs down and whoever solved more cells wins', async ({ party }) => {
+  const guests = await party.gather('sprint', 'beginner', ['Ana', 'Leo']);
+  const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
+  const wire = await Wire.under(ana.page);
+  await expect(ana.page.getByRole('list', { name: 'Jugadores' })).toContainText('Leo');
+  const puzzle = await party.start(guests);
+  await expect(ana.page.getByRole('timer', { name: /^2:5\d$/ })).toBeVisible();
+
+  await puzzle.finish(leo, puzzle.open.slice(0, 2));
+  await puzzle.finish(ana, puzzle.open.slice(0, 1));
+  await expect(leo.page.getByText('Puesto 1 de 2')).toBeVisible();
+  await expect(ana.page.getByText('Puesto 2 de 2')).toBeVisible();
+
+  wire.stage((contest) => (contest.endsAt = Date.now() + 9_000));
+  await expect(ana.page.getByRole('timer', { name: /^0:0\d$/ })).toHaveClass(/urgent/);
+});
+
 test('whoever is last when time runs out is eliminated and can watch', async ({ party }) => {
   test.setTimeout(100_000);
   const guests = await party.gather('survival', 'beginner', ['Ana', 'Leo', 'Mar']);

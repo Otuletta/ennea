@@ -221,6 +221,7 @@ const CROWD = [
 ];
 const ROOMS = [
   ['race', 3],
+  ['sprint', 3],
   ['duel', 2],
   ['conquest', 3],
   ['lines', 8],

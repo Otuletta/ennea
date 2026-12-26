@@ -230,6 +230,8 @@ pub enum Rejection {
     NeedsRivals,
     #[error("the game has not started yet")]
     TooEarly,
+    #[error("the time is up")]
+    TooLate,
     #[error("the player is frozen after a mistake")]
     Frozen { until: Millis },
     #[error("the block is locked for this player")]

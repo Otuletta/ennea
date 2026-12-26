@@ -251,6 +251,7 @@ fn every_mode_pays_and_multiplies_the_streak() {
         (Mode::Conquest, 5),
         (Mode::Lines, 5),
         (Mode::Survival, 10),
+        (Mode::Sprint, 10),
         (Mode::Coop, 10),
     ] {
         let mut room = started(mode, &[ANA, LEO]);
@@ -791,6 +792,43 @@ fn survival_spares_everyone_when_nobody_is_behind() {
 }
 
 #[test]
+fn a_sprint_goes_to_whoever_solved_more_when_time_is_up() {
+    let mut room = started(Mode::Sprint, &[ANA, LEO, MIA]);
+    let end = KICKOFF + Millis::from_secs(180);
+    assert_eq!(contest(&room, ANA).ends_at, Some(end));
+    assert_eq!(room.next_tick(), Some(end));
+
+    for player in [ANA, LEO, LEO, MIA, MIA] {
+        answer(&mut room, player, KICKOFF);
+    }
+    let slip = next_mistake(&room, MIA);
+    room.handle(MIA, slip, KICKOFF).unwrap();
+
+    let late = next_answer(&room, ANA);
+    assert_eq!(room.handle(ANA, late, end), Err(Rejection::TooLate));
+    let update = room.tick(end).unwrap();
+    assert_eq!(standing_teams(&update), [TeamId(1), TeamId(2), TeamId(0)]);
+    assert!(standings(&room).iter().all(|side| side.bonus == 0));
+    assert_eq!(room.next_tick(), None);
+}
+
+#[test]
+fn a_sprint_ends_early_when_a_board_is_full() {
+    let mut room = started(Mode::Sprint, &[ANA, LEO]);
+    let update = finish(&mut room, LEO, KICKOFF);
+    assert_eq!(standing_teams(&update), [TeamId(1), TeamId(0)]);
+    assert!(standings(&room)[0].bonus > 0);
+}
+
+#[test]
+fn a_sprint_without_a_difference_is_a_tie() {
+    let mut room = started(Mode::Sprint, &[ANA, LEO]);
+    room.tick(KICKOFF + Millis::from_secs(180)).unwrap();
+    let places: Vec<_> = standings(&room).iter().map(|side| side.place).collect();
+    assert_eq!(places, [1, 1]);
+}
+
+#[test]
 fn strangers_leave_together_once_somebody_else_shows_up() {
     let mut room = gathering(Mode::Race, &[ANA]);
     assert_eq!(room.next_tick(), None);
@@ -865,6 +903,7 @@ fn modes() -> impl Strategy<Value = Mode> {
         Mode::Conquest,
         Mode::Lines,
         Mode::Survival,
+        Mode::Sprint,
         Mode::Coop,
     ])
 }

@@ -8,12 +8,13 @@ use sudoku_solver::Level;
 
 use crate::support::*;
 
-const MODES: [Mode; 6] = [
+const MODES: [Mode; 7] = [
     Mode::Race,
     Mode::Duel,
     Mode::Conquest,
     Mode::Lines,
     Mode::Survival,
+    Mode::Sprint,
     Mode::Coop,
 ];
 const OPENING: Millis = Millis::from_secs(6);

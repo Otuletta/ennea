@@ -6,7 +6,7 @@ import type { Award, Progress, Stall, Technique } from './solver';
 export type PlayerId = number;
 export type TeamId = number;
 
-export type Mode = 'race' | 'duel' | 'conquest' | 'lines' | 'survival' | 'coop';
+export type Mode = 'race' | 'sprint' | 'duel' | 'conquest' | 'lines' | 'survival' | 'coop';
 
 export type Access = 'invited' | 'world';
 
@@ -70,6 +70,7 @@ export interface ContestView {
   rope: number | null;
   blocks: (TeamId | null)[] | null;
   nextCut: number | null;
+  endsAt: number | null;
   powers: PowersView | null;
 }
 
@@ -159,6 +160,7 @@ export interface RoomRejection {
     | 'playersNotReady'
     | 'needsRivals'
     | 'tooEarly'
+    | 'tooLate'
     | 'frozen'
     | 'locked'
     | 'noPower'

@@ -7,6 +7,7 @@
     heroRole?: 'timer' | 'heading';
     size?: 'small' | 'medium' | 'large';
     raised?: boolean;
+    urgent?: boolean;
     beside?: Snippet;
     children?: Snippet;
   }
@@ -17,6 +18,7 @@
     heroRole,
     size = 'medium',
     raised = false,
+    urgent = false,
     beside,
     children,
   }: Props = $props();
@@ -31,7 +33,7 @@
   <div class="heading">
     <div class="label">{@render label?.()}</div>
     <div
-      class={['hero', { long: hero.length > 5 || !isNumeric }]}
+      class={['hero', { long: hero.length > 5 || !isNumeric, urgent }]}
       role={heroRole ?? 'img'}
       aria-label={hero}
       aria-level={heroRole === 'heading' ? 1 : undefined}
@@ -78,6 +80,11 @@
     font-weight: 200;
     line-height: 1;
     white-space: nowrap;
+    transition: color 0.4s ease;
+  }
+
+  .urgent {
+    color: var(--amber);
   }
 
   .long {

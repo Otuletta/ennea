@@ -41,6 +41,7 @@
 
   const TICK = 100;
   const ROOM = 212;
+  const LAST_SECONDS = 10;
 
   interface Props {
     room: Room;
@@ -55,6 +56,7 @@
   const hasMates = $derived(room.teams.mates.length > 0);
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
   const isEliminated = $derived(match.mine?.eliminated ?? false);
+  const left = $derived(match.untilEnd === null ? null : Math.ceil(match.untilEnd / 1000));
   const isOut = $derived(verdict !== null || isEliminated);
   const chat = $derived(chatEntry(room));
   const standing = $derived.by(() => {
@@ -96,7 +98,12 @@
 
 <Scene under={ROOM} gathered>
   {#snippet panel()}
-    <Panel hero={clock(match.seconds)} heroRole="timer" size="small">
+    <Panel
+      hero={clock(left ?? match.seconds)}
+      heroRole="timer"
+      size="small"
+      urgent={isPlaying && left !== null && left <= LAST_SECONDS}
+    >
       {#snippet label()}{MODES[room.mode]}, {LEVELS[room.settings.level].toLowerCase()}{/snippet}
       {#if !layout.isPhone}{@render points()}{/if}
       {#if isOut && !layout.isPhone}{@render news()}{/if}
