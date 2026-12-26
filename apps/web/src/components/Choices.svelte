@@ -5,7 +5,7 @@
 
   import { rise } from './transitions';
 
-  const isLow = new MediaQuery('max-height: 340px');
+  const isLow = new MediaQuery('max-height: 360px');
 
   interface Props {
     items: readonly Item[];
@@ -215,7 +215,7 @@
     }
   }
 
-  @media (max-height: 340px) {
+  @media (max-height: 360px) {
     .dense .detail {
       display: none;
     }

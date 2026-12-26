@@ -25,7 +25,8 @@ class LearntLessons {
   }
 
   add(lesson: Technique): void {
-    this.#keep([...this.#learnt, lesson], [...this.pending, lesson]);
+    const learnt = keptList<Technique>(KEY) ?? this.#learnt;
+    this.#keep([...learnt, lesson], [...this.pending, lesson]);
   }
 
   adopt(learnt: Technique[], sent: Technique[]): void {
