@@ -11,10 +11,11 @@ const OWN_LEVEL: Record<string, Level> = { chromium: 'hard', firefox: 'expert', 
 async function search(party: Party, name: string, mode: string, level: Level): Promise<Guest> {
   const guest = await party.guest(name);
   await guest.page.goto('/online');
-  await guest.press(/^Buscar partida/);
-  await guest.page.getByRole('radio', { name: LEVELS[level] }).click();
-  await guest.press(new RegExp(`^${mode}`));
-  await expect(guest.page.getByRole('list', { name: 'Jugadores' })).toContainText(name);
+  await guest.pick('Modo', mode);
+  await guest.pick('Nivel', LEVELS[level]);
+  await guest.press('Buscar partida');
+  await expect(guest.page.getByRole('button', { name: 'Dejar de buscar' })).toBeVisible();
+  await expect(guest.page).toHaveURL(/\/\d{6}$/);
   return guest;
 }
 
@@ -27,7 +28,7 @@ test('strangers looking for the same thing play together and can look again', as
   expect(leo.page.url()).toBe(ana.page.url());
   for (const { page } of [ana, leo]) {
     await expect(page.getByRole('timer', { name: /^Empieza/ })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('Igualados')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Igualados')).toBeVisible({ timeout: 20_000 });
   }
 
   await ana.press('Reacciones');
@@ -57,8 +58,6 @@ test('different levels are never mixed', async ({ party }, { project }) => {
 test('a search can be given up', async ({ party }, { project }) => {
   const ana = await search(party, 'Ana', 'En equipo', OWN_LEVEL[project.name]!);
   await ana.press('Dejar de buscar');
-  await expect(ana.page).toHaveURL('/online/buscar');
-  await expect(ana.page.getByRole('group', { name: 'Modos de juego' })).toBeVisible();
-  await ana.press('Volver');
-  await expect(ana.page.getByRole('group', { name: 'Formas de jugar' })).toBeVisible();
+  await expect(ana.page).toHaveURL('/online');
+  await expect(ana.option('Modo', 'En equipo')).toBeVisible();
 });

@@ -2,7 +2,8 @@
   import Frame from '../../components/Frame.svelte';
   import Pill from '../../components/Pill.svelte';
   import Title from '../../components/Title.svelte';
-  import { monthOf, today } from '../../daily/calendar';
+  import { monthOf } from '../../daily/calendar';
+  import { currentDay } from '../../daily/current-day';
   import { levelOn } from '../../daily/daily-game.svelte';
   import { dailyRecord } from '../../daily/record.svelte';
   import { router } from '../../navigation/router.svelte';
@@ -11,9 +12,8 @@
 
   let { onplay }: { onplay: () => void } = $props();
 
-  const day = today();
-  const level = levelOn(day);
-
+  const day = $derived(currentDay());
+  const level = $derived(levelOn(day));
   const streak = $derived(dailyRecord.streakOn(day));
 </script>
 

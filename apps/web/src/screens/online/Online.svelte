@@ -29,9 +29,14 @@
     event.preventDefault();
     entry.type(Number(event.key));
   }
+
+  function pasteCode(event: ClipboardEvent) {
+    if (entry.isOpen || event.target instanceof HTMLInputElement) return;
+    entry.paste(event.clipboardData?.getData('text') ?? '');
+  }
 </script>
 
-<svelte:window onkeydown={typeCode} />
+<svelte:window onkeydown={typeCode} onpaste={pasteCode} />
 
 {#if entry.isOpen}
   <EnterCode {entry} onclose={() => transition('screen', () => entry.close())} />
@@ -59,7 +64,12 @@
     </div>
 
     {#snippet actions()}
-      <Pill main whole disabled={opening.isBusy} onclick={() => opening.enter(() => search.start())}>
+      <Pill
+        main
+        whole
+        disabled={opening.isBusy}
+        onclick={() => opening.enter(() => search.start())}
+      >
         {text.findMatch}
       </Pill>
       <Pill disabled={opening.isBusy} onclick={() => opening.enter(createRoom)}>

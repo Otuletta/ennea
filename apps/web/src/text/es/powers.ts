@@ -45,7 +45,6 @@ export const RESCUE: Description = {
 
 export const powersText = {
   powers: 'Poderes',
-  withPowers: (name: string) => `${name}, con poderes`,
   on: 'Con poderes',
   off: 'Sin poderes',
   offDetail: 'Un fallo solo te congela unos segundos.',

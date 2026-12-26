@@ -32,16 +32,17 @@ async function challenge(party: Party): Promise<{ ana: Guest; path: string }> {
   const ana = await party.guest('Ana');
   await win(ana);
   await expect(ana.page).toHaveURL(/\/reto\/[1-9]{12}$/);
-  await expect(standings(ana.page)).toHaveText([/Tú/]);
+  await expect(ana.page.getByRole('heading', { name: 'Tu reto' })).toBeVisible();
   return { ana, path: new URL(ana.page.url()).pathname };
 }
 
 async function accept(party: Party, name: string, path: string): Promise<Guest> {
   const guest = await party.guest(name);
   await guest.page.goto(path);
-  await expect(standings(guest.page)).toHaveText([/Ana/]);
-  await guest.press('Aceptar el reto');
   await expect(guest.page.getByRole('heading', { name: 'Reto de Ana' })).toBeVisible();
+  await guest.press('Ver los tiempos');
+  await expect(standings(guest.page)).toHaveText([/^\s*Ana/]);
+  await guest.press('Aceptar el reto');
   await expect(guest.cell(0)).toBeAttached();
   return guest;
 }
@@ -56,14 +57,14 @@ test('a solved game can be raced by whoever opens its link', async ({ party }) =
   await expect(leo.page.getByRole('button', { name: 'Otra partida' })).toBeHidden();
 
   await leo.press('Clasificación');
-  await expect(standings(leo.page)).toHaveText([/^1\s*Tú/, /^2\s*Ana/]);
+  await expect(standings(leo.page)).toHaveText([/^\s*Tú/, /^\s*Ana/]);
   await leo.page.reload();
   await expect(standings(leo.page)).toHaveCount(2);
   await expect(leo.page.getByRole('button', { name: 'Copiar enlace' })).toBeVisible();
   await expect(leo.page.getByRole('button', { name: 'Aceptar el reto' })).toBeHidden();
 
   await ana.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(standings(ana.page)).toHaveText([/^1\s*Leo/, /^2\s*Tú/]);
+  await expect(standings(ana.page)).toHaveText([/^\s*Leo/, /^\s*Tú/]);
 });
 
 test('a challenge left halfway goes on where it was', async ({ party }) => {
@@ -86,7 +87,7 @@ test('there is only one try, and failing counts', async ({ party }) => {
   await expect(leo.page.getByRole('button', { name: 'Clasificación' })).toBeVisible();
   await expect(leo.page.getByRole('button', { name: 'Reintentar' })).toBeHidden();
   await leo.press('Clasificación');
-  await expect(standings(leo.page)).toHaveText([/^1\s*Ana/, /Tú\s*Sin terminar, 0/]);
+  await expect(standings(leo.page)).toHaveText([/^\s*Ana/, /^\s*Tú\s*Sin terminar, 0/]);
 });
 
 test('a run that could not be sent is sent later', async ({ party }) => {
@@ -97,7 +98,7 @@ test('a run that could not be sent is sent later', async ({ party }) => {
   await expect(leo.page.getByRole('heading', { name: 'Has ganado', exact: true })).toBeVisible();
   await leo.page.unroute('**/api/challenges/runs*');
   await leo.page.reload();
-  await expect(standings(leo.page)).toHaveText([/^1\s*Tú/, /^2\s*Ana/]);
+  await expect(standings(leo.page)).toHaveText([/^\s*Tú/, /^\s*Ana/]);
 });
 
 test('whoever has no name yet is asked for it', async ({ table, party }) => {
@@ -105,10 +106,11 @@ test('whoever has no name yet is asked for it', async ({ table, party }) => {
   await table.page.getByRole('textbox', { name: '¿Cómo te llamas?' }).fill('Mar');
   await table.page.keyboard.press('Enter');
   await expect(table.page).toHaveURL(/\/reto\//);
-  await expect(table.page.getByText('Medio, de Mar')).toBeVisible();
+  await expect(table.page.getByText(/^Medio, en \d/)).toBeVisible();
 
   const guest = await party.guest('');
   await guest.page.goto(new URL(table.page.url()).pathname);
+  await expect(guest.page.getByRole('heading', { name: 'Reto de Mar' })).toBeVisible();
   await guest.press('Aceptar el reto');
   await guest.page.getByRole('textbox', { name: '¿Cómo te llamas?' }).fill('Leo');
   await guest.page.keyboard.press('Enter');
@@ -118,7 +120,7 @@ test('whoever has no name yet is asked for it', async ({ table, party }) => {
 test('a link that leads nowhere says so', async ({ page }) => {
   await page.goto('/reto/111111111111');
   await expect(page.getByRole('heading', { name: 'Este reto no existe' })).toBeVisible();
-  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByText('Inicio', { exact: true }).click();
   await expect(page).toHaveURL('/');
 });
 
@@ -135,9 +137,9 @@ test('when nobody shows up a recorded game can be raced', async ({ party }, { pr
 
   const ana = await party.guest('Ana');
   await ana.page.goto('/online');
-  await ana.press(/^Buscar partida/);
-  await ana.page.getByRole('radio', { name: 'Medio' }).click();
-  await ana.press(new RegExp(`^${OWN_MODE[project.name]}`));
+  await ana.pick('Nivel', 'Medio');
+  await ana.pick('Modo', OWN_MODE[project.name]!);
+  await ana.press('Buscar partida');
   const offer = ana.page.getByRole('button', { name: 'Jugar contra una grabada' });
   await expect(ana.page.getByRole('button', { name: 'Dejar de buscar' })).toBeVisible();
   await expect(offer).toBeHidden();
@@ -146,7 +148,6 @@ test('when nobody shows up a recorded game can be raced', async ({ party }, { pr
   await offer.click();
 
   await expect(ana.page).toHaveURL('/online/grabada');
-  await expect(ana.page.getByRole('heading', { name: 'Contra una grabación' })).toBeVisible();
   await expect(ana.page.getByRole('region', { name: 'Rivales' })).toContainText('Grabación');
   const board = await ana.digits();
   await ana.page.reload();

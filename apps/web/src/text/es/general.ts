@@ -95,7 +95,6 @@ export const COPY_LABELS = {
 export const text = {
   description: 'Sudokus graduados por lo que cuesta resolverlos.',
   newGame: 'Nueva partida',
-  losesProgress: 'La partida actual se perderá.',
   mistakeLimit: 'Límite de fallos',
   limit: (limit: number | null) =>
     limit === null ? 'Sin límite' : count(limit, 'fallo', 'fallos'),
@@ -106,7 +105,6 @@ export const text = {
       .filter(Boolean)
       .join(', '),
   dailyStreak: (days: number) => `Racha del día: ${count(days, 'día', 'días')}`,
-  dailyLevel: (level: Level) => `Sudoku del día, ${LEVELS[level].toLowerCase()}`,
   streak: (days: number) => (days > 1 ? `Llevas ${days} días seguidos.` : 'Mañana tienes otro.'),
   shareResult: 'Compartir',
   copyResult: 'Copiar resultado',
@@ -122,8 +120,6 @@ export const text = {
   redo: 'Rehacer',
   pause: 'Pausar',
   resume: 'Seguir',
-  lightMode: 'Modo claro',
-  darkMode: 'Modo oscuro',
   close: 'Cerrar',
   board: 'Tablero',
   tools: 'Herramientas',
@@ -156,7 +152,6 @@ export const text = {
     return `${points}, racha ×${multiplier}${next}`;
   },
   record: 'Récord',
-  bonus: (points: number) => `+${numeral(points)} por el tiempo`,
   progress: (solved: number, total: number) => `${solved} / ${total}`,
   recordIn: (level: Level) => `Tu récord en ${LEVELS[level]}`,
   bestIn: (level: Level, best: number) => `Tu récord en ${LEVELS[level]}: ${numeral(best)}`,
@@ -195,15 +190,10 @@ export const text = {
   leavingIsFinal: 'No podrás volver a esta partida.',
   stay: 'Seguir jugando',
   leave: 'Salir',
-  chooseSearch: 'Elige modo y nivel. Te emparejamos con quien busque lo mismo.',
-  waysToPlay: 'Formas de jugar',
-  searchDetail: 'Contra alguien que busque el mismo modo y nivel.',
   needsAccount: 'Hace falta una cuenta',
-  notConnected: 'Sin conexión',
   noAccounts: 'Las cuentas no están disponibles',
   onlineStaysOpen: 'Puedes jugar solo u online sin una.',
   createRoom: 'Crear sala',
-  createDetail: 'Eliges modo y nivel e invitas a quien quieras. Hasta 16.',
   haveCode: 'Tengo un código',
   roomCode: 'Código de la sala',
   yourName: 'Tu nombre',
@@ -217,7 +207,6 @@ export const text = {
 
   yourFriends: 'Tus amigos',
   addFriend: 'Agregar amigo',
-  friendsAdvice: 'Mira quién está en línea e invita a jugar.',
   addAdvice: 'Pasa tu número o agrega a alguien con el suyo.',
   typeTheirs: 'Escribe el número de quien quieras agregar.',
   yourNumber: 'Tu número',
@@ -321,7 +310,6 @@ export const text = {
   share: 'Entra quien tenga el código o el enlace.',
   mode: 'Modo',
   level: 'Nivel',
-  modeAndLevel: 'Modo y nivel',
   players: 'Jugadores',
   hosting: 'Líder',
   isReady: 'Listo',
@@ -339,7 +327,6 @@ export const text = {
   leaveRoom: 'Salir de la sala',
 
   playersIn: (players: number) => count(players, 'jugador', 'jugadores'),
-  seeOptions: 'Opciones',
   befriend: 'Agregar a amigos',
   befriendWithAccount: 'Hace falta que entres en tu cuenta.',
   playsAsGuest: 'Juega sin cuenta.',
@@ -381,7 +368,6 @@ export const text = {
   cellsSolved: (cells: number) => count(cells, 'casilla', 'casillas'),
   position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
   points: (points: number) => count(points, 'punto', 'puntos'),
-  fewPoints: (points: number) => `${numeral(points)} pts`,
   total: ({ total, time }: Score) =>
     `${count(total, 'punto', 'puntos')}${time > 0 ? `, ${numeral(time)} por el tiempo` : ''}`,
   pointsUnit: (points: number): string => (points === 1 ? 'punto' : 'puntos'),
@@ -391,7 +377,6 @@ export const text = {
     return points > 0 ? `Ganas por ${points}` : `Pierdes por ${-points}`;
   },
   rope: 'Cuerda',
-  blockMap: 'Bloques conquistados',
   you: 'Tú',
   cutIn: (time: string) => `Caída en ${time}`,
   inDanger: 'Vas último',

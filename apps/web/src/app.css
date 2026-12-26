@@ -276,14 +276,3 @@ input {
     transition-duration: 1ms !important;
   }
 }
-
-:root {
-  --lens: var(--fill);
-  --lens-ink: var(--on);
-  --hair: var(--chip);
-  --edge: transparent;
-  --sheet-solid: var(--sheet);
-  --amber: var(--wrong);
-  --slab: transparent;
-  --bar: max(44px, calc(48 * var(--u)));
-}

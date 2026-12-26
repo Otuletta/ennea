@@ -23,8 +23,7 @@
     return {
       duration: prefersReducedMotion.current ? 0 : 1_100,
       easing: cubicOut,
-      css: (t: number) =>
-        `clip-path: circle(${t * 150}% at ${(x / 9) * 100}% ${(y / 9) * 100}%)`,
+      css: (t: number) => `clip-path: circle(${t * 150}% at ${(x / 9) * 100}% ${(y / 9) * 100}%)`,
     };
   }
 </script>
@@ -34,7 +33,9 @@
   <div class="frost" in:creep={{ x, y }} out:fade={{ duration: 700 }}>
     <svg viewBox="0 0 9 9" aria-hidden="true"><path d={frostFrom(x, y)} /></svg>
     <div class="count" role="status" aria-label="{text.frozen} {text.seconds(seconds)}">
-      <strong>{#key seconds}<span in:land={{ duration: 420 }}>{seconds}</span>{/key}</strong>
+      <strong>
+        {#key seconds}<span in:land={{ duration: 420 }}>{seconds}</span>{/key}
+      </strong>
       {text.frozen}
     </div>
   </div>

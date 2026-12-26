@@ -6,10 +6,13 @@ import type { SoloResult } from '@sudoku/model';
 
 import { codeFor } from './mailbox';
 import { chooseName } from './member';
+import { openAccount, openMenu } from './menu';
 import { MEDIUM, savedGame } from './puzzles';
 import { expect, test } from './support';
 
 const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
+const recordAt = (page: Page, level: string) =>
+  page.getByRole('list', { name: 'Récords' }).getByRole('listitem').filter({ hasText: level });
 const newEmail = () => `${randomUUID()}@example.com`;
 
 async function askForCode(page: Page, email: string): Promise<string> {
@@ -45,7 +48,7 @@ async function keepResults(page: Page, results: Partial<SoloResult>[]): Promise<
 
 test('an email and a code are enough to enter, and the session stays', async ({ page, table }) => {
   await table.page.goto('/');
-  await page.getByRole('button', { name: 'Entrar en tu cuenta' }).click();
+  await openAccount(page);
   await expect(page).toHaveURL('/cuenta');
   const email = newEmail();
   await page.keyboard.type(await askForCode(page, email));
@@ -55,7 +58,8 @@ test('an email and a code are enough to enter, and the session stays', async ({ 
   await page.reload();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await expect(page.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+  await openAccount(page);
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 });
 
 test('a wrong code is explained and another one can be asked for', async ({ page }) => {
@@ -71,11 +75,11 @@ test('a wrong code is explained and another one can be asked for', async ({ page
   await page.getByRole('textbox', { name: 'Código del correo' }).fill(second);
   await chooseName(page, 'Ana');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Tus resultados' })).toBeVisible();
 });
 
 test('the name follows the account to another device', async ({ page, browser }) => {
   const email = await enterByEmail(page);
+  await page.goto('/ajustes');
   await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Anita');
   await page.keyboard.press('Tab');
   await page.waitForLoadState('networkidle');
@@ -86,6 +90,8 @@ test('the name follows the account to another device', async ({ page, browser })
   await elsewhere.evaluate(() => localStorage.setItem('sudoku.name', 'Otra'));
   await elsewhere.goto(new URL('/cuenta', page.url()).href);
   await elsewhere.keyboard.type(await askForCode(elsewhere, email));
+  await expect(elsewhere.getByRole('heading', { name: 'Anita' })).toBeVisible();
+  await elsewhere.goto(new URL('/ajustes', page.url()).href);
   await expect(elsewhere.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Anita');
   await context.close();
 });
@@ -97,12 +103,15 @@ test('games won before having an account are not lost', async ({ page }) => {
     { won: false, seconds: 30, points: 9000 },
   ]);
   await enterByEmail(page);
-  const solo = page.getByRole('listitem').filter({ hasText: /^Solo/ });
-  await page.reload();
-  await expect(solo).toContainText('2 de 3 ganadas, récord 1720');
-  await expect(solo).toContainText('4:11');
+  await expect.poll(() => page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
+  await page.goto('/records');
+  await expect(recordAt(page, 'Difícil')).toHaveText(
+    /^\s*Difícil\s*4:11\s*1720 puntos\s*2 resueltos$/,
+  );
+  await expect(page.getByText('2 resueltos en total')).toBeVisible();
+  const kept = await (await page.request.get('/api/results')).json();
+  expect(kept).toMatchObject([{ mode: 'solo', level: 'hard', played: 3, won: 2 }]);
   await expect.poll(() => page.evaluate(() => localStorage['sudoku.best'])).toBe('{"hard":1720}');
-  expect(await page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
 });
 
 test('a game solved while signed in is added', async ({ page, table }) => {
@@ -111,9 +120,9 @@ test('a game solved while signed in is added', async ({ page, table }) => {
   for (const cell of open) await table.place(cell, Number(MEDIUM.solution[cell]));
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await page.getByRole('button', { name: 'Cuenta' }).click();
-  const solo = page.getByRole('listitem').filter({ hasText: /^Solo/ });
-  await expect(solo).toContainText('1 de 1 ganadas');
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Récords' }).click();
+  await expect(recordAt(page, 'Medio')).toContainText('1 resuelto');
 });
 
 test('signing out goes back to the ways of entering', async ({ page, table }) => {
@@ -137,7 +146,9 @@ test('deleting the account asks first and forgets the results', async ({ page })
   await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
   await page.keyboard.type(await askForCode(page, email));
   await chooseName(page);
-  await expect(page.getByText('Sin jugar')).toHaveCount(8);
+  await page.goto('/records');
+  await expect(page.getByText('0 resueltos en total')).toBeVisible();
+  await expect(page.getByText('Sin jugar')).toHaveCount(6);
 });
 
 test('whoever enters chooses the name that others see', async ({ page }) => {
@@ -159,9 +170,9 @@ test('whoever enters chooses the name that others see', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('No se ha podido conectar. Prueba otra vez.');
   await page.unroute('**/api/auth/update-user');
   await field.press('Enter');
-  await expect(page.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Leo el Rápido');
+  await expect(page.getByRole('heading', { name: 'Leo el Rápido' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Leo el Rápido');
+  await expect(page.getByRole('heading', { name: 'Leo el Rápido' })).toBeVisible();
 });
 
 test('entering with Google also asks for the name', async ({ page }) => {
@@ -207,7 +218,7 @@ test.describe('with Google and Apple', () => {
     await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeFocused();
     await page.getByRole('button', { name: 'Volver' }).click();
     await expect(page.getByRole('button', { name: /^Apple/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Jugar sin cuenta' }).click();
+    await page.getByRole('button', { name: 'Inicio' }).click();
     await expect(page).toHaveURL('/');
   });
 });
@@ -215,10 +226,12 @@ test.describe('with Google and Apple', () => {
 test('without the server the game still works and says what happens', async ({ page }) => {
   await page.route('**/api/account', (route) => route.abort());
   await page.goto('/');
-  await expect(page.getByRole('radiogroup', { name: 'Niveles' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Entrar en tu cuenta' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Jugar', exact: true })).toBeEnabled();
+  await page.goto('/ajustes');
+  await expect(page.getByRole('button', { name: 'Privacidad' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tu cuenta' })).toBeHidden();
   await page.goto('/cuenta');
-  await expect(page.getByRole('status')).toHaveText('No se ha podido conectar. Prueba otra vez.');
+  await expect(page.getByRole('alert')).toHaveText('No se ha podido conectar. Prueba otra vez.');
   await page.unroute('**/api/account');
   await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();

@@ -39,7 +39,7 @@
 <button
   class={{ on: pressed || charge === 1, bare, charging: charge !== undefined && charge < 1 }}
   aria-pressed={pressed}
-  aria-label={name ?? (bare ? label : undefined)}
+  aria-label={name ?? label}
   aria-keyshortcuts={shortcut?.keys}
   title={tip}
   data-anchor={anchor}

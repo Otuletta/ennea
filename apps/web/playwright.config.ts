@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4174;
+const PORT = Number(process.env.TEST_PORT ?? 4174);
 const VIEWPORT = { width: 1440, height: 900 };
 const FIREFOX_HOME = join(tmpdir(), 'sudoku-firefox');
 const NO_KEYS = { DATABASE_URL: '', GOOGLE_CLIENT_ID: '', APPLE_CLIENT_ID: '', RESEND_API_KEY: '' };

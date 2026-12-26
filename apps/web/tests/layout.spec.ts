@@ -69,8 +69,9 @@ test('the home screen fits every window', async ({ page }) => {
   await expectToFit(page, 'levels');
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.reload();
-  await expect(page.getByRole('img', { name: '3 en línea' })).toBeVisible();
-  await expectToFit(page, 'levels with friends online');
+  await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  await expect(page.getByLabel('3 en línea')).toBeVisible();
+  await expectToFit(page, 'menu with friends online');
 });
 
 test('the home screen fits every window with an unfinished game', async ({ page, table }) => {
@@ -84,16 +85,38 @@ test('the home screen fits every window with a long streak', async ({ page }) =>
   await keepStreak(page, 365);
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.goto('/');
+  await page.getByRole('button', { name: 'Abrir el menú' }).click();
   await expect(page.getByRole('button', { name: /resuelto, racha de 365 días$/ })).toBeVisible();
-  await expect(page.getByRole('img', { name: '3 en línea' })).toBeVisible();
+  await expect(page.getByLabel('3 en línea')).toBeVisible();
   await expectToFit(page, 'streak');
 });
 
 test('the online screens fit every window', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sudoku.name', 'Maximiliano Fernánde'));
   await page.goto('/online');
   await expectToFit(page, 'online');
-  await page.getByRole('button', { name: /^Buscar partida/ }).click();
+  await page.getByRole('button', { name: 'Tengo un código' }).click();
+  await page.keyboard.type('1111');
+  await expectToFit(page, 'room code');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Buscar partida' }).click();
+  await expect(page.getByRole('heading', { name: 'Buscando' })).toBeVisible();
   await expectToFit(page, 'search');
+});
+
+test('the settings fit every window', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sudoku.name', 'Maximiliano Fernánde'));
+  await page.goto('/ajustes');
+  await expectToFit(page, 'settings');
+});
+
+test('the records fit every window', async ({ page }) => {
+  await page.addInitScript(() => {
+    const best = { beginner: 9_999, easy: 12_480, medium: 29_980, hard: 34_120, master: 99_990 };
+    localStorage.setItem('sudoku.best', JSON.stringify(best));
+  });
+  await page.goto('/records');
+  await expectToFit(page, 'records');
 });
 
 test('the calendar fits every window', async ({ page }) => {
@@ -145,6 +168,8 @@ test('a challenge fits every window', async ({ page }) => {
   await page.route('**/api/challenges*', (route) => route.fulfill({ json: { host, race, runs } }));
   await page.goto('/reto/111111111111');
   await expectToFit(page, 'challenge');
+  await page.getByRole('button', { name: 'Ver los tiempos' }).click();
+  await expectToFit(page, 'times of a challenge');
   await page.getByRole('button', { name: 'Aceptar el reto' }).click();
   await expect(page.getByRole('region', { name: 'Rivales' })).toBeVisible();
   await expectToFit(page, 'racing a game');
@@ -251,29 +276,33 @@ test('a won game fits every window', async ({ page, table }) => {
   await table.place(first, answer);
   await expectToFit(page, 'mistakes');
   await table.place(last, Number(MEDIUM.solution[last]));
-  await expect(page.getByText('Tu récord: 29.999.')).toBeVisible();
+  await expect(page.getByText('Tu récord en Medio: 29.999')).toBeVisible();
   await expectToFit(page, 'won');
 });
 
 test('the daily sudoku fits every window from start to finish', async ({ page, table }) => {
   await page.goto('/diario');
   await expectToFit(page, 'daily');
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  await expect(table.cell(0)).toBeAttached();
+  await expectToFit(page, 'daily game');
   const board = await table.digits();
   const solution = solve(board);
   for (const [cell, digit] of board.entries()) {
     if (digit === 0) await table.place(cell, solution[cell]!);
   }
-  await expect(page.getByText('Mañana tienes otro.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await expectToFit(page, 'daily solved');
 });
 
-test('the level sheet fits every phone', async ({ page, table }) => {
-  await table.open(beforeSkyscraper());
-  await expectSheetToFit(page, 'levels', /Nueva partida$/);
+test('the sheets of modes and levels fit every phone', async ({ page }) => {
+  await page.goto('/online');
+  await expectSheetToFit(page, 'modes', /^Modo: |^Mode: /);
+  await expectSheetToFit(page, 'levels', /^Nivel: |^Level: /);
 });
 
 test('the sheet with the limit of mistakes fits every phone', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/ajustes');
   await expectSheetToFit(page, 'limit', /^Límite de fallos/);
 });
 
@@ -313,8 +342,7 @@ for (const [mode, size] of ROOMS) {
     const puzzle = await party.start(guests);
     await expectToFit(page, `${mode} match`);
     await puzzle.finish(guests[0]!);
-    await expect(page.getByRole('slider')).toBeVisible();
-    await expectToFit(page, `${mode} results`);
+    await expectResultsToFit(page, mode);
   });
 }
 
@@ -326,8 +354,7 @@ for (const mode of ['race', 'conquest', 'lines', 'coop'] as const) {
     const puzzle = await party.start([host]);
     await expectToFit(host.page, `full ${mode} match`);
     await puzzle.finish(host);
-    await expect(host.page.getByRole('slider')).toBeVisible();
-    await expectToFit(host.page, `full ${mode} results`);
+    await expectResultsToFit(host.page, `full ${mode}`);
   });
 }
 
@@ -360,7 +387,7 @@ test('the powers and whom to aim at fit every phone', async ({ party }) => {
   const host = await party.open('race', 'beginner', 'Ana', { powers: true });
   await party.fill(host, CROWD);
   const { page } = host;
-  await expectSheetToFit(page, 'mode with powers', /^Modo, con poderes/);
+  await expectSheetToFit(page, 'choice of powers', /^Poderes: /);
   const wire = await Wire.under(page);
   await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText(CROWD.at(-1)!);
   await party.start([host]);
@@ -392,8 +419,8 @@ for (const mode of ['coop', 'survival'] as const) {
       await page.waitForTimeout(STALL);
       await puzzle.finish(guests[0]!, puzzle.open.slice(from, to));
     }
+    await expectResultsToFit(page, `crowded ${mode}`);
     await expect(momentsOn(page)).toHaveCount(4);
-    await expectToFit(page, `crowded ${mode} results`);
   });
 }
 
@@ -472,6 +499,15 @@ async function expectToFit(
   }
 }
 
+async function expectResultsToFit(page: Page, match: string): Promise<void> {
+  const review = page.getByRole('button', { name: 'Repasar' });
+  await expect(review).toBeVisible({ timeout: 10_000 });
+  await expectToFit(page, `${match} results`);
+  await review.click();
+  await expect(page.getByRole('slider')).toBeVisible();
+  await expectToFit(page, `${match} review`);
+}
+
 async function expectSheetToFit(
   page: Page,
   sheet: string,
@@ -501,13 +537,14 @@ async function stillness(page: Page): Promise<void> {
 function misplaced(page: Page): Promise<string[]> {
   return page.evaluate(
     (reach) => {
+      const BOARD = '.place > .square';
+      const SHAPES = `${BOARD}, .mark, kbd`;
       const scope = document.querySelector('dialog[open]') ?? document.querySelector('main')!;
       const parts = [...scope.querySelectorAll<HTMLElement>('*')].filter(isPart).map((part) => ({
         part,
         name: part.innerText?.trim().split('\n')[0] || part.classList[0] || part.localName,
         rect: visibleRect(part),
         ink: inkOf(part),
-        isBackdrop: part.closest('.landscape') !== null,
       }));
       const boxes = parts.filter(
         ({ rect, ink }) => rect.width * rect.height * ink.width * ink.height > 0,
@@ -524,8 +561,6 @@ function misplaced(page: Page): Promise<string[]> {
           .slice(index + 1)
           .filter(
             (b) =>
-              !a.isBackdrop &&
-              !b.isBackdrop &&
               !a.part.contains(b.part) &&
               !b.part.contains(a.part) &&
               Math.min(a.ink.right, b.ink.right) - Math.max(a.ink.left, b.ink.left) > 1 &&
@@ -536,7 +571,7 @@ function misplaced(page: Page): Promise<string[]> {
       const crowded = [...scope.querySelectorAll<HTMLElement>('.choices > button')]
         .filter(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight + 1)
         .map(({ innerText }) => `${innerText.split('\n')[0]} does not fit its row`);
-      const loose = [...document.querySelectorAll('html, body, .slab, .deck > *')]
+      const loose = [...document.querySelectorAll('html, body, main, main > *')]
         .filter((frame) => {
           frame.scrollTo(50, 50);
           return frame.scrollLeft > 0 || frame.scrollTop > 0;
@@ -548,11 +583,11 @@ function misplaced(page: Page): Promise<string[]> {
 
       function isPart(part: HTMLElement): boolean {
         if (part.closest('svg')) return false;
-        if (part.matches('.slab, .mark, kbd')) return true;
-        if (part.closest('.slab, .mark, [aria-hidden="true"]')) return false;
+        if (part.matches(SHAPES)) return true;
+        if (part.closest(`${BOARD}, .mark, [aria-hidden="true"]`)) return false;
         const { visibility, color } = getComputedStyle(part);
         if (visibility === 'hidden' || color === 'rgba(0, 0, 0, 0)') return false;
-        if (part.matches('.hero, button, input, [role="slider"]')) return true;
+        if (part.matches('button, input, [role="slider"]')) return true;
         return [...part.childNodes].some(
           (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
         );
@@ -560,7 +595,7 @@ function misplaced(page: Page): Promise<string[]> {
 
       function inkOf(part: HTMLElement): DOMRect {
         const { backgroundColor, fontSize } = getComputedStyle(part);
-        const isShape = part.matches('.slab, .mark, kbd, input, [role="slider"]');
+        const isShape = part.matches(`${SHAPES}, input, [role="slider"]`);
         if (isShape || backgroundColor !== 'rgba(0, 0, 0, 0)') return visibleRect(part);
         const { left, top, width, height } = visibleRect(part, true);
         const air = 0.16 * parseFloat(fontSize);
@@ -570,7 +605,7 @@ function misplaced(page: Page): Promise<string[]> {
       function visibleRect(part: HTMLElement, onlyContents = false): DOMRect {
         const contents = document.createRange();
         contents.selectNodeContents(part);
-        const isControl = part.matches('.slab, .mark, kbd, button, input, [role="slider"]');
+        const isControl = part.matches(`${SHAPES}, button, input, [role="slider"]`);
         const box = isControl && !onlyContents ? part : contents;
         const { left, top, right, bottom } = box.getBoundingClientRect();
         const clip = { left, top, right, bottom };

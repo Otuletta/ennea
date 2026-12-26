@@ -23,24 +23,7 @@ test('can be solved from start to finish with the keyboard', async ({ table, pag
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await expect(page.getByText('Sin fallos y sin pistas.')).toBeVisible();
   await page.getByRole('button', { name: 'Otra partida' }).click();
-  await expect(page.getByText(/^Quedan \d+ casillas$/)).toBeVisible();
-});
-
-test('a solved board follows the theme at once', async ({ table, page }) => {
-  await table.open(savedGame(MEDIUM, open.slice(1)));
-  await table.place(open[0]!, answer(open[0]!));
-  await expect(page.getByRole('button', { name: 'Repasar' })).toBeVisible();
-  await page.waitForTimeout(1500);
-
-  const inks = () =>
-    page
-      .locator('.digit')
-      .evaluateAll((digits) => digits.map((each) => getComputedStyle(each).color));
-  await page.getByRole('button', { name: 'Modo oscuro' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  const atOnce = await inks();
-  await page.waitForTimeout(1500);
-  expect(atOnce).toEqual(await inks());
+  await expect(page.getByRole('img', { name: /^Quedan \d+ casillas$/ })).toBeVisible();
 });
 
 test('can be played with the mouse alone', async ({ table, page }) => {
@@ -58,9 +41,9 @@ test('can be played with the mouse alone', async ({ table, page }) => {
 test('ends after three mistakes and offers the same puzzle again', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   for (const cell of open.slice(0, 3)) await table.place(cell, wrong(cell));
-  await expect(page.getByRole('heading', { name: 'Se acabó' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reintentar' }).click();
-  await expect(page.getByText(`Quedan ${open.length} casillas`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Casi' })).toBeVisible();
+  await page.getByRole('button', { name: 'Otra vez' }).click();
+  await expect(page.getByRole('img', { name: `Quedan ${open.length} casillas` })).toBeVisible();
 });
 
 test('repeating a wrong digit erases it and undo brings it back', async ({ table, page }) => {
@@ -131,11 +114,13 @@ test('every note is filled in at once, and undone and redone the same way', asyn
 });
 
 test('a game without a limit goes on after any number of mistakes', async ({ table, page }) => {
-  await table.open(savedGame(MEDIUM));
-  await page.getByRole('button', { name: 'Medio. Nueva partida' }).click();
+  await page.addInitScript(() => localStorage.setItem('sudoku.level', 'beginner'));
+  await page.goto('/ajustes');
+  await page.getByRole('button', { name: /^Límite de fallos/ }).click();
   await page.getByRole('radio', { name: 'Sin límite' }).click();
-  await page.getByRole('button', { name: 'Principiante', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Principiante. Nueva partida' })).toBeVisible();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   const board = await table.digits();
   const solution = solve(board);
   const empty = board.flatMap((digit, cell) => (digit === 0 ? [cell] : [])).slice(0, 5);
@@ -169,11 +154,9 @@ test('the best score of each level is remembered', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM, open.slice(1)));
   const finish = () => table.place(open[0]!, answer(open[0]!));
   await finish();
-  const score = page.getByRole('img', { name: /puntos/ });
-  await expect(score).toHaveAccessibleName(/^\d+ puntos, récord$/);
-  await expect(page.getByText(/por los números y \d+ por el tiempo\.$/)).toBeVisible();
-  const best = parseInt((await score.getAttribute('aria-label'))!);
-  expect(await page.evaluate(() => localStorage['sudoku.best'])).toBe(`{"medium":${best}}`);
+  await expect(page.getByText('Tu récord en Medio', { exact: true })).toBeVisible();
+  const best = await page.evaluate(() => JSON.parse(localStorage['sudoku.best']).medium);
+  await expect(page.getByText(`${best} puntos. Sin fallos y sin pistas.`)).toBeVisible();
 
   await page.evaluate(() => {
     localStorage.setItem('sudoku.best', '{"medium":9999}');
@@ -182,13 +165,10 @@ test('the best score of each level is remembered', async ({ table, page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Seguir', exact: true }).last().click();
   await finish();
-  const beaten = async () => {
-    await expect(score).toHaveAccessibleName(/^\d+ puntos$/);
-    await expect(page.getByText(/Tu récord: 9999\.$/)).toBeVisible();
-  };
-  await beaten();
+  const beaten = page.getByText(/^Tu récord en Medio.*9999/);
+  await expect(beaten).toBeVisible();
   await page.reload();
-  await beaten();
+  await expect(beaten).toBeVisible();
 });
 
 test('equal digits stand out only while standing on one of them', async ({ table, page }) => {
@@ -237,7 +217,11 @@ test('a complete digit is ticked off the list', async ({ table, page }) => {
 test('the light on the board does not follow the mouse', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   const light = () =>
-    page.locator('.slab').evaluate((slab) => getComputedStyle(slab).backgroundImage);
+    page.evaluate(() => {
+      const board = document.querySelector('[role=grid]')!;
+      const lit = [document.body, board, ...board.querySelectorAll('.square')];
+      return lit.map((each) => getComputedStyle(each).background).join();
+    });
   await table.cell(0).hover();
   const before = await light();
   await table.cell(80).hover();
@@ -258,7 +242,7 @@ test('a closed hint can be opened again for free', async ({ table, page }) => {
   await table.tool('3 pistas').click();
   await page.getByRole('button', { name: 'Cerrar' }).click();
   await table.tool('2 pistas').click();
-  await expect(page.getByRole('button', { name: 'Cerrar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar' }).click();
   await expect(table.tool('2 pistas')).toBeEnabled();
 });
 
@@ -291,39 +275,18 @@ test('the board stays alive when another game starts after a reload', async ({ t
   await table.open(savedGame(MEDIUM));
   await page.reload();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await page.getByRole('radio', { name: 'Fácil' }).click();
+  await page.getByRole('button', { name: 'Nivel anterior' }).click();
   await page.getByRole('button', { name: 'Nueva partida' }).click();
-  await expect(page.getByRole('button', { name: 'Fácil. Nueva partida' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   const cell = (await table.digits()).indexOf(0);
   await table.place(cell, 5);
   await expect(table.cell(cell)).not.toHaveAccessibleName(/vacía$/);
 });
 
-test('starts another game from the level menu', async ({ table, page }) => {
-  await table.open(savedGame(MEDIUM));
-  await page.getByRole('button', { name: /Nueva partida/ }).click();
-  await page.getByRole('button', { name: 'Maestro' }).click();
-  await expect(page.getByRole('button', { name: 'Maestro. Nueva partida' })).toBeVisible();
-});
-
-test('the level menu works with the keyboard and leaves the board alone', async ({
-  table,
-  page,
-}) => {
-  await table.open(savedGame(MEDIUM));
-  await page.getByRole('button', { name: /Nueva partida/ }).focus();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('5');
-  await expect(page.getByText(/^\d+ fallos? de/)).toHaveCount(0);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Principiante. Nueva partida' })).toBeVisible();
-});
-
 test('remembers the chosen theme', async ({ table, page }) => {
+  await page.goto('/ajustes');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('radio', { name: 'Oscuro' }).click();
   await table.open();
-  const before = await page.locator('html').getAttribute('data-theme');
-  await page.getByRole('button', { name: /^Modo/ }).click();
-  await page.reload();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', before!);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

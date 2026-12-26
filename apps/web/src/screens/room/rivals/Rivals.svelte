@@ -21,14 +21,16 @@
 
   const { mode } = $derived(room);
   const { sharesBoard, hasRivals } = $derived(TRAITS[mode]);
-  const space = $derived(
-    layout.isTurned ? 'turned' : layout.isStacked ? 'stacked' : 'wide',
-  );
+  const space = $derived(layout.isTurned ? 'turned' : layout.isStacked ? 'stacked' : 'wide');
   const open = $derived(match.board.filter(({ kind }) => kind !== 'given').length);
   const best = $derived(Math.max(1, ...match.ranking.map(({ points }) => points)));
-  const sides = $derived<RivalSide[]>(hasRivals ? match.ranking.map(describeSide) : describeMates());
+  const sides = $derived<RivalSide[]>(
+    hasRivals ? match.ranking.map(describeSide) : describeTeam(),
+  );
   const rivals = $derived(sides.filter(({ isMine }) => !isMine));
-  const alive = $derived(match.ranking.filter(({ eliminated, forfeited }) => !eliminated && !forfeited));
+  const alive = $derived(
+    match.ranking.filter(({ eliminated, forfeited }) => !eliminated && !forfeited),
+  );
   const nextOut = $derived(
     mode === 'survival' && match.untilCut !== null && alive.length > 1
       ? (alive.at(-1)?.team ?? null)
@@ -42,7 +44,12 @@
     forfeited,
     eliminated,
   }: Match['ranking'][number]): RivalSide {
-    const { name = '', color = OWN_COLOR, players = [], isMine = false } = room.teams.of(team) ?? {};
+    const {
+      name = '',
+      color = OWN_COLOR,
+      players = [],
+      isMine = false,
+    } = room.teams.of(team) ?? {};
     const isAlone = players.length === 1;
     return {
       id: team,
@@ -60,15 +67,17 @@
     };
   }
 
-  function describeMates(): RivalSide[] {
-    return room.teams.mates.map(({ id, name, presence }) => {
+  function describeTeam(): RivalSide[] {
+    const team = room.me ? [room.me, ...room.teams.mates] : room.teams.mates;
+    return team.map(({ id, name, presence }) => {
+      const isMine = id === room.you;
       const { points = 0, solved = [] } = match.members.find(({ player }) => player === id) ?? {};
       return {
         id,
-        name,
+        name: isMine ? text.you : name,
         color: room.teams.colorOfPlayer(id),
         players: [id],
-        isMine: false,
+        isMine,
         isAway: presence !== 'online',
         solved: solved.length,
         loose: solved.length / open,

@@ -25,10 +25,7 @@
 
 <ul class={{ small: isSmall, full: sides.length > 3 }} aria-label={text.rivals}>
   {#each sides as side (side.id)}
-    <li
-      data-players={side.players.join(' ')}
-      animate:flip={{ duration: 420, easing: cubicOut }}
-    >
+    <li data-players={side.players.join(' ')} animate:flip={{ duration: 420, easing: cubicOut }}>
       {#if side.id === nextOut}
         <div class="cut" aria-hidden="true">
           {#if !layout.isStacked}<Strip color={0} />{/if}

@@ -13,15 +13,15 @@ test.describe('with a browser in English', () => {
       /^Sudokus graded/,
     );
     await page.getByRole('button', { name: 'Online' }).click();
-    await page.getByRole('button', { name: /^Find a match/ }).click();
-    await expect(page).toHaveURL('/online/search');
-    await expect(page.getByText('Pick a mode and a level.')).toBeVisible();
+    await expect(page).toHaveURL('/online');
+    await expect(page.getByRole('button', { name: 'Find a match' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Level: Medium' })).toBeVisible();
   });
 
   test('links in Spanish open the same screen', async ({ page, table }) => {
     await table.page.goto('/diario/calendario');
     await expect(page).toHaveURL('/daily/calendar');
-    await expect(page.getByRole('heading', { name: 'Daily' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Previous month' })).toBeVisible();
     await page.goto('/aprender/1');
     await expect(page).toHaveURL('/learn/1');
     await expect(page.getByRole('button', { name: 'I know it' })).toBeVisible();
@@ -51,18 +51,17 @@ test.describe('with a browser in another language', () => {
   });
 });
 
-test('the button changes the language, and it is remembered', async ({ page, table }) => {
-  await table.page.goto('/privacidad');
-  await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
-  await expect(page).toHaveURL('/privacy');
+test('the language is changed in the settings, and it is remembered', async ({ page, table }) => {
+  await table.page.goto('/ajustes');
+  await page.getByRole('radio', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL('/settings');
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByRole('button', { name: 'Friends' })).toBeVisible();
-  await page.getByRole('button', { name: 'Español' }).click();
-  await expect(page.getByRole('button', { name: 'Amigos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await page.getByRole('radio', { name: 'Español' }).click();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(page.getByRole('button', { name: 'Jugar' })).toBeVisible();
 });
 
 test('a game goes on when the language changes in another tab', async ({
@@ -73,9 +72,9 @@ test('a game goes on when the language changes in another tab', async ({
   await table.open(savedGame(MEDIUM));
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   const other = await context.newPage();
-  await other.goto('/');
-  await other.getByRole('button', { name: 'English' }).click();
+  await other.goto('/ajustes');
+  await other.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(page.getByText(/^\d+ cells left$/)).toBeVisible();
+  await expect(page.getByRole('img', { name: /^\d+ cells left$/ })).toBeVisible();
   await expect(page).toHaveURL('/solo');
 });

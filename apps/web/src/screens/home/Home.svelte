@@ -4,6 +4,7 @@
   import { account } from '../../account/account.svelte';
   import Frame from '../../components/Frame.svelte';
   import Pill from '../../components/Pill.svelte';
+  import PrivacyLink from '../../components/PrivacyLink.svelte';
   import { friends } from '../../friends/friends.svelte';
   import { router } from '../../navigation/router.svelte';
   import LevelKnot from '../../ropes/LevelKnot.svelte';
@@ -76,7 +77,9 @@
     {/if}
 
     {#snippet actions()}
-      {#if !isMenuOpen}
+      {#if isMenuOpen}
+        <PrivacyLink />
+      {:else}
         {#if unfinished}
           <ResumePill game={unfinished} onresume={resume} ondiscard={discard} />
         {/if}

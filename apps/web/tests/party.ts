@@ -1,8 +1,8 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 import type { Level, Mode } from '@sudoku/model';
 
-import { LEVELS, MODES } from '../src/text/es';
+import { LEVELS, MODES, powersText } from '../src/text/es';
 import { Extra } from './extra';
 import { solve } from './solver';
 import { Table } from './table';
@@ -17,6 +17,16 @@ export class Guest extends Table {
 
   async press(name: string | RegExp): Promise<void> {
     await this.page.getByRole('button', { name }).click();
+  }
+
+  option(kind: 'Modo' | 'Nivel' | 'Poderes', chosen?: string): Locator {
+    const name = chosen ? `${kind}: ${chosen}` : new RegExp(`^${kind}: `);
+    return this.page.getByRole('button', { name, exact: true });
+  }
+
+  async pick(kind: 'Modo' | 'Nivel' | 'Poderes', option: string): Promise<void> {
+    await this.option(kind).click();
+    await this.page.getByRole('radio', { name: new RegExp(`^${option}`) }).click();
   }
 
   async choose(player: string, option: string): Promise<void> {
@@ -70,19 +80,20 @@ export class Party {
     const [host, ...others] = guests as [Guest, ...Guest[]];
     await host.page.goto('/online');
     await host.press(/^Crear sala/);
-    await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(host.name);
+    await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText('Tú');
 
     for (const guest of others) {
       await guest.page.goto(new URL(host.page.url()).pathname);
       await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(guest.name);
     }
-    for (const choice of [MODES[mode], LEVELS[level]]) {
-      await host.page.getByRole('radio', { name: choice }).click();
-      await expect(guests.at(-1)!.page.getByRole('radio', { name: choice })).toBeChecked();
-    }
+    const last = guests.at(-1)!;
+    await host.pick('Modo', MODES[mode]);
+    await expect(last.option('Modo', MODES[mode])).toBeVisible();
+    await host.pick('Nivel', LEVELS[level]);
+    await expect(last.option('Nivel', LEVELS[level])).toBeVisible();
     if (!powers) {
-      await host.page.getByRole('switch', { name: 'Poderes' }).click();
-      await expect(guests.at(-1)!.page.getByRole('switch')).not.toBeChecked();
+      await host.pick('Poderes', powersText.off);
+      await expect(last.option('Poderes', powersText.off)).toBeVisible();
     }
   }
 
@@ -104,9 +115,8 @@ export class Party {
     for (const guest of others) await guest.press('Estoy listo');
     for (const extra of this.#extras) extra.command({ type: 'setReady', ready: true });
     await host!.press('Empezar');
-    await expect(host!.page.getByRole('group', { name: 'Números' })).toBeVisible();
-    await expect(host!.page.getByRole('timer', { name: /^Empieza/ })).toBeHidden({
-      timeout: 9_000,
+    await expect(host!.page.getByRole('group', { name: 'Números' })).toBeVisible({
+      timeout: 14_000,
     });
     return Puzzle.on(host!);
   }

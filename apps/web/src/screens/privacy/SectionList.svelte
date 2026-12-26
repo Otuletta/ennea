@@ -1,17 +1,24 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
   import Rope from '../../ropes/Rope.svelte';
 
   interface Props {
     titles: string[];
     last: number;
+    isBack: boolean;
     onopen: (section: number) => void;
   }
 
-  let { titles, last, onopen }: Props = $props();
+  let { titles, last, isBack, onopen }: Props = $props();
+
+  function comeBack(list: HTMLElement) {
+    if (isBack) list.querySelectorAll('button')[last]?.focus();
+  }
 </script>
 
 <div class="scroller" style:--rows={titles.length} style:--last={last}>
-  <nav>
+  <nav {@attach (list) => untrack(() => comeBack(list))}>
     <div class="rope" aria-hidden="true">
       <Rope name="end-upright" />
       <i></i>

@@ -16,7 +16,7 @@ test.beforeEach(async ({ page, table }) => {
 });
 
 test('shows where the player got stuck and what was missing', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Momentos' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Momentos' })).toBeVisible();
   const stall = page.getByRole('listitem').getByRole('button', { name: '40 s sin avanzar' });
   const technique = await stall.locator('span').innerText();
   await stall.click();

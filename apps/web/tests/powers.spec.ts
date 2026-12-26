@@ -22,6 +22,7 @@ const names = (descriptions: Record<string, { name: string }>) =>
   );
 
 const slotOf = (page: Page) => page.getByRole('button', { name: /^(Poder,|Usar )/ });
+const statusOf = (page: Page, status: RegExp) => page.locator('.counts').getByText(status);
 const newsOf = (page: Page) => page.locator('.herald');
 
 async function rehearse(party: Party): Promise<{ guest: Guest; wire: Wire; open: number[] }> {
@@ -38,22 +39,21 @@ function handOf({ powers }: ContestView): HandView {
 
 test('whoever opens the room chooses whether there are powers', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'beginner', ['Ana', 'Leo'], { powers: true });
-  const choice = ana!.page.getByRole('switch', { name: 'Poderes' });
-  const shown = leo!.page.getByRole('switch', { name: 'Poderes' });
-  await expect(shown).toBeChecked();
-  await expect(shown).toBeDisabled();
-  await choice.click();
-  await expect(shown).not.toBeChecked();
-  await choice.click();
-  await expect(shown).toBeChecked();
+  await expect(leo!.option('Poderes', 'Con poderes')).toBeDisabled();
+  await ana!.pick('Poderes', 'Sin poderes');
+  await expect(leo!.option('Poderes', 'Sin poderes')).toBeVisible();
+  await ana!.pick('Poderes', 'Con poderes');
+  await expect(leo!.option('Poderes', 'Con poderes')).toBeVisible();
 
   await leo!.press('Estoy listo');
   await ana!.press('Empezar');
   for (const title of ['Al fallar', 'Al ir en racha']) {
-    const cards = leo!.page.locator('section', { hasText: title }).getByRole('listitem');
-    await expect(cards).toHaveCount(3);
+    const heading = leo!.page.getByRole('heading', { name: title });
+    await expect(heading.locator('xpath=..').getByRole('listitem')).toHaveCount(3);
   }
-  await expect(slotOf(leo!.page)).toHaveAccessibleName('Poder, 0 de 8 aciertos');
+  await expect(slotOf(leo!.page)).toHaveAccessibleName('Poder, 0 de 8 aciertos', {
+    timeout: 14_000,
+  });
 });
 
 test('a room without powers plays as always', async ({ party }) => {
@@ -71,12 +71,12 @@ test('the first mistake freezes and the second one brings a punishment', async (
 
   await ana!.place(solved, puzzle.answer(solved));
   await ana!.place(first, puzzle.wrong(first));
-  await expect(ana!.page.getByText(/^Congelado \d s$/)).toBeVisible();
+  await expect(ana!.page.getByRole('status', { name: /^Congelado \d s$/ })).toBeVisible();
   await ana!.page.waitForTimeout(RUSH);
-  await expect(ana!.page.getByText(/^Congelado/)).toBeHidden();
+  await expect(ana!.page.getByRole('status', { name: /^Congelado/ })).toBeHidden();
   await ana!.place(second, puzzle.wrong(second));
   await expect(newsOf(ana!.page)).toHaveText(names(HAZARDS));
-  await expect(ana!.page.getByText(/^Congelado \d/)).toBeHidden();
+  await expect(ana!.page.getByRole('status', { name: /^Congelado \d/ })).toBeHidden();
 });
 
 test('eight right answers in a row win a power to be used at will', async ({ party }) => {
@@ -122,7 +122,7 @@ test('every punishment is told and shown where it happens', async ({ party }) =>
       [{ type: 'punished', player: ME, hazard: trouble.type, from: LEO }],
     );
     await expect(newsOf(page)).toHaveText(`${name} Te lo manda Leo. ${detail}`);
-    await expect(page.locator('.status', { hasText: status })).toBeVisible();
+    await expect(statusOf(page, status)).toBeVisible();
     if (described) await expect(guest.cell(cell)).toHaveAccessibleName(described);
   }
 });
@@ -155,7 +155,7 @@ test('every power leaves its trace on the screen', async ({ party }) => {
   };
 
   wire.stage((contest) => (handOf(contest).feverUntil = Date.now() + NEXT), [use('fever')]);
-  await expect(page.locator('.status', { hasText: /^Fiebre \d+ s/ })).toBeVisible();
+  await expect(statusOf(page, /^Fiebre \d+ s/)).toBeVisible();
   wire.stage((contest) => (handOf(contest).armed = ['shield']), [use('shield')]);
   await expect(page.getByText('Escudo en marcha')).toBeVisible();
   wire.stage(() => undefined, [{ type: 'powerBlocked', player: ME, by: 'shield', from: null }]);
@@ -179,7 +179,7 @@ test('every power leaves its trace on the screen', async ({ party }) => {
     [{ type: 'powerUsed', player: LEO, boost: 'blizzard', target: null }],
   );
   await expect(newsOf(page)).toHaveText('Ventisca Ventisca de Leo: 3 s sin poner números.');
-  await expect(page.getByText(/^Congelado \d s$/)).toBeVisible();
+  await expect(page.getByRole('status', { name: /^Congelado \d s$/ })).toBeVisible();
 });
 
 test('a bomb that goes off takes digits away', async ({ party }) => {
@@ -249,7 +249,7 @@ test('nothing flies around for whoever asks for less motion', async ({ party }) 
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   burn();
-  await expect(page.locator('.status', { hasText: /^Quemadura/ })).toBeVisible();
+  await expect(statusOf(page, /^Quemadura/)).toBeVisible();
   await page.waitForTimeout(300);
   expect(await isDrawing()).toBe(false);
   await page.emulateMedia({ reducedMotion: 'no-preference' });

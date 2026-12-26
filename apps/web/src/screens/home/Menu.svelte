@@ -1,23 +1,29 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
-  import { today } from '../../daily/calendar';
+  import { currentDay } from '../../daily/current-day';
+  import { dailyGame, hasDailyGame } from '../../daily/daily-game.svelte';
   import { dailyRecord } from '../../daily/record.svelte';
   import { friends } from '../../friends/friends.svelte';
   import { router, type Route } from '../../navigation/router.svelte';
   import { courseText, text } from '../../text';
 
-  const day = today();
-
+  const day = $derived(currentDay());
   const isDailyDone = $derived(dailyRecord.has(day));
   const streak = $derived(dailyRecord.streakOn(day).length);
   const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline).length);
 
   const go = (route: Route) => () => router.go(route);
+
+  function playDaily() {
+    if (isDailyDone) return router.go({ screen: 'calendar' });
+    if (hasDailyGame(day)) dailyGame()?.resume();
+    router.go({ screen: 'daily' });
+  }
 </script>
 
 <nav aria-label={text.moreWays}>
   <button onclick={go({ screen: 'course' })}>{courseText.learn}</button>
-  <button aria-label={text.dailyState(isDailyDone, streak)} onclick={go({ screen: 'daily' })}>
+  <button aria-label={text.dailyState(isDailyDone, streak)} onclick={playDaily}>
     {text.dailyShort}
     {#if streak > 1}
       <small><Icon name="streak" size={22} />{streak}</small>

@@ -30,7 +30,8 @@
         <span class="name">{side.name}</span>
         <Ailment {arsenal} players={side.players}>
           <span class="dots" role="img" aria-label={text.blocks(side.blocks)}>
-            {#each { length: most }, block (block)}<i class={{ won: block < side.blocks }}></i>{/each}
+            {#each { length: most }, block (block)}<i class={{ won: block < side.blocks }}
+              ></i>{/each}
           </span>
         </Ailment>
       </button>

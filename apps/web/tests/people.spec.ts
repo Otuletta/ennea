@@ -13,8 +13,8 @@ test('the host hands the room over and the new one decides', async ({ party }) =
   await ana!.choose('Leo', 'Hacer líder');
 
   await expect(leo!.page.getByText('Ahora llevas tú la sala')).toBeVisible();
-  await leo!.page.getByRole('radio', { name: 'Conquista' }).click();
-  await expect(ana!.page.getByRole('radio', { name: 'Conquista' })).toBeChecked();
+  await leo!.pick('Modo', 'Conquista');
+  await expect(ana!.option('Modo', 'Conquista')).toBeVisible();
   await expect(ana!.page.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
 
   await ana!.page.getByRole('button', { name: seatOf('Leo') }).click();
@@ -41,7 +41,8 @@ test('somebody can be kicked out in the middle of a match', async ({ party }) =>
   const guests = await party.gather('race', 'beginner', ['Ana', 'Leo', 'Mar']);
   const [ana, leo, mar] = guests;
   await party.start(guests);
-  await ana!.page.getByRole('button', { name: 'Jugadores' }).click();
+  await ana!.press('Chat');
+  await ana!.press('Jugadores');
   const panel = ana!.page.getByRole('dialog');
   await panel.getByRole('button', { name: seatOf('Leo') }).click();
   await panel.getByRole('button', { name: 'Expulsar de la sala' }).click();

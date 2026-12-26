@@ -30,13 +30,7 @@ export function frostFrom(x: number, y: number): string {
       const along = twig / twigs + random() * 0.05;
       const reach = length * (depth > 1 ? 0.24 : 0.34) * (1 - along * 0.6);
       for (const side of [-1, 1]) {
-        grow(
-          x + (endX - x) * along,
-          y + (endY - y) * along,
-          angle + side * 1.02,
-          reach,
-          depth - 1,
-        );
+        grow(x + (endX - x) * along, y + (endY - y) * along, angle + side * 1.02, reach, depth - 1);
       }
     }
   }

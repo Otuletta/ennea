@@ -12,7 +12,8 @@ export const challengeText = {
   challengeTip: 'Crea un enlace para que otra persona juegue contra esta partida.',
   notCreated: 'No se ha podido crear',
   own: 'Tu reto',
-  invitation: 'Pasa tu nudo a quien quieras. Jugará este mismo tablero, cuando pueda.',
+  invitation: (level: Level, elapsed: number) =>
+    `${LEVELS[level]}, en ${timeOf(elapsed)}. Pasa tu nudo a quien quieras. Jugará este mismo tablero, cuando pueda.`,
   terms: (level: Level, elapsed: number) =>
     `${LEVELS[level]}. Lo soltó en ${timeOf(elapsed)}. Mismo tablero, y solo hay un intento.`,
   accept: 'Aceptar el reto',

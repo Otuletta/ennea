@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
 
   import { account } from '../../account/account.svelte';
   import { Challenge } from '../../challenge/challenge.svelte';
@@ -27,7 +27,7 @@
 
   let replay = $state.raw<Replay | null>(null);
   let isNaming = $state(false);
-  let hasEnded = $state(game.isOver);
+  let hasEnded = $state(untrack(() => game.isOver));
 
   const isOnlyOnce = $derived(game instanceof DailyGame || game instanceof RacedGame);
 

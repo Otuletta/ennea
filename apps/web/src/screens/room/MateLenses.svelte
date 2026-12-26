@@ -21,8 +21,8 @@
     class="lens"
     aria-hidden="true"
     style:--pen={penOf(teams.colorOfPlayer(id))}
-    style:translate="calc({columnOf(cell) * 100}% + {shiftOf(columnOf(cell))}%)
-    calc({rowOf(cell) * 100}% + {shiftOf(rowOf(cell))}%)"
+    style:translate="calc({columnOf(cell) * 100}% + {shiftOf(columnOf(cell))}%) calc({rowOf(cell) *
+      100}% + {shiftOf(rowOf(cell))}%)"
     transition:scale={{ duration: 300, start: 0.6 }}
   ></div>
 {/each}

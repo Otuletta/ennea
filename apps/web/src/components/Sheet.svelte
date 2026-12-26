@@ -67,7 +67,8 @@
     style:translate="0 {drag}px"
     transition:rise={{ duration: 420, distance: 640 }}
   >
-    <header class={{ deeper: onback }}
+    <header
+      class={{ deeper: onback }}
       role="presentation"
       onpointerdown={grab}
       onpointermove={pull}

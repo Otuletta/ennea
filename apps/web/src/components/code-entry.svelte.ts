@@ -17,6 +17,11 @@ export class CodeEntry {
     if (this.isComplete) this.submit();
   }
 
+  paste(text: string): void {
+    this.code = '';
+    for (const digit of text.replace(/[^1-9]/g, '').slice(0, this.#length)) this.type(Number(digit));
+  }
+
   submit(): void {
     this.#oncomplete?.(this.code);
   }

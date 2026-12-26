@@ -62,6 +62,7 @@ async function learnFirst(table: Table): Promise<void> {
 test('three exercises without help open the next stage', async ({ table }) => {
   const { page } = table;
   await page.goto('/');
+  await button(page, 'Abrir el menú').click();
   await button(page, 'Aprender').click();
   await expect(page).toHaveURL('/aprender');
   await expect(page.getByText(/^Sabes 0 de 22 técnicas\./)).toBeVisible();
@@ -73,7 +74,7 @@ test('three exercises without help open the next stage', async ({ table }) => {
   await expect(page).toHaveURL('/aprender/2');
   await expect(title(page)).toHaveText('Único sitio');
 
-  await button(page, 'Único sitio en el bloque').click();
+  await button(page, 'Volver al camino').click();
   await page.reload();
   await expect(page.getByText(/^Sabes 1 de 22 técnicas\./)).toBeVisible();
   await expect(button(page, 'Empezar la etapa 2')).toBeVisible();

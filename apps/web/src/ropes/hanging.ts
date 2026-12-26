@@ -41,7 +41,10 @@ export function arrange(
   const isUpright = isStacked || area.height > area.width;
   const isSplit = isUpright && count > MOST_IN_LINE;
   const unit = area.height / (isUpright ? 620 : 860);
-  const size = Math.max(13, unit * (count > MOST_IN_LINE ? (isSplit ? 15 : 24) : isUpright ? 18 : 26));
+  const size = Math.max(
+    13,
+    unit * (count > MOST_IN_LINE ? (isSplit ? 15 : 24) : isUpright ? 18 : 26),
+  );
 
   if (isSplit) {
     const half = Math.ceil(count / 2);
@@ -88,7 +91,11 @@ function line(
     const end = reach === undefined ? ends[index % ends.length]! * height : endOf(reach) + step;
     const thick = Math.min(isUpright ? 112 * unit : 262 * unit, pitch * 2.1);
     const length = Math.max(thick * SHAPE, end / TIP);
-    const room = Math.min(pitch * (reach === undefined || isTight ? 1.6 : 1), 2 * (width - x), 2 * x);
+    const room = Math.min(
+      pitch * (reach === undefined || isTight ? 1.6 : 1),
+      2 * (width - x),
+      2 * x,
+    );
     return { x, top: 0, end, width: length / SHAPE, length, room: Math.max(44, room - 4) };
   });
 

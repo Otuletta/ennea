@@ -11,6 +11,8 @@
 
   let read = $state<number | null>(null);
   let last = $state(0);
+  let page = $state<HTMLElement>();
+  let hasRead = $state(false);
 
   const total = $derived(PRIVACY.sections.length);
 
@@ -20,6 +22,13 @@
       if (section !== null) last = section;
     });
   }
+
+  $effect(() => {
+    if (read === null || !page) return;
+    page.scrollTop = 0;
+    page.focus({ preventScroll: true });
+    hasRead = true;
+  });
 
   const turn = (step: number) => open((last + step + total) % total);
 
@@ -34,9 +43,14 @@
 
 {#snippet sections()}
   {#if read === null}
-    <SectionList titles={PRIVACY.sections.map(({ title }) => title)} {last} onopen={open} />
+    <SectionList
+      titles={PRIVACY.sections.map(({ title }) => title)}
+      {last}
+      isBack={hasRead}
+      onopen={open}
+    />
   {/if}
-  <div class="page" hidden={read === null}>
+  <div class="page" tabindex="-1" hidden={read === null} bind:this={page}>
     {#each PRIVACY.sections as { title, paragraphs }, index (index)}
       <section hidden={index !== read}>
         <h2>{title}</h2>
@@ -127,6 +141,10 @@
     pointer-events: auto;
     user-select: text;
     -webkit-user-select: text;
+  }
+
+  .page:focus-visible {
+    outline: none;
   }
 
   [hidden] {

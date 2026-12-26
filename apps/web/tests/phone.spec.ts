@@ -61,12 +61,12 @@ test('a hint is explained and applied under the board', async ({ page, table }) 
   await expect(page.getByRole('group', { name: 'Números' })).toBeVisible();
 });
 
-test('the level sheet can be thrown away or start another game', async ({ page, table }) => {
-  await table.open(savedGame(MEDIUM, open.slice(0, 3)));
-  const sheet = page.getByRole('dialog', { name: 'Nueva partida' });
-  const title = page.getByRole('heading', { name: 'Nueva partida', exact: true });
+test('a sheet can be thrown away or used to choose', async ({ page }) => {
+  await page.goto('/online');
+  const sheet = page.getByRole('dialog', { name: 'Nivel' });
+  const title = page.getByRole('heading', { name: 'Nivel', exact: true });
 
-  await page.getByRole('button', { name: 'Medio. Nueva partida' }).tap();
+  await page.getByRole('button', { name: 'Nivel: Medio' }).tap();
   await expect(sheet).toBeVisible();
   await page.waitForTimeout(600);
   const { x, y } = (await title.boundingBox())!;
@@ -75,37 +75,32 @@ test('the level sheet can be thrown away or start another game', async ({ page, 
   await page.mouse.move(x + 60, y + 200, { steps: 5 });
   await page.mouse.up();
   await expect(sheet).toBeHidden();
-  await expect(page.getByText(`Quedan ${open.length - 3}`, { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Medio. Nueva partida' }).tap();
-  await sheet.getByRole('button', { name: /^Fácil/ }).tap();
+  await page.getByRole('button', { name: 'Nivel: Medio' }).tap();
+  await sheet.getByRole('radio', { name: /^Fácil/ }).tap();
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Fácil. Nueva partida' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nivel: Fácil' })).toBeVisible();
 });
 
-test('the edge that tints the browser bar follows the theme and the sheet', async ({
-  page,
-  table,
-}) => {
+test('the edge that tints the browser bar follows the theme and the sheet', async ({ page }) => {
   const edge = () =>
     page.evaluate(() => {
       const strip = document.elementFromPoint(innerWidth / 2, innerHeight - 3)!;
       return getComputedStyle(strip).backgroundColor;
     });
-  await table.open(savedGame(MEDIUM));
-  await expect.poll(edge).toBe('rgb(201, 219, 225)');
+  await page.goto('/ajustes');
+  await expect.poll(edge).toBe('rgb(213, 225, 232)');
+  await page.getByRole('radio', { name: 'Oscuro' }).tap();
+  await expect.poll(edge).toBe('rgb(31, 41, 49)');
 
-  await page.getByRole('button', { name: 'Modo oscuro' }).tap();
-  await expect.poll(edge).toBe('rgb(27, 67, 75)');
-
-  await page.getByRole('button', { name: 'Medio. Nueva partida' }).tap();
-  await expect.poll(edge).toBe('rgb(18, 36, 48)');
+  await page.getByRole('button', { name: /^Límite de fallos/ }).tap();
+  await expect.poll(edge).toBe('rgb(42, 55, 65)');
   await page.keyboard.press('Escape');
-  await expect.poll(edge).toBe('rgb(27, 67, 75)');
+  await expect.poll(edge).toBe('rgb(31, 41, 49)');
 });
 
-test('a swipe goes to the next level and stops at the last one', async ({ page }) => {
-  const chosen = page.getByRole('radio', { checked: true });
+test('a swipe goes to the next level and round to the first one', async ({ page }) => {
+  const chosen = page.getByRole('heading', { level: 1 });
   const swipe = (distance: number) =>
     page.locator('main').evaluate((surface, distance) => {
       const touch = { pointerType: 'touch', isPrimary: true, bubbles: true };
@@ -119,11 +114,14 @@ test('a swipe goes to the next level and stops at the last one', async ({ page }
   await expect(chosen).toHaveText('Medio');
   await swipe(-80);
   await expect(chosen).toHaveText('Difícil');
-  await expect(page.getByText('X-Wing, rascacielos y cuartetos')).toBeVisible();
   await swipe(20);
   await expect(chosen).toHaveText('Difícil');
-  for (let times = 0; times < 4; times += 1) await swipe(80);
-  await expect(chosen).toHaveText('Principiante');
+  for (const level of ['Experto', 'Maestro', 'Principiante']) {
+    await swipe(-80);
+    await expect(chosen).toHaveText(level);
+  }
+  await swipe(80);
+  await expect(chosen).toHaveText('Maestro');
 });
 
 test('a room code is typed on its own keypad', async ({ page }) => {
@@ -136,7 +134,7 @@ test('a room code is typed on its own keypad', async ({ page }) => {
   await page.getByRole('button', { name: 'Borrar' }).tap();
   for (const digit of [1, 1, 9]) await page.getByRole('button', { name: `${digit}` }).tap();
   await expect(page).toHaveURL('/111119');
-  await expect(page.getByRole('heading', { name: 'Sala 111119' })).toBeVisible();
+  await expect(page.getByText('Sala 111119')).toBeVisible();
 });
 
 test('a stall is studied from its card', async ({ page, table }) => {
@@ -152,9 +150,8 @@ test('a stall is studied from its card', async ({ page, table }) => {
   const technique = await stall.locator('span').innerText();
   await stall.tap();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();
-  await expect(page.getByText('sin avanzar', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar' }).tap();
-  await expect(page.getByRole('button', { name: 'Otra partida' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver la partida' })).toBeVisible();
 });
 
 test('the host sets the room up in a sheet and shares it', async ({ party }) => {
@@ -165,24 +162,23 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   });
   await ana.page.goto('/online');
   await ana.press(/^Crear sala/);
+  await ana.press('Invitar');
   await ana.press('Compartir enlace');
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);
+  await ana.page.keyboard.press('Escape');
 
   await leo.page.goto(new URL(ana.page.url()).pathname);
-  await ana.press('Modo, con poderes Carrera');
-  const sheet = ana.page.getByRole('dialog', { name: 'Modo y nivel' });
+  await ana.option('Modo').click();
+  const sheet = ana.page.getByRole('dialog', { name: 'Modo' });
   await ana.page.setViewportSize(TURNED);
   await expect(ana.page.locator('html')).toHaveAttribute('data-layout', 'phone turned');
-  await sheet.getByRole('button', { name: /^Duelo/ }).click();
-  await sheet.getByRole('radio', { name: 'Difícil' }).click();
-  await sheet.getByRole('switch', { name: 'Poderes' }).click();
-  await ana.page.keyboard.press('Escape');
+  await sheet.getByRole('radio', { name: /^Duelo/ }).click();
   await expect(sheet).toBeHidden();
-  await expect(ana.page.getByRole('button', { name: 'Modo Duelo' })).toBeVisible();
-  await expect(leo.page.getByText('Duelo', { exact: true })).toBeVisible();
-  await expect(leo.page.getByText('Difícil', { exact: true })).toBeVisible();
-  await expect(leo.page.getByText('Modo', { exact: true })).toBeVisible();
-  await expect(leo.page.getByRole('button', { name: /Duelo/ })).toHaveCount(0);
+  await ana.pick('Nivel', 'Difícil');
+  await ana.pick('Poderes', 'Sin poderes');
+  await expect(leo.option('Modo', 'Duelo')).toBeDisabled();
+  await expect(leo.option('Nivel', 'Difícil')).toBeDisabled();
+  await expect(leo.option('Poderes', 'Sin poderes')).toBeDisabled();
 });
 
 test.describe('in a match', () => {
@@ -196,8 +192,9 @@ test.describe('in a match', () => {
     const puzzle = await party.start(guests);
     const [cell] = puzzle.open as [number];
     await ana.place(cell, puzzle.wrong(cell));
-    await expect(ana.page.getByRole('status')).toContainText(/Congelado\s*\d s/);
-    await expect(ana.page.getByText('Congelado')).toBeHidden({ timeout: 8_000 });
+    const frost = ana.page.getByRole('status', { name: /^Congelado \d s$/ });
+    await expect(frost).toBeVisible();
+    await expect(frost).toBeHidden({ timeout: 8_000 });
     await ana.cell(cell).click();
     await key(ana.page, puzzle.answer(cell)).click();
     await expect(ana.cell(cell)).toHaveAccessibleName(new RegExp(`, ${puzzle.answer(cell)}$`));

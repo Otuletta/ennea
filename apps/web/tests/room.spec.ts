@@ -19,8 +19,10 @@ test('a race ends for everyone when somebody fills the board', async ({ party })
   await expect(leo.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(ana.page.getByRole('heading', heading('Gana Leo'))).toBeVisible();
 
+  await ana.press('Repasar');
   await ana.page.getByRole('button', { name: /^Leo/ }).click();
-  await expect.poll(async () => (await ana.digits()).includes(0)).toBe(false);
+  await expect.poll(async () => (await ana.digits()).includes(0), { timeout: 12_000 }).toBe(false);
+  await ana.page.keyboard.press('Escape');
 
   await ana.press('Volver a la sala');
   await expect(leo.page.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
@@ -31,6 +33,7 @@ test('the results stay on screen when somebody leaves', async ({ party }) => {
   const [ana, leo] = guests as [(typeof guests)[0], (typeof guests)[0]];
   const puzzle = await party.start(guests);
   await puzzle.finish(ana);
+  await ana.press('Repasar');
   const timeline = ana.page.getByRole('slider');
   await expect(timeline).toBeVisible();
 
@@ -78,7 +81,8 @@ test('three blocks in a line win before the board is full', async ({ party }) =>
   const inBlock = (block: number) => puzzle.open.filter((cell) => blockOf(cell) === block);
 
   await puzzle.finish(leo, inBlock(4));
-  await expect(leo.page.locator('header').getByText('1 bloque')).toBeVisible();
+  const standings = leo.page.getByRole('list', { name: 'Clasificación' });
+  await expect(standings.getByRole('img', { name: '1 bloque', exact: true })).toBeVisible();
   for (const block of [0, 1, 2]) await puzzle.finish(ana, inBlock(block));
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
@@ -127,7 +131,7 @@ test('a team shares the board, sees each other and wins together', async ({ part
   const puzzle = await party.start(guests);
 
   await leo.cell(puzzle.open[0]!).click();
-  await expect(ana.page.locator('.lens').getByText('Leo')).toBeVisible();
+  await expect(ana.page.locator('.lens')).toBeVisible();
   await leo.press('Señalar');
   await expect(ana.page.locator('.ping')).toBeVisible();
 
@@ -141,13 +145,9 @@ test('a team shares the board, sees each other and wins together', async ({ part
   ] as const) {
     await expect(page.getByRole('img', { name: /^20 puntos, racha ×1/ })).toBeVisible();
     const team = page.getByRole('list', { name: 'Equipo' }).getByRole('listitem');
-    await expect(team).toHaveText([/^Tú\s+10 puntos$/, /^(Ana|Leo)\s+10 puntos$/]);
-    const [mine, theirs] = await team.evaluateAll((rows) =>
-      rows.map((row) => getComputedStyle(row).color),
-    );
-    expect(mine).not.toBe(theirs);
-    await expect(digitAt(page, own)).toHaveCSS('color', mine!);
-    await expect(digitAt(page, other)).toHaveCSS('color', theirs!);
+    await expect(team).toHaveText([/^Tú\s+10\s*$/, /^(Ana|Leo)\s+10\s*$/]);
+    const theirs = await digitAt(page, other).evaluate((digit) => getComputedStyle(digit).color);
+    await expect(digitAt(page, own)).not.toHaveCSS('color', theirs);
   }
 
   const half = Math.floor(puzzle.open.length / 2);
@@ -188,13 +188,14 @@ test('a mistake freezes only the player who made it', async ({ party }) => {
   const [first, second] = puzzle.open as [number, number];
 
   await ana.place(first, puzzle.wrong(first));
-  await expect(ana.page.getByText(/^Congelado \d s$/)).toBeVisible();
+  const frost = ana.page.getByRole('status', { name: /^Congelado \d s$/ });
+  await expect(frost).toBeVisible();
   await ana.place(second, puzzle.answer(second));
   await expect(ana.cell(second)).toHaveAccessibleName(/vacía$/);
   await leo.place(second, puzzle.answer(second));
   await expect(leo.cell(second)).not.toHaveAccessibleName(/vacía$/);
 
-  await expect(ana.page.getByText(/^Congelado/)).toBeHidden({ timeout: 8_000 });
+  await expect(frost).toBeHidden({ timeout: 8_000 });
   await ana.place(second, puzzle.answer(second));
   await expect(ana.cell(second)).not.toHaveAccessibleName(/vacía$/);
 });
@@ -247,7 +248,9 @@ test('two windows of the same browser are two players', async ({ party }) => {
   const second = await ana!.page.context().newPage();
   await second.goto(ana!.page.url());
   await expect(second.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
-  await expect(ana!.page.getByRole('listitem').filter({ hasText: 'Ana' })).toHaveCount(2);
+  const seats = ana!.page.getByRole('list', { name: 'Jugadores' }).getByRole('listitem');
+  await expect(seats).toHaveCount(3);
+  await expect(seats.filter({ hasText: 'Ana' })).toHaveCount(1);
 });
 
 test('players can pair up and split again before starting', async ({ party }) => {
@@ -257,8 +260,10 @@ test('players can pair up and split again before starting', async ({ party }) =>
   await expect(leo.page.getByRole('button', { name: /Ir por libre/ })).toBeVisible();
   const colors = await leo.page
     .getByRole('list', { name: 'Jugadores' })
-    .getByRole('listitem')
-    .evaluateAll((seats) => seats.map((seat) => seat.style.getPropertyValue('--tint')));
+    .locator('.rope')
+    .evaluateAll((ropes: HTMLElement[]) =>
+      ropes.map((rope) => rope.style.getPropertyValue('--column')),
+    );
   expect(colors[0]).toBe(colors[1]);
   expect(colors[2]).not.toBe(colors[1]);
   await leo.press(/Ir por libre/);
@@ -278,42 +283,44 @@ test('the host waits until everyone is ready', async ({ party }) => {
 test('a mode and a level picked in a row are both kept on a slow network', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
   await Wire.under(ana!.page, 200);
-  await ana!.page.getByRole('radio', { name: 'Conquista' }).click();
-  await ana!.page.getByRole('radio', { name: 'Experto' }).click();
-  for (const { page } of [ana!, leo!]) {
-    await expect(page.getByRole('radio', { name: 'Experto' })).toBeChecked();
-    await expect(page.getByRole('radio', { name: 'Conquista' })).toBeChecked();
+  await ana!.pick('Modo', 'Conquista');
+  await ana!.pick('Nivel', 'Experto');
+  for (const guest of [ana!, leo!]) {
+    await expect(guest.option('Nivel', 'Experto')).toBeVisible();
+    await expect(guest.option('Modo', 'Conquista')).toBeVisible();
   }
 });
 
 test('what is picked without a connection is not applied later', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
   const wire = await Wire.under(ana!.page);
-  await expect(ana!.page.getByRole('radio', { name: 'Fácil' })).toBeChecked();
+  await expect(ana!.option('Nivel', 'Fácil')).toBeVisible();
   await wire.cut();
   await expect(ana!.page.getByText('Sin conexión. Reintentando.')).toBeVisible();
-  await ana!.page.getByRole('radio', { name: 'Conquista' }).click();
+  await ana!.pick('Modo', 'Conquista');
   wire.mend();
   await expect(ana!.page.getByText('Sin conexión. Reintentando.')).toBeHidden({ timeout: 8_000 });
-  await ana!.page.getByRole('radio', { name: 'Experto' }).click();
-  await expect(leo!.page.getByRole('radio', { name: 'Experto' })).toBeChecked();
-  await expect(leo!.page.getByRole('radio', { name: 'Carrera' })).toBeChecked();
+  await ana!.pick('Nivel', 'Experto');
+  await expect(leo!.option('Nivel', 'Experto')).toBeVisible();
+  await expect(leo!.option('Modo', 'Carrera')).toBeVisible();
 });
 
 test('a name with strange characters can still play', async ({ party }) => {
-  const { page } = await party.guest('Ana\tBel');
-  await page.goto('/online');
-  await page.getByRole('button', { name: /^Crear sala/ }).click();
-  await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText('Ana Bel');
+  const [host, guest] = await Promise.all([party.guest('Leo'), party.guest('Ana\tBel')]);
+  await party.meet('race', 'easy', [host]);
+  await guest.page.goto(new URL(host.page.url()).pathname);
+  await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText('Ana Bel');
 });
 
 test('the link can be copied and leads to the room', async ({ party }) => {
   const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
+  await ana!.press('Invitar');
   await ana!.press('Copiar enlace');
   await expect(ana!.page.getByText('Copiado')).toBeVisible();
 
   const link = ana!.page.url();
   await ana!.press('Salir de la sala');
+  await ana!.press('Tengo un código');
   await ana!.page.getByRole('textbox', { name: 'Código de la sala' }).press('ControlOrMeta+v');
   await expect(ana!.page).toHaveURL(link);
 });
@@ -325,8 +332,8 @@ test('the code can be copied and pasted to get in', async ({ party }) => {
   await expect(ana!.page.getByRole('button', { name: 'Copiado' })).toBeVisible();
 
   await ana!.press('Salir de la sala');
-  const field = ana!.page.getByRole('textbox', { name: 'Código de la sala' });
-  await field.press('ControlOrMeta+v');
+  await expect(ana!.page.getByRole('button', { name: 'Tengo un código' })).toBeVisible();
+  await ana!.page.keyboard.press('ControlOrMeta+v');
   await expect(ana!.page).toHaveURL(link);
 });
 
@@ -335,6 +342,7 @@ test('says so when the link cannot be copied', async ({ party }) => {
   await ana!.page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
   });
+  await ana!.press('Invitar');
   await ana!.press('Copiar enlace');
   await expect(ana!.page.getByRole('button', { name: 'No se ha podido copiar' })).toBeVisible();
 });

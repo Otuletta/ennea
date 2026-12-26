@@ -31,7 +31,10 @@
   {/snippet}
 
   {#if challenge.isOver}
-    <Heading title={challengeText.own} detail={challengeText.invitation} />
+    <Heading
+      title={challengeText.own}
+      detail={challengeText.invitation(level, view.race.elapsed)}
+    />
   {:else}
     <Heading
       title={challengeText.against(view.host)}

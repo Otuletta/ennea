@@ -43,7 +43,6 @@ export const RESCUE: typeof es.RESCUE = {
 
 export const powersText: typeof es.powersText = {
   powers: 'Powers',
-  withPowers: (name) => `${name}, with powers`,
   on: 'With powers',
   off: 'No powers',
   offDetail: 'A mistake only freezes you for a few seconds.',

@@ -27,6 +27,7 @@ test('friends write to each other and latecomers read what was said', async ({ p
   await leo.press('Chat, 1 mensaje nuevo');
   await write(leo.page, 'Cuando quieras');
   await expect(chat(ana.page).getByRole('log')).toContainText(/Leo\s*Cuando quieras/);
+  await leo.page.keyboard.press('Escape');
   await expect(leo.page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
 
   const mar = await party.guest('Mar');

@@ -11,7 +11,7 @@
 
   function edgeOf(cell: number) {
     const column = columnOf(cell);
-    return { low: rowOf(cell) === 0, first: column === 0, last: column === 8 };
+    return { top: rowOf(cell) === 0, first: column === 0, last: column === 8 };
   }
 
   function expire({ id, kind }: Spark) {
@@ -104,7 +104,7 @@
     animation: float var(--life) var(--glide) both;
   }
 
-  .award.low span {
+  .award.top span {
     --drift: -1;
   }
 

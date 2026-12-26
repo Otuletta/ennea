@@ -10,7 +10,8 @@ export const challengeText: typeof es.challengeText = {
   challengeTip: 'Make a link so that someone else can play against this game.',
   notCreated: 'Could not create it',
   own: 'Your challenge',
-  invitation: 'Pass your knot to anyone. They will play this same board whenever they can.',
+  invitation: (level, elapsed) =>
+    `${LEVELS[level]}, in ${timeOf(elapsed)}. Pass your knot to anyone. They will play this same board whenever they can.`,
   terms: (level, elapsed) =>
     `${LEVELS[level]}. Untied in ${timeOf(elapsed)}. Same board, and there is only one try.`,
   accept: 'Take the challenge',
