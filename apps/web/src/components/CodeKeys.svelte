@@ -1,31 +1,23 @@
 <script lang="ts">
   import { DIGITS } from '../play/cells';
-  import Keypad, { FULL_KEY } from './Keypad.svelte';
+  import { text } from '../text';
+  import Icon from './Icon.svelte';
+  import Keypad from './Keypad.svelte';
 
   interface Props {
     onpress: (digit: number) => void;
-    around?: number;
+    onerase: () => void;
   }
 
-  let { onpress, around = 570 }: Props = $props();
+  let { onpress, onerase }: Props = $props();
 
-  const KEYS = DIGITS.map((digit) => ({ digit, label: String(digit), size: FULL_KEY }));
+  const KEYS = DIGITS.map((digit) => ({ digit, label: String(digit) }));
 </script>
 
-<div class="keys" style:--around={around}><Keypad keys={KEYS} {onpress} /></div>
-
-<style>
-  .keys {
-    --key: min(calc(104 * var(--u)), calc((100dvh - var(--around) * var(--u)) / 3));
-
-    display: grid;
-    justify-content: center;
-    margin-top: calc(24 * var(--u));
-  }
-
-  :global([data-layout~='turned']) .keys {
-    --key: calc(60 * var(--u));
-
-    justify-content: end;
-  }
-</style>
+<Keypad keys={KEYS} wide {onpress}>
+  {#snippet last()}
+    <button aria-label={text.erase} title={text.erase} onclick={onerase}>
+      <Icon name="erase" size={32} />
+    </button>
+  {/snippet}
+</Keypad>

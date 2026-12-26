@@ -28,22 +28,23 @@
   .invitation {
     position: fixed;
     z-index: 4;
-    top: calc(5 * var(--u));
+    top: calc(24 * var(--u));
     left: 50%;
     display: flex;
     align-items: center;
-    height: max(42px, calc(48 * var(--u)));
-    padding-left: calc(24 * var(--u));
-    border-radius: calc(40 * var(--u));
-    background: var(--lens);
-    color: var(--lens-ink);
-    box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) var(--shade);
-    font-size: max(14px, calc(18 * var(--u)));
-    font-weight: 550;
+    max-width: calc(100vw - 20 * var(--u));
+    height: max(48px, calc(68 * var(--u)));
+    padding-left: calc(30 * var(--u));
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--on);
+    font-size: max(15px, calc(22 * var(--u)));
     translate: -50%;
   }
 
   span {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -51,18 +52,18 @@
 
   .enter {
     height: calc(100% - 10px);
+    min-height: 44px;
     margin-left: calc(18 * var(--u));
-    padding: 0 calc(20 * var(--u));
-    border-radius: calc(40 * var(--u));
-    background: color-mix(in srgb, currentColor 14%, transparent);
-    font-weight: 650;
+    padding: 0 calc(22 * var(--u));
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 16%, transparent);
   }
 
   .refuse {
     display: grid;
     flex: none;
     place-items: center;
-    width: max(42px, calc(48 * var(--u)));
+    width: max(46px, calc(62 * var(--u)));
     height: 100%;
   }
 
@@ -71,24 +72,14 @@
     outline-offset: -3px;
   }
 
-  :global([data-layout='tall']) .invitation {
-    top: calc(96 * var(--u));
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .invitation {
+    top: calc(env(safe-area-inset-top) + 8 * var(--u));
+    height: max(50px, calc(56 * var(--u)));
+    padding-left: calc(22 * var(--u));
+    font-size: max(14px, calc(17 * var(--u)));
   }
 
   :global([data-layout~='upright']) .invitation {
-    top: calc(env(safe-area-inset-top) + 4 * var(--u));
-    right: calc(12 * var(--u));
-    left: calc(12 * var(--u));
-    height: max(48px, calc(60 * var(--u)));
-    font-size: max(14px, calc(20 * var(--u)));
-    translate: none;
-
-    span {
-      flex: 1;
-    }
-  }
-
-  :global([data-layout~='turned']) .invitation {
-    height: max(44px, calc(56 * var(--u)));
+    width: calc(100vw - 20 * var(--u));
   }
 </style>

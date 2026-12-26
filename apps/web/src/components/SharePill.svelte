@@ -10,9 +10,10 @@
     copyLabel: string;
     shared: () => ShareData;
     copied: () => string;
+    main?: boolean;
   }
 
-  let { shareLabel, copyLabel, shared, copied }: Props = $props();
+  let { shareLabel, copyLabel, shared, copied, main = true }: Props = $props();
 
   const sharing = new Sharing();
 
@@ -25,7 +26,7 @@
   }
 </script>
 
-<Pill large main onclick={share}>
-  <Icon name={sharing.state === 'done' ? 'check' : icon} size={24} />
+<Pill {main} onclick={share}>
+  <Icon name={sharing.state === 'done' ? 'check' : icon} size={26} />
   <span aria-live="polite">{sharing.state === 'idle' ? idle : COPY_LABELS[sharing.state]}</span>
 </Pill>

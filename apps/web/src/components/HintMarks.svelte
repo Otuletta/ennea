@@ -79,20 +79,19 @@
 
   .house {
     position: absolute;
-    background: var(--beam);
-    box-shadow: inset 0 0 0 1px var(--edge);
-    border-radius: calc(20 * var(--u));
+    border-radius: calc(0.24 * var(--b));
+    box-shadow: inset 0 0 0 calc(0.045 * var(--b)) var(--chosen-rim);
   }
 
   line {
     stroke: var(--ink);
-    stroke-width: 0.022;
+    stroke-width: 0.026;
     stroke-dasharray: 1;
     animation: draw 0.4s ease-out backwards;
   }
 
   .weak {
-    opacity: 0.45;
+    opacity: 0.5;
   }
 
   @keyframes draw {
@@ -105,26 +104,18 @@
     position: absolute;
     display: grid;
     place-items: center;
-    width: calc(22 * var(--u));
-    height: calc(22 * var(--u));
-    margin: calc(-11 * var(--u)) 0 0 calc(-11 * var(--u));
+    width: calc(0.31 * var(--b));
+    height: calc(0.31 * var(--b));
+    margin: calc(-0.155 * var(--b)) 0 0 calc(-0.155 * var(--b));
     border-radius: 50%;
-    background: var(--lens);
-    color: var(--lens-ink);
-    font-size: calc(16 * var(--u));
-    font-weight: 700;
+    background: var(--fill);
+    color: var(--on);
+    font-size: calc(0.25 * var(--b));
     line-height: 1;
   }
 
   .discarded {
-    background: var(--amber);
-    color: var(--amber-ink);
-  }
-
-  :global([data-layout~='phone']) .candidate {
-    width: calc(27 * var(--u));
-    height: calc(27 * var(--u));
-    margin: calc(-13.5 * var(--u)) 0 0 calc(-13.5 * var(--u));
-    font-size: calc(20 * var(--u));
+    background: var(--wrong);
+    color: var(--cell);
   }
 </style>

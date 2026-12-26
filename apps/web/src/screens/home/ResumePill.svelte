@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
-  import { dissolve, rise } from '../../components/transitions';
+  import Pill from '../../components/Pill.svelte';
+  import RoundButton from '../../components/RoundButton.svelte';
+  import { rise } from '../../components/transitions';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { LEVELS, clock, text } from '../../text';
 
@@ -13,145 +15,98 @@
   let { game, onresume, ondiscard }: Props = $props();
 
   let isAsking = $state(false);
-  let wasAsked = $state(false);
 
-  function ask() {
-    isAsking = true;
-    wasAsked = true;
-  }
+  const focus = (row: HTMLElement) => row.querySelector('button')?.focus();
 
   function giveUp(event: KeyboardEvent) {
     if (event.key === 'Escape') isAsking = false;
   }
-
-  const focus = (button: HTMLElement) => button.focus();
 </script>
 
 <svelte:window onkeydown={giveUp} />
 
-<div class={['resume', { asking: isAsking }]} in:rise|global={{ delay: 260 }} out:dissolve>
-  {#if isAsking}
-    <div class="face" role="alertdialog" aria-label={text.askDiscard} in:rise={{ duration: 280 }}>
-      <span>{text.askDiscard}</span>
-      <button class="answer" onclick={() => (isAsking = false)} {@attach focus}>
-        {text.no}
-      </button>
-      <button class="answer sure" onclick={ondiscard}>{text.discard}</button>
-    </div>
-  {:else}
-    <div class="face" in:rise={{ duration: wasAsked ? 280 : 0 }}>
-      <button class="play" onclick={onresume}>
-        <i><Icon name="play" size={18} /></i>
-        <span>{text.continueGame}</span>
-        <small>{LEVELS[game.view.level]}, {clock(game.seconds)}</small>
-      </button>
-      <button
-        class="discard"
-        aria-label={text.discardGame}
-        title={text.discardGame}
-        onclick={ask}
-        {@attach wasAsked && focus}
-      >
-        <Icon name="close" size={22} />
-      </button>
-    </div>
-  {/if}
-</div>
+{#if isAsking}
+  <div class="resume" role="alertdialog" aria-label={text.askDiscard} in:rise {@attach focus}>
+    <span>{text.askDiscard}</span>
+    <Pill onclick={() => (isAsking = false)}>{text.no}</Pill>
+    <Pill main onclick={ondiscard}>{text.discard}</Pill>
+  </div>
+{:else}
+  <div class="resume">
+    <Pill
+      main
+      aria-label="{text.continueGame}, {LEVELS[game.view.level]}, {clock(game.seconds)}"
+      onclick={onresume}
+    >
+      <Icon name="play" size={26} />
+      {text.resume}
+      <small>{LEVELS[game.view.level]}, {clock(game.seconds)}</small>
+    </Pill>
+    <RoundButton icon="close" label={text.discardGame} filled onclick={() => (isAsking = true)} />
+  </div>
+{/if}
 
 <style>
   .resume {
-    height: max(44px, calc(56 * var(--u)));
-    border-radius: calc(40 * var(--u));
-    background: var(--glass);
-    backdrop-filter: blur(26px) saturate(1.3);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px var(--hair);
-    font-size: max(14px, calc(20 * var(--u)));
-    font-weight: 550;
-    white-space: nowrap;
-  }
-
-  .face,
-  .play {
     display: flex;
+    flex: 1 0 100%;
     align-items: center;
-    height: 100%;
-  }
-
-  .play {
     gap: calc(12 * var(--u));
-    padding: 0 calc(12 * var(--u)) 0 calc(9 * var(--u));
-    border-radius: inherit;
   }
 
-  i {
-    display: grid;
-    place-items: center;
-    width: max(28px, calc(38 * var(--u)));
-    height: max(28px, calc(38 * var(--u)));
-    border-radius: 50%;
-    background: var(--mark-accent);
-    color: var(--lens-ink);
-    transition: transform 0.35s var(--bounce);
+  .resume > :global(.main) {
+    min-width: calc(372 * var(--u));
   }
 
-  i :global(path) {
-    fill: currentColor;
+  [role='alertdialog'] > :global(button) {
+    min-width: 0;
+    padding: 0 calc(30 * var(--u));
+  }
+
+  span {
+    margin-right: calc(12 * var(--u));
+    font-size: max(15px, calc(25 * var(--u)));
+    line-height: 1.2;
   }
 
   small {
-    font-size: inherit;
-    font-weight: 450;
-    color: var(--soft);
+    font-size: 0.82em;
+    font-variant-numeric: tabular-nums;
   }
 
-  .discard {
-    display: grid;
-    place-items: center;
-    width: max(44px, calc(56 * var(--u)));
-    height: 100%;
-    border-radius: 50%;
-    color: var(--soft);
-    transition: color 0.2s ease;
-  }
-
-  .asking .face {
-    gap: calc(8 * var(--u));
-    padding: 0 calc(8 * var(--u)) 0 calc(24 * var(--u));
-  }
-
-  .asking span {
-    margin-right: calc(8 * var(--u));
-  }
-
-  .answer {
-    height: calc(100% - 12 * var(--u));
-    padding: 0 calc(18 * var(--u));
-    border-radius: calc(30 * var(--u));
-    background: var(--chip);
-  }
-
-  .sure {
-    background: var(--lens);
-    color: var(--lens-ink);
-  }
-
-  @media (hover: hover) {
-    .play:hover i {
-      transform: scale(1.1);
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
+    .resume {
+      gap: calc(10 * var(--u));
     }
 
-    .discard:hover {
-      color: var(--ink);
+    .resume > :global(.main) {
+      flex: 1;
+      min-width: 0;
+    }
+
+    [role='alertdialog'] > :global(button) {
+      flex: none;
+      padding: 0 calc(22 * var(--u));
+    }
+
+    span {
+      flex: 1;
+      margin: 0;
+      font-size: max(15px, calc(19 * var(--u)));
     }
   }
 
-  :global([data-layout~='upright']) .asking .face {
-    padding-left: calc(18 * var(--u));
-  }
+  :global([data-layout~='turned']) {
+    .resume {
+      gap: calc(8 * var(--u));
+    }
 
-  :global([data-layout~='upright']) .answer {
-    padding: 0 calc(15 * var(--u));
+    .resume > :global(.main) {
+      min-width: 0;
+    }
+
+    span {
+      font-size: max(14px, calc(18 * var(--u)));
+    }
   }
 </style>

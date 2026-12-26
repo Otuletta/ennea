@@ -1,4 +1,4 @@
-import '@fontsource-variable/urbanist/wght.css';
+import '@fontsource/livvic/500.css';
 import './app.css';
 
 import { mount } from 'svelte';

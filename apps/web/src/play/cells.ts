@@ -10,6 +10,11 @@ export const columnOf = (cell: number) => cell % 9;
 export const blockOf = (cell: number) =>
   Math.floor(rowOf(cell) / 3) * 3 + Math.floor(columnOf(cell) / 3);
 
+const NARROWING = 0.056;
+
+export const shiftOf = (line: number) => (1 - (line % 3)) * NARROWING * 100;
+export const middleOf = (line: number) => line + 0.5 + (1 - (line % 3)) * NARROWING;
+
 export function distance(from: number, to: number): number {
   return Math.hypot(rowOf(from) - rowOf(to), columnOf(from) - columnOf(to));
 }
@@ -25,12 +30,11 @@ export function areaOf({ kind, index }: House) {
   return { x: (index % 3) * 3, y: Math.floor(index / 3) * 3, width: 3, height: 3 };
 }
 
-const NOTE_MARGIN = 0.1;
+const NOTE_STEP = 0.28;
 
 export function pointOf({ cell, digit }: Candidate) {
-  const spread = (slot: number) => NOTE_MARGIN + ((slot + 0.5) / 3) * (1 - NOTE_MARGIN * 2);
   return {
-    x: columnOf(cell) + spread((digit - 1) % 3),
-    y: rowOf(cell) + spread(Math.floor((digit - 1) / 3)),
+    x: middleOf(columnOf(cell)) + (((digit - 1) % 3) - 1) * NOTE_STEP,
+    y: middleOf(rowOf(cell)) + (Math.floor((digit - 1) / 3) - 1) * NOTE_STEP,
   };
 }

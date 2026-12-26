@@ -5,6 +5,7 @@
     moment: Moment;
     title: string;
     detail: string;
+    time: string;
     isCurrent: boolean;
     open: () => void;
   }
@@ -14,163 +15,94 @@
   import { rise } from '../../components/transitions';
 
   let { title, rows }: { title: string; rows: MomentRow[] } = $props();
-
-  function follow(isCurrent: boolean) {
-    return (row: HTMLElement) => {
-      if (isCurrent) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    };
-  }
 </script>
 
-<div in:rise>
-  <h2>{title}</h2>
-  <ul>
-    {#each rows as { moment, title, detail, isCurrent, open } (moment)}
-      <li {@attach follow(isCurrent)}>
-        <button
-          class={[moment.kind, { current: isCurrent }]}
-          aria-current={isCurrent ? 'step' : undefined}
-          onclick={open}
-        >
-          <span>{title}</span>
-          <small>{detail}</small>
-        </button>
-      </li>
-    {/each}
-  </ul>
-</div>
+<ul aria-label={title} in:rise>
+  {#each rows as { moment, title, detail, time, isCurrent, open } (moment)}
+    <li>
+      <button
+        class={{ current: isCurrent }}
+        aria-current={isCurrent ? 'step' : undefined}
+        aria-label="{title}, {detail}"
+        onclick={open}
+      >
+        <span>{title}</span>
+        <small>{time}</small>
+      </button>
+    </li>
+  {/each}
+</ul>
 
 <style>
-  h2 {
-    margin: 0 0 calc(6 * var(--u));
-    font-size: inherit;
-    font-weight: 500;
-  }
-
   ul {
-    margin: 0 calc(-14 * var(--u));
+    display: grid;
+    gap: calc(4 * var(--u));
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  li {
+    min-width: 0;
+  }
+
   button {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(10 * var(--u));
     width: 100%;
-    padding: calc(9 * var(--u)) calc(14 * var(--u));
-    border-radius: calc(18 * var(--u));
-    color: var(--ink);
-    text-align: left;
-    transition: background 0.2s ease;
-  }
-
-  .current {
+    height: max(44px, calc(56 * var(--u)));
+    padding: 0 calc(20 * var(--u));
+    border-radius: 999px;
     background: var(--chip);
-  }
-
-  @media (hover: hover) {
-    button:hover {
-      background: var(--chip);
-    }
+    font-size: max(14px, calc(23 * var(--u)));
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background 0.25s ease;
   }
 
   span {
-    display: block;
-    font-size: max(16px, calc(23 * var(--u)));
-    font-weight: 500;
-    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   small {
-    font-size: max(13px, calc(16 * var(--u)));
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
     color: var(--soft);
   }
 
-  .stall small {
-    color: var(--amber);
+  .current {
+    background: var(--same);
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
+  @media (hover: hover) {
+    button:not(.current):hover {
+      background: var(--chip-lit);
+    }
   }
 
-  :global([data-layout='tall']) {
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     ul {
-      display: grid;
-      grid-template-columns: repeat(2, auto);
-      justify-content: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(8 * var(--u));
+    }
+
+    li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
 
     button {
-      padding-block: calc(2 * var(--u));
-    }
-
-    :is(span, small) {
-      white-space: nowrap;
+      height: max(44px, calc(48 * var(--u)));
+      padding: 0 calc(14 * var(--u));
+      font-size: max(13px, calc(15.5 * var(--u)));
     }
   }
 
-  :global([data-layout~='phone']) {
-    ul {
-      display: flex;
-      gap: calc(12 * var(--u));
-      margin: 0 calc(-15 * var(--u));
-      padding: 0 calc(15 * var(--u));
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity;
-      scroll-padding: 0 calc(15 * var(--u));
-      scrollbar-width: none;
-    }
-
-    li {
-      flex: 1 0 calc(50% - 6 * var(--u));
-      scroll-snap-align: start;
-    }
-
-    button {
-      height: 100%;
-      min-height: max(48px, calc(66 * var(--u)));
-      padding: calc(9 * var(--u)) calc(17 * var(--u));
-      border-radius: calc(24 * var(--u));
-      background: var(--key-ground);
-    }
-
-    .current {
-      background: var(--chip);
-    }
-
-    span {
-      font-size: max(14px, calc(21 * var(--u)));
-      font-weight: 600;
-      line-height: 1.3;
-    }
-
-    small {
-      display: block;
-      font-size: max(12px, calc(16 * var(--u)));
-      line-height: 1.25;
-      text-wrap: balance;
-    }
-  }
-
-  :global([data-layout~='turned']) {
-    ul {
-      margin: 0;
-      padding: 0;
-    }
-
-    li {
-      flex-basis: auto;
-      min-width: 86%;
-    }
-
-    :is(span, small) {
-      white-space: nowrap;
-    }
+  :global([data-layout~='turned']) button {
+    height: max(44px, calc(44 * var(--u)));
+    padding: 0 calc(12 * var(--u));
+    font-size: max(12.5px, calc(14.5 * var(--u)));
   }
 </style>

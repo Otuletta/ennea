@@ -9,10 +9,10 @@
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
-  stroke-width="1.6"
+  stroke-width="1.8"
   stroke-linecap="round"
   stroke-linejoin="round"
-  style:width="calc({size} * var(--u))"
+  style:--icon="calc({size} * var(--u))"
 >
   {#if name === 'theme'}
     <circle cx="12" cy="12" r="8" />
@@ -25,6 +25,12 @@
 <style>
   svg {
     display: block;
-    min-width: 16px;
+    flex: none;
+    width: var(--icon);
+    min-width: 18px;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) svg {
+    width: calc(var(--icon) * 0.88);
   }
 </style>

@@ -130,23 +130,25 @@ export const text = {
   digits: 'Números',
   options: 'Opciones',
   playAnother: 'Otra partida',
-  retry: 'Reintentar',
+  retry: 'Otra vez',
   won: 'Resuelto',
-  lost: 'Se acabó',
+  lost: 'Casi',
   remaining: (cells: number) =>
     `${cells === 1 ? 'Queda' : 'Quedan'} ${count(cells, 'casilla', 'casillas')}`,
   left: (cells: number) => `${cells === 1 ? 'Queda' : 'Quedan'} ${cells}`,
-  mistakes: (made: number, limit: number | null) =>
-    limit === null
-      ? count(made, 'fallo', 'fallos')
-      : `${count(made, 'fallo', 'fallos')} de ${limit}`,
+  mistakes: (made: number, limit: number | null) => {
+    if (made === 0) return 'Sin fallos';
+    const mistakes = count(made, 'fallo', 'fallos');
+    return limit === null ? mistakes : `${mistakes} de ${limit}`;
+  },
   summary: (mistakes: number, hints: number) => {
     if (mistakes === 0 && hints === 0) return 'Sin fallos y sin pistas.';
     if (hints === 0) return `Con ${count(mistakes, 'fallo', 'fallos')} y sin pistas.`;
     if (mistakes === 0) return `Sin fallos y con ${count(hints, 'pista', 'pistas')}.`;
     return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
   },
-  outOfMistakes: (limit: number) => `Has llegado a ${count(limit, 'fallo', 'fallos')}.`,
+  outOfMistakes: (limit: number, time: string) =>
+    `${count(limit, 'fallo', 'fallos')} en ${time}. El nudo sigue atado.`,
   score: ({ total, multiplier, climb }: Score, counting: boolean, isRecord: boolean) => {
     const points = count(total, 'punto', 'puntos');
     if (!counting) return isRecord ? `${points}, récord` : points;
@@ -156,6 +158,8 @@ export const text = {
   record: 'Récord',
   bonus: (points: number) => `+${numeral(points)} por el tiempo`,
   progress: (solved: number, total: number) => `${solved} / ${total}`,
+  recordIn: (level: Level) => `Tu récord en ${LEVELS[level]}`,
+  bestIn: (level: Level, best: number) => `Tu récord en ${LEVELS[level]}: ${numeral(best)}`,
   earned: ({ digits, time }: Score, best: number | null = null) => {
     const parts =
       time > 0
@@ -164,8 +168,13 @@ export const text = {
     return best === null ? parts : `${parts} Tu récord: ${numeral(best)}.`;
   },
   title: 'ennea',
+  settings: 'Ajustes',
   privacy: 'Privacidad',
   home: 'Inicio',
+  openMenu: 'Abrir el menú',
+  closeMenu: 'Cerrar el menú',
+  previousLevel: 'Nivel anterior',
+  nextLevel: 'Nivel siguiente',
   play: 'Jugar',
   alone: 'Solo',
   online: 'Online',
@@ -265,7 +274,7 @@ export const text = {
   deletesEverything: 'Se borran tu cuenta, tus resultados y tus amigos. No se puede deshacer.',
   deleteForever: 'Borrar para siempre',
   cancel: 'Cancelar',
-  records: 'Tus resultados',
+  records: 'Récords',
   wins: ({ won, played, points }: RecordView) =>
     `${won} de ${played} ganadas${points === null ? '' : `, récord ${numeral(points)}`}`,
   unplayed: 'Sin jugar',
@@ -275,6 +284,7 @@ export const text = {
   timeline: 'Momento de la partida',
   playReplay: 'Ver la partida',
   pauseReplay: 'Parar',
+  watch: 'Ver',
   moments: 'Momentos',
   momentsOf: (name: string) => `Momentos de ${name}`,
   noMoments: 'Sin atascos.',

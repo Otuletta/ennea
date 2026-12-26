@@ -11,15 +11,15 @@
     score: Score;
     counting?: boolean;
     isRecord?: boolean;
+    bare?: boolean;
   }
 
-  let { score, counting = false, isRecord = false }: Props = $props();
+  let { score, counting = false, isRecord = false, bare = false }: Props = $props();
 
   const total = new Tween(
     untrack(() => score.total),
     { easing: cubicOut },
   );
-  const climbed = $derived(score.climb ? score.climb.taken / score.climb.needed : 1);
 
   $effect(() => {
     const duration = prefersReducedMotion.current ? 0 : counting ? 500 : 1_400;
@@ -28,82 +28,39 @@
 </script>
 
 <div class="score" role="img" aria-label={text.score(score, counting, isRecord)}>
-  <b>{numeral(Math.round(total.current))}</b>
-  <span>{text.pointsUnit(score.total)}</span>
+  {numeral(Math.round(total.current))}
+  {#if !bare}{text.pointsUnit(score.total)}{/if}
   {#if counting}
-    <i style:--climbed={climbed}>
-      {#key score.multiplier}<em in:land>×{score.multiplier}</em>{/key}
-    </i>
+    {#key score.multiplier}<em in:land>×{score.multiplier}</em>{/key}
   {:else if isRecord}
-    <strong in:land={{ delay: 1_300 }}>{text.record}</strong>
+    <em in:land={{ delay: 1_300 }}>{text.record}</em>
   {/if}
 </div>
 
 <style>
   .score {
     display: flex;
-    align-items: center;
-    gap: calc(8 * var(--u));
-    margin-bottom: calc(10 * var(--u));
+    gap: 0.3em;
+    font-size: max(14px, calc(22 * var(--u)));
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
     white-space: nowrap;
   }
 
-  b {
-    font-size: max(20px, calc(34 * var(--u)));
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-
-  i {
-    display: grid;
-    place-items: center;
-    width: max(30px, calc(42 * var(--u)));
-    aspect-ratio: 1;
-    margin-left: calc(6 * var(--u));
-    font-style: normal;
-  }
-
-  i::before {
-    content: '';
-    grid-area: 1 / 1;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: conic-gradient(var(--ink) calc(var(--climbed) * 1turn), var(--rule) 0);
-    mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-  }
-
-  strong {
-    padding: calc(3 * var(--u)) calc(14 * var(--u));
-    border-radius: 100px;
-    font-size: max(13px, calc(17 * var(--u)));
-    font-weight: 700;
-    color: var(--lens-ink);
-    background: var(--lens);
-  }
-
   em {
-    grid-area: 1 / 1;
-    font-size: max(12px, calc(17 * var(--u)));
     font-style: normal;
-    font-weight: 700;
-    color: var(--ink);
+    color: var(--mine);
   }
 
-  :global([data-layout~='phone']) {
-    .score {
-      margin-bottom: calc(4 * var(--u));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .score {
+    font-size: max(14px, calc(18 * var(--u)));
   }
 
-  :global([data-layout~='upright']) .score {
-    justify-content: flex-end;
+  :global(:is([data-layout='tall'], [data-layout~='upright']) .clock) .score {
+    font-size: max(13px, calc(16 * var(--u)));
   }
 
   :global([data-layout~='turned']) .score {
-    flex-wrap: wrap;
+    font-size: max(13px, calc(16 * var(--u)));
   }
 </style>

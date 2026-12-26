@@ -34,8 +34,8 @@
     width: calc(104 * var(--u));
     height: calc(104 * var(--u));
     border-radius: 50%;
-    background: var(--lens);
-    color: var(--lens-ink);
+    background: var(--fill);
+    color: var(--on);
     transition: transform 0.3s var(--bounce);
   }
 
@@ -47,6 +47,5 @@
 
   .label {
     font-size: max(15px, calc(22 * var(--u)));
-    font-weight: 500;
   }
 </style>

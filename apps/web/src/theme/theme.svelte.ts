@@ -1,9 +1,10 @@
+import { fetchShownRopes } from '../ropes/images';
 import { transition } from './transition';
 
 export type Theme = 'dark' | 'light';
 
 const KEY = 'sudoku.theme';
-const GROUND: Record<Theme, string> = { dark: '#05070d', light: '#f7f8f6' };
+const GROUND: Record<Theme, string> = { dark: '#293740', light: '#e7f0f4' };
 
 class ThemeSwitch {
   current = $state<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
@@ -19,6 +20,7 @@ class ThemeSwitch {
     localStorage.setItem(KEY, this.current);
 
     aimReveal(origin);
+    await fetchShownRopes(this.current);
     await transition('theme', () => this.#paint());
     this.settled = this.current;
   }

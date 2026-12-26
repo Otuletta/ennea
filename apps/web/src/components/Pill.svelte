@@ -4,55 +4,55 @@
 
   interface Props extends HTMLButtonAttributes {
     main?: boolean;
-    large?: boolean;
+    whole?: boolean;
     children: Snippet;
   }
 
-  let { main = false, large = false, children, ...rest }: Props = $props();
+  let { main = false, whole = false, children, ...rest }: Props = $props();
 </script>
 
-<button class={{ main, large }} {...rest}>{@render children()}</button>
+<button class={{ main, whole }} {...rest}>{@render children()}</button>
 
 <style>
   button {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    gap: calc(10 * var(--u));
-    height: max(40px, calc(48 * var(--u)));
-    padding: 0 calc(22 * var(--u));
-    border-radius: calc(40 * var(--u));
+    gap: calc(8 * var(--u));
+    height: max(46px, calc(72 * var(--u)));
+    padding: 0 calc(36 * var(--u));
+    border-radius: 999px;
     background: var(--chip);
     color: var(--ink);
-    font-size: max(14px, calc(19 * var(--u)));
-    font-weight: 550;
+    font-size: max(15px, calc(24 * var(--u)));
+    line-height: 1.1;
     white-space: nowrap;
     transition:
-      transform 0.28s var(--bounce),
+      scale 0.28s var(--bounce),
       background 0.3s ease,
       color 0.3s ease,
       opacity 0.3s ease;
   }
 
-  .large {
-    height: var(--pill-height, max(44px, calc(70 * var(--u))));
-    padding: 0 calc(38 * var(--u));
-    font-size: max(15px, calc(22 * var(--u)));
-  }
-
   .main {
-    background: var(--lens);
-    color: var(--lens-ink);
+    padding: 0 calc(56 * var(--u));
+    background: var(--fill);
+    color: var(--on);
   }
 
   @media (hover: hover) {
-    button:enabled:hover {
-      transform: scale(1.04);
+    button:enabled:not(.main):hover {
+      background: var(--chip-lit);
+    }
+
+    .main:enabled:hover {
+      scale: 1.03;
     }
   }
 
   button:enabled:active {
-    transform: scale(0.97);
+    scale: 0.97;
   }
 
   button:disabled {
@@ -60,14 +60,19 @@
     color: var(--soft);
   }
 
-  :global([data-layout~='phone']) .large {
-    padding: 0 calc(16 * var(--u));
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) button {
+    height: max(48px, calc(64 * var(--u)));
+    padding: 0 calc(14 * var(--u));
+    font-size: max(15px, calc(21 * var(--u)));
   }
 
-  :global([data-layout~='turned']) .large {
-    padding: 0 calc(10 * var(--u));
-    font-size: max(14px, calc(20 * var(--u)));
-    line-height: 1.15;
-    white-space: normal;
+  :global([data-layout~='turned']) button {
+    height: max(44px, calc(52 * var(--u)));
+    padding: 0 calc(22 * var(--u));
+    font-size: max(14px, calc(19 * var(--u)));
+  }
+
+  :global([data-layout~='turned']) .main {
+    padding: 0 calc(32 * var(--u));
   }
 </style>

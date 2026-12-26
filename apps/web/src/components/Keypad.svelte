@@ -2,140 +2,175 @@
   export interface Key {
     digit: number;
     label: string;
-    size: number;
     isComplete?: boolean;
   }
-
-  export const FULL_KEY = 0.84;
 </script>
 
 <script lang="ts">
-  import { prefersReducedMotion, Spring } from 'svelte/motion';
+  import type { Snippet } from 'svelte';
 
   import { text } from '../text';
-  import DigitFace from './DigitFace.svelte';
-  import { dissolve, land } from './transitions';
-
-  const COLUMNS = 3;
-  const FAINTEST = 0.3;
-  const TICK = 22;
-  const MOVEMENT = { stiffness: 0.18, damping: 0.68 };
+  import Icon from './Icon.svelte';
+  import { land } from './transitions';
 
   interface Props {
     keys: Key[];
     lit?: number | null;
     resting?: boolean;
     shown?: number;
+    noting?: boolean;
+    wide?: boolean;
+    last?: Snippet;
     onpress: (digit: number) => void;
   }
 
-  let { keys, lit = null, resting = false, shown = keys.length, onpress }: Props = $props();
-
-  const place = new Spring({ x: 1, y: 1 }, MOVEMENT);
-  const radius = new Spring(0, MOVEMENT);
-  const lens = $derived(
-    `circle(calc(${Math.max(0, radius.current)} * var(--key)) at ` +
-      `calc(${place.current.x + 0.5} * var(--key)) calc(${place.current.y + 0.5} * var(--key)))`,
-  );
-
-  $effect(() => {
-    const instant = prefersReducedMotion.current;
-    const index = keys.findIndex(({ digit }) => digit === lit);
-    radius.set(index < 0 ? 0 : keys[index]!.size / 2, { instant });
-    if (index >= 0) {
-      place.set({ x: index % COLUMNS, y: Math.floor(index / COLUMNS) }, { instant });
-    }
-  });
+  let {
+    keys,
+    lit = null,
+    resting = false,
+    shown = keys.length,
+    noting = false,
+    wide = false,
+    last,
+    onpress,
+  }: Props = $props();
 </script>
 
-<div
-  class="keypad"
-  role="group"
-  aria-label={text.digits}
-  style:opacity={resting ? FAINTEST : undefined}
-  in:land
-  out:dissolve
->
-  {#each keys as { digit, label, size, isComplete = false }, index (digit)}
+<div class={['keypad', { wide, resting, noting }]} role="group" aria-label={text.digits}>
+  {#each keys as { digit, label, isComplete = false }, index (digit)}
     <button
-      class={{ complete: isComplete, blank: index >= shown, back: shown < keys.length }}
+      class={{ complete: isComplete, lit: digit === lit, blank: index >= shown }}
       disabled={resting || shown < keys.length}
       aria-label={label}
-      style:--size={size}
       onclick={() => onpress(digit)}
     >
-      <i><DigitFace {digit} {isComplete} tick={TICK} /></i>
+      <b>{digit}</b>
+      {#if isComplete}<i in:land><Icon name="check" size={21} /></i>{/if}
     </button>
   {/each}
-  <div class="lens" aria-hidden="true" style:clip-path={lens}>
-    {#each keys as { digit, isComplete = false } (digit)}
-      <span><DigitFace {digit} {isComplete} tick={TICK} /></span>
-    {/each}
-  </div>
+  {@render last?.()}
 </div>
 
 <style>
-  .keypad,
-  .lens {
-    display: grid;
-    grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
-    font-size: calc(0.42 * var(--key));
-    font-weight: 350;
-    line-height: 1;
-  }
-
   .keypad {
-    position: relative;
-    place-self: center end;
+    --key: calc(88 * var(--u));
+
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(10 * var(--u));
     transition: opacity 0.3s ease;
   }
 
-  button,
-  span,
-  i {
-    display: grid;
-    place-items: center;
+  .wide {
+    --key: max(44px, calc(76 * var(--u)));
+
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 
-  i {
-    width: calc(var(--size) * var(--key));
-    height: calc(var(--size) * var(--key));
-    border-radius: 50%;
-    background: var(--key-ground);
-    font-style: normal;
+  .resting {
+    opacity: 0.4;
+  }
+
+  .keypad > :global(button) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: var(--key);
+    border-radius: calc(28 * var(--u));
+    background: var(--chip);
+    font-size: calc(46 * var(--u));
+    line-height: 1;
     transition:
-      width 0.4s var(--bounce),
-      height 0.4s var(--bounce),
-      background 0.3s ease,
-      color 0.3s ease,
+      background 0.25s ease,
+      color 0.25s ease,
       scale 0.2s ease;
   }
 
-  button:enabled:active i {
-    scale: 0.92;
+  .wide > :global(button) {
+    font-size: calc(40 * var(--u));
+  }
+
+  b {
+    transition:
+      opacity 0.3s ease,
+      scale 0.35s var(--bounce);
+  }
+
+  .noting b {
+    scale: 0.62;
+  }
+
+  @media (hover: hover) {
+    .keypad > :global(button:enabled:hover) {
+      background: var(--chip-lit);
+    }
+  }
+
+  .keypad > :global(button:enabled:active) {
+    scale: 0.94;
+  }
+
+  .keypad > .lit {
+    background: var(--same);
+  }
+
+  .keypad > .complete {
+    background: none;
+    cursor: default;
+  }
+
+  .complete b {
+    opacity: 0.6;
+    scale: 0.62;
   }
 
   .complete i {
-    background: none;
-  }
-
-  .blank i {
-    color: transparent;
-  }
-
-  .back:not(.blank) i {
-    background: var(--lens);
-    color: var(--lens-ink);
-  }
-
-  .lens {
-    --mine: var(--lens-ink);
-
     position: absolute;
-    inset: 0;
-    background: var(--lens);
-    color: var(--lens-ink);
-    font-weight: 550;
-    pointer-events: none;
+    right: 24%;
+    bottom: 22%;
+  }
+
+  .blank b {
+    opacity: 0;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .keypad {
+    --key: max(44px, calc(66 * var(--u)));
+
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: calc(8 * var(--u)) calc(6 * var(--u));
+
+    & > :global(button) {
+      border-radius: calc(22 * var(--u));
+      font-size: calc(34 * var(--u));
+    }
+
+    & .complete i {
+      right: 12%;
+      bottom: 12%;
+    }
+  }
+
+  :global([data-layout~='turned']) .keypad {
+    --key: calc(65 * var(--u));
+
+    gap: calc(8 * var(--u)) calc(6 * var(--u));
+
+    & > :global(button) {
+      border-radius: calc(18 * var(--u));
+      font-size: calc(32 * var(--u));
+    }
+
+    & .complete i {
+      right: 10%;
+      bottom: 10%;
+    }
+  }
+
+  :global([data-layout~='turned']) .wide {
+    --key: max(40px, calc(52 * var(--u)));
+
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 </style>

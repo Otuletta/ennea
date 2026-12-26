@@ -7,17 +7,15 @@
 <style>
   small {
     position: absolute;
-    top: 4%;
-    right: 2%;
-    min-width: 1.6em;
-    padding: 0 0.35em;
+    top: 8%;
+    right: 6%;
+    min-width: 1.5em;
+    padding: 0 0.3em;
     border-radius: 1em;
-    background: var(--amber);
-    color: var(--amber-ink);
-    font-size: max(10px, calc(13 * var(--u)));
-    font-style: normal;
-    font-weight: 750;
-    line-height: 1.6;
+    background: var(--coral);
+    color: #1b2a36;
+    font-size: max(11px, calc(14 * var(--u)));
+    line-height: 1.5;
     text-align: center;
   }
 </style>

@@ -1,59 +1,85 @@
 <script lang="ts">
   import { CODE_LENGTH } from '@sudoku/model';
 
-  interface Props {
-    code: string;
-    length?: number;
-    round?: boolean;
-    grouped?: boolean;
-  }
+  import { dissolve, land } from './transitions';
 
-  let { code, length = CODE_LENGTH, round = false, grouped = false }: Props = $props();
+  let { code, length = CODE_LENGTH }: { code: string; length?: number } = $props();
 
   const slots = $derived(Array.from({ length }, (_, slot) => slot));
 </script>
 
-<span class={['slots', { round, grouped }]}>
+<span class={['slots', { long: length > 6 }]}>
   {#each slots as slot (slot)}
-    <span class={['slot', { next: slot === code.length }]}>{code[slot] ?? ''}</span>
+    <span class={['slot', { apart: slot > 0 && slot % 3 === 0 && length % 3 === 0 }]}>
+      {#if code[slot]}
+        <b in:land={{ duration: 260 }} out:dissolve={{ duration: 120 }}>{code[slot]}</b>
+      {:else}
+        <i class={{ next: slot === code.length }}></i>
+      {/if}
+    </span>
   {/each}
 </span>
 
 <style>
   .slots {
+    --slot: 122;
+    --size: 190;
+    --dot: 24;
+
     display: flex;
-    gap: 0.28em;
+    gap: calc(8 * var(--u));
+    height: calc(var(--size) * 1.1 * var(--u));
+    font-size: calc(var(--size) * var(--u));
+    line-height: 1;
+  }
+
+  .long {
+    --slot: 62;
+    --size: 84;
+    --dot: 16;
   }
 
   .slot {
     display: grid;
     place-items: center;
-    width: 1.28em;
-    height: 1.86em;
-    border-radius: 0.43em;
-    background: color-mix(in srgb, currentColor 9%, transparent);
-    font-weight: 500;
+    width: calc(var(--slot) * var(--u));
   }
 
-  .grouped {
-    gap: 0.2em;
+  .slot > * {
+    grid-area: 1 / 1;
   }
 
-  .grouped .slot:nth-child(3n + 4) {
-    margin-left: 0.36em;
+  .apart {
+    margin-left: calc(var(--slot) * 0.32 * var(--u));
+  }
+
+  i {
+    width: calc(var(--dot) * var(--u));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0.32;
+    transition:
+      opacity 0.2s ease,
+      background 0.2s ease;
   }
 
   .next {
-    background: color-mix(in srgb, currentColor 20%, transparent);
+    background: var(--coral);
+    opacity: 1;
   }
 
-  .round .slot {
-    width: 1.78em;
-    height: 1.78em;
-    border-radius: 50%;
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .slots {
+    --slot: 42;
+    --size: 50;
+    --dot: 11;
+
+    gap: calc(5 * var(--u));
   }
 
-  .round .next {
-    background: var(--lens);
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .long {
+    --slot: 28;
+    --size: 34;
+    --dot: 9;
   }
 </style>

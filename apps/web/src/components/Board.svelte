@@ -1,17 +1,15 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
-  import { prefersReducedMotion, Spring } from 'svelte/motion';
+  import type { Snippet } from 'svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
 
   import { ROWS, columnOf, rowOf } from '../play/cells';
   import type { Play } from '../play/play.svelte';
+  import Rope from '../ropes/Rope.svelte';
   import { text } from '../text';
   import Digits from './Digits.svelte';
   import HintMarks from './HintMarks.svelte';
   import Waves from './Waves.svelte';
 
-  const GAPS = [1, 2, 3, 4, 5, 6, 7, 8];
-  const LENS_SIZE = 0.842;
-  const RIM = 1.6;
   const SHAKE = [0, -9, 8, -6, 4, -2, 0];
   const NUDGE = [0, -3, 2, 0];
 
@@ -24,24 +22,13 @@
 
   let { play, layer, cover, veil }: Props = $props();
 
-  let lensLayer: HTMLElement;
-
-  const lens = new Spring(
-    untrack(() => spot(play.selected)),
-    { stiffness: 0.17, damping: 0.72 },
-  );
-
   const hidden = $derived(play.phase === 'hidden');
   const eliminating = $derived(
     play.hint?.type === 'deduce' && play.hint.step.conclusion.type === 'eliminate',
   );
-  const aiming = $derived((play.phase === 'playing' || play.phase === 'review') && !eliminating);
-  const rim = $derived(lensShape(lens.current, lens.target, 0));
-  const shape = $derived(lensShape(lens.current, lens.target, RIM));
-
-  $effect(() => {
-    lens.set(spot(play.selected), { instant: prefersReducedMotion.current });
-  });
+  const aimed = $derived(
+    (play.phase === 'playing' || play.phase === 'review') && !eliminating ? play.selected : null,
+  );
 
   $effect(() => {
     if (play.mistakes > 0) shake(SHAKE, 440);
@@ -51,31 +38,11 @@
     if (play.refusals > 0) shake(NUDGE, 220);
   });
 
-  function spot(cell: number) {
-    return { x: columnOf(cell), y: rowOf(cell) };
-  }
-
-  function lensShape(
-    at: { x: number; y: number },
-    target: { x: number; y: number },
-    inner: number,
-  ): string {
-    const pull = { x: Math.abs(target.x - at.x), y: Math.abs(target.y - at.y) };
-    const width = LENS_SIZE + Math.min(pull.x * 0.16, 0.4) - Math.min(pull.y * 0.05, 0.12);
-    const height = LENS_SIZE + Math.min(pull.y * 0.16, 0.4) - Math.min(pull.x * 0.05, 0.12);
-    const left = at.x + (1 - width) / 2;
-    const top = at.y + (1 - height) / 2;
-    const sides = [top, 9 - left - width, 9 - top - height, left];
-    const insets = sides.map(
-      (side) => `calc(${((side / 9) * 100).toFixed(3)}% + ${inner} * var(--u))`,
-    );
-    return `inset(${insets.join(' ')} round calc(${20 - inner} * var(--u)))`;
-  }
-
   function shake(steps: number[], duration: number) {
     if (prefersReducedMotion.current) return;
     const frames = steps.map((step) => `translateX(calc(${step} * var(--u)))`);
-    lensLayer.animate({ transform: frames }, { duration, easing: 'ease-out' });
+    const target = document.querySelector(`[data-square="${play.selected}"]`);
+    target?.animate({ transform: frames }, { duration, easing: 'ease-out' });
   }
 
   function pick(event: PointerEvent) {
@@ -100,29 +67,14 @@
   }
 </script>
 
-<div
-  class={['board', { aiming }]}
-  data-anchor="board"
-  style:--lens-x={lens.current.x}
-  style:--lens-y={lens.current.y}
->
-  <div class="beam across"></div>
-  <div class="beam down"></div>
-  {#each GAPS as gap (gap)}
-    <div class={['line', 'vertical', { thick: gap % 3 === 0 }]} style:--at={gap}></div>
-    <div class={['line', 'horizontal', { thick: gap % 3 === 0 }]} style:--at={gap}></div>
-  {/each}
-  <Waves {play} />
+<div class="board" data-anchor="board">
+  <Digits {play} {aimed} isBlank={hidden} />
+  <div class="weave"><Rope name="weave" /></div>
 
   <div class={['content', { veiled: hidden }]}>
-    <div class="layer"><Digits {play} /></div>
+    <Waves {play} />
     <HintMarks {play} />
     {@render layer?.()}
-    <div class="layer aim" bind:this={lensLayer}>
-      <div class="halo"></div>
-      <div class="rim" style:clip-path={rim}></div>
-      <div class="lens" style:clip-path={shape}><Digits {play} inLens /></div>
-    </div>
     {@render cover?.()}
   </div>
 
@@ -154,120 +106,31 @@
 </div>
 
 <style>
-  .board {
-    position: absolute;
-    inset: 0;
-  }
-
-  .beam {
-    position: absolute;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-  }
-
-  .aiming .beam {
-    opacity: 1;
-  }
-
-  .across {
-    left: -100%;
-    top: 0;
-    width: 200%;
-    height: calc(100% / 9);
-    background: linear-gradient(90deg, transparent 8%, var(--beam) 50%, transparent 92%);
-    transform: translate(calc((var(--lens-x) + 0.5) / 9 * 50%), calc(var(--lens-y) * 100%));
-  }
-
-  .down {
-    left: 0;
-    top: -100%;
-    width: calc(100% / 9);
-    height: 200%;
-    background: linear-gradient(transparent 8%, var(--beam) 50%, transparent 92%);
-    transform: translate(calc(var(--lens-x) * 100%), calc((var(--lens-y) + 0.5) / 9 * 50%));
-  }
-
-  .line {
-    --stroke: var(--hair);
-
-    position: absolute;
-    background: linear-gradient(var(--toward), transparent, var(--stroke) 16% 84%, transparent);
-  }
-
-  .vertical {
-    --toward: 180deg;
-
-    top: 0;
-    bottom: 0;
-    left: calc(var(--at) * 100% / 9);
-    width: 1px;
-  }
-
-  .horizontal {
-    --toward: 90deg;
-
-    left: 0;
-    right: 0;
-    top: calc(var(--at) * 100% / 9);
-    height: 1px;
-  }
-
-  .line.thick {
-    --stroke: color-mix(in srgb, var(--ink) 46%, transparent);
-  }
-
+  .board,
   .content,
-  .layer,
-  .cells,
-  .rim,
-  .lens {
+  .cells {
     position: absolute;
     inset: 0;
+  }
+
+  .weave {
+    position: absolute;
+    inset: -5%;
+    pointer-events: none;
+  }
+
+  .weave > :global(img) {
+    width: 100%;
+    height: 100%;
   }
 
   .content {
-    transition:
-      opacity 0.4s ease,
-      filter 0.4s ease;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
   }
 
   .veiled {
     opacity: 0;
-    filter: blur(calc(16 * var(--u)));
-  }
-
-  .aim {
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-
-  .aiming .aim {
-    opacity: 1;
-  }
-
-  .halo {
-    position: absolute;
-    width: calc(100% / 9);
-    height: calc(100% / 9);
-    transform: translate(calc(var(--lens-x) * 100%), calc(var(--lens-y) * 100%));
-  }
-
-  .halo::before {
-    content: '';
-    position: absolute;
-    inset: calc(8 * var(--u));
-    border-radius: calc(20 * var(--u));
-    box-shadow: 0 calc(8 * var(--u)) calc(40 * var(--u)) calc(4 * var(--u)) var(--halo);
-  }
-
-  .rim {
-    background: var(--focus-rim);
-  }
-
-  .lens {
-    --lens-ink: var(--focus-ink);
-
-    background: var(--focus);
   }
 
   .cells {
@@ -275,6 +138,12 @@
     grid-template: repeat(9, 1fr) / repeat(9, 1fr);
     cursor: pointer;
     outline: none;
+  }
+
+  .cells:focus-visible {
+    border-radius: calc(0.2 * var(--b));
+    outline: 2px solid var(--rule);
+    outline-offset: calc(0.1 * var(--b));
   }
 
   .row {

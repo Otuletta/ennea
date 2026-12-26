@@ -11,7 +11,7 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/urbanist": "^5.3.1",
+    "@fontsource/livvic": "^6.0.0",
     "@sudoku/model": "0.1.0",
     "svelte": "^5.63.0"
   },

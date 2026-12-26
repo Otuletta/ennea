@@ -1,23 +1,16 @@
 <script lang="ts">
-  import Actions from '../../components/Actions.svelte';
   import Board from '../../components/Board.svelte';
-  import Panel from '../../components/Panel.svelte';
+  import Clock from '../../components/Clock.svelte';
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
   import Sparks from '../../components/Sparks.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
-  import ToolButton from '../../components/ToolButton.svelte';
+  import Status from '../../components/Status.svelte';
+  import Table from '../../components/Table.svelte';
   import type { Level } from '../../engine';
-  import { layout } from '../../layout/layout.svelte';
   import type { Replay } from '../../replay/replay.svelte';
+  import Loosening from '../../ropes/Loosening.svelte';
   import { LEVELS, clock, text } from '../../text';
-  import Moments from '../review/Moments.svelte';
-  import Stuck from '../review/Stuck.svelte';
-  import Timeline from '../review/Timeline.svelte';
-
-  const ROOM = 290;
-  const LESSON_ROOM = 340;
+  import Review from '../review/Review.svelte';
 
   interface Props {
     level: Level;
@@ -27,62 +20,30 @@
   }
 
   let { level, replay, onclose, onagain }: Props = $props();
+
+  const solved = $derived(replay.solvesOf(replay.track.id).length);
 </script>
 
-<Scene under={replay.stall ? LESSON_ROOM : ROOM}>
-  {#snippet panel()}
-    <Panel hero={clock(Math.floor(replay.at / 1000))} raised>
-      {#snippet label()}{LEVELS[level]}{/snippet}
-      {#if !layout.isPhone}<Moments {replay} />{/if}
-      {#snippet beside()}
-        {#if layout.isPhone && replay.stall}<Stuck stall={replay.stall} />{/if}
-      {/snippet}
-    </Panel>
+<Table>
+  {#snippet corner()}
+    <RoundButton icon="close" label={text.leaveReview} onclick={onclose} />
   {/snippet}
-  {#snippet slab()}
+  {#snippet rope()}
+    <Loosening name="loosening-{level}" loose={solved / replay.total} />
+  {/snippet}
+  {#snippet time()}<Clock time={clock(Math.floor(replay.at / 1000))} />{/snippet}
+  {#snippet status()}
+    <Status>{LEVELS[level]}</Status>
+    <Status>{text.progress(solved, replay.total)}</Status>
+  {/snippet}
+  {#snippet board()}
     <Board play={replay}>
       {#snippet layer()}<Sparks sparks={replay.sparks} />{/snippet}
     </Board>
   {/snippet}
-  {#snippet deck()}
-    {#if layout.isTurned}<div class="companion"><Moments {replay} /></div>{/if}
-    {#if !layout.isPhone}
-      <Timeline {replay} />
-    {:else if replay.stall}
-      <Actions><Pill large onclick={() => replay.close()}>{text.close}</Pill></Actions>
-    {:else}
-      <Actions>
-        <Pill large main onclick={onagain ?? onclose}>
-          {onagain ? text.playAnother : text.back}
-        </Pill>
-      </Actions>
-    {/if}
+  {#snippet low()}
+    <Review {replay}>
+      {#if onagain}<Pill onclick={onagain}>{text.playAnother}</Pill>{/if}
+    </Review>
   {/snippet}
-  {#snippet side()}
-    {#if layout.isPhone}
-      <div class="review">
-        <Timeline {replay} />
-        {#if !layout.isTurned}<Moments {replay} />{/if}
-      </div>
-    {:else if onagain}
-      <ToolButton icon="replay" label={text.playAnother} onclick={onagain} />
-    {/if}
-  {/snippet}
-  {#snippet corner()}
-    <RoundButton icon="close" label={text.leaveReview} onclick={onclose} />
-    <ThemeButton />
-  {/snippet}
-</Scene>
-
-<style>
-  .review {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-self: start;
-    gap: calc(16 * var(--u));
-  }
-
-  :global([data-layout~='turned']) .review {
-    align-self: end;
-  }
-</style>
+</Table>

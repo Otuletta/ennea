@@ -122,18 +122,21 @@ export const text: typeof es.text = {
   playAnother: 'Another game',
   retry: 'Try again',
   won: 'Solved',
-  lost: 'Game over',
+  lost: 'So close',
   remaining: (cells) => `${count(cells, 'cell', 'cells')} left`,
   left: (cells) => `${cells} left`,
-  mistakes: (made, limit) =>
-    limit === null ? count(made, 'mistake', 'mistakes') : `${made} of ${limit} mistakes`,
+  mistakes: (made, limit) => {
+    if (made === 0) return 'No mistakes';
+    return limit === null ? count(made, 'mistake', 'mistakes') : `${made} of ${limit} mistakes`;
+  },
   summary: (mistakes, hints) => {
     if (mistakes === 0 && hints === 0) return 'No mistakes and no hints.';
     if (hints === 0) return `${count(mistakes, 'mistake', 'mistakes')} and no hints.`;
     if (mistakes === 0) return `No mistakes and ${count(hints, 'hint', 'hints')}.`;
     return `${count(mistakes, 'mistake', 'mistakes')} and ${count(hints, 'hint', 'hints')}.`;
   },
-  outOfMistakes: (limit) => `You made ${count(limit, 'mistake', 'mistakes')}.`,
+  outOfMistakes: (limit, time) =>
+    `${count(limit, 'mistake', 'mistakes')} in ${time}. The knot is still tied.`,
   score: ({ total, multiplier, climb }, counting, isRecord) => {
     const points = count(total, 'point', 'points');
     if (!counting) return isRecord ? `${points}, a record` : points;
@@ -143,6 +146,8 @@ export const text: typeof es.text = {
   record: 'Record',
   bonus: (points) => `+${numeral(points)} for time`,
   progress: (solved, total) => `${solved} / ${total}`,
+  recordIn: (level) => `Your record on ${LEVELS[level]}`,
+  bestIn: (level, best) => `Your record on ${LEVELS[level]}: ${numeral(best)}`,
   earned: ({ digits, time }, best = null) => {
     const parts =
       time > 0
@@ -151,8 +156,13 @@ export const text: typeof es.text = {
     return best === null ? parts : `${parts} Your record: ${numeral(best)}.`;
   },
   title: 'ennea',
+  settings: 'Settings',
   privacy: 'Privacy',
   home: 'Home',
+  openMenu: 'Open the menu',
+  closeMenu: 'Close the menu',
+  previousLevel: 'Previous level',
+  nextLevel: 'Next level',
   play: 'Play',
   alone: 'Solo',
   online: 'Online',
@@ -253,7 +263,7 @@ export const text: typeof es.text = {
     'Your account, your results and your friends will be gone. This cannot be undone.',
   deleteForever: 'Delete forever',
   cancel: 'Cancel',
-  records: 'Your results',
+  records: 'Records',
   wins: ({ won, played, points }) =>
     `${won} of ${played} won${points === null ? '' : `, record ${numeral(points)}`}`,
   unplayed: 'Not played',
@@ -262,6 +272,7 @@ export const text: typeof es.text = {
   leaveReview: 'Leave the review',
   timeline: 'Moment of the game',
   playReplay: 'Watch the game',
+  watch: 'Watch',
   pauseReplay: 'Stop',
   moments: 'Moments',
   momentsOf: (name) => `${name}’s moments`,

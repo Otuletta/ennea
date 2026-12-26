@@ -1,45 +1,49 @@
 import type { Player, PlayerId, Roster, TeamId } from '@sudoku/model';
 
+import { tintOf } from '../ropes/colors';
 import { list } from '../text';
-
-const TINTS = 16;
 
 export interface Side {
   team: TeamId;
   name: string;
   players: Player[];
   isMine: boolean;
+  color: number;
   tint: string;
 }
 
-export const OWN_TINT = 'var(--mine)';
-const UNKNOWN_TINT = 'var(--soft)';
-const tint = (index: number) => `var(--tint-${index % TINTS})`;
-const ALL_TINTS = Array.from({ length: TINTS }, (_, index) => tint(index));
+export const OWN_COLOR = 0;
+export const OWN_TINT = tintOf(OWN_COLOR);
 
 export class Teams {
   readonly sides: Side[];
   readonly #roster: Roster;
   readonly #you: PlayerId;
-  readonly #mateTints: string[];
+  readonly #colors = new Map<PlayerId, number>();
 
   constructor(roster: Roster, you: PlayerId) {
     this.#roster = roster;
     this.#you = you;
     const mine = roster.players.find(({ id }) => id === you)?.team;
     const teams = [...new Set(roster.players.map(({ team }) => team))].sort((a, b) => a - b);
+    const others = teams.filter((team) => team !== mine);
     this.sides = teams.map((team) => {
       const players = roster.players.filter((player) => player.team === team);
+      const color = team === mine ? OWN_COLOR : others.indexOf(team) + 1;
       return {
         team,
         name: list(players.map(({ name }) => name)),
         players,
         isMine: team === mine,
-        tint: team === mine ? OWN_TINT : tint(team),
+        color,
+        tint: tintOf(color),
       };
     });
-    const taken = new Set(this.sides.map((side) => side.tint));
-    this.#mateTints = ALL_TINTS.filter((candidate) => !taken.has(candidate));
+    for (const { players, isMine, color } of this.sides) {
+      for (const { id } of players) if (!isMine) this.#colors.set(id, color);
+    }
+    this.mates.forEach(({ id }, index) => this.#colors.set(id, others.length + index + 1));
+    this.#colors.set(you, OWN_COLOR);
   }
 
   get mine(): Side | undefined {
@@ -54,12 +58,12 @@ export class Teams {
     return this.sides.find((side) => side.team === team);
   }
 
+  colorOfPlayer(id: PlayerId): number {
+    return this.#colors.get(id) ?? OWN_COLOR;
+  }
+
   tintOfPlayer(id: PlayerId): string {
-    if (id === this.#you) return OWN_TINT;
-    const player = this.#roster.players.find((candidate) => candidate.id === id);
-    if (!player) return UNKNOWN_TINT;
-    if (player.team !== this.mine?.team) return tint(player.team);
-    return this.#mateTints[this.mine!.players.indexOf(player) % this.#mateTints.length]!;
+    return tintOf(this.colorOfPlayer(id));
   }
 
   nameOf(id: PlayerId): string {

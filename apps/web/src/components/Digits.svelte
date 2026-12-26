@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CENTER, DIGITS, distance } from '../play/cells';
+  import { CENTER, DIGITS, columnOf, distance, rowOf, shiftOf } from '../play/cells';
   import { cellsBehind } from '../play/hints';
   import type { Play } from '../play/play.svelte';
   import { dissolve, land } from './transitions';
@@ -7,15 +7,20 @@
   const ENTRANCE = 900;
   const ENTRANCE_STEP = 70;
 
-  let { play, inLens = false }: { play: Play; inLens?: boolean } = $props();
+  interface Props {
+    play: Play;
+    aimed: number | null;
+    isBlank?: boolean;
+  }
+
+  let { play, aimed, isBlank = false }: Props = $props();
 
   let entering = $state(true);
 
   const won = $derived(play.phase === 'solved');
   const step = $derived(play.hint?.type === 'deduce' ? play.hint.step : null);
   const matching = $derived(
-    !inLens &&
-      !play.isDark &&
+    !play.isDark &&
       (play.phase === 'playing' || play.phase === 'review') &&
       step?.conclusion.type !== 'eliminate',
   );
@@ -43,20 +48,27 @@
   }
 </script>
 
-<div class={['digits', { inLens, won }]} aria-hidden="true">
+<div class={['digits', { won }]} aria-hidden="true">
   {#each play.board as square, cell (cell)}
     <div
       class={[
         'square',
         {
+          aimed: cell === aimed,
           aside: relevant !== null && !relevant.has(cell),
-          match: matching && play.digit !== null && play.digitAt(cell) === play.digit,
+          match: matching && !isBlank && play.digit !== null && play.digitAt(cell) === play.digit,
         },
       ]}
+      data-square={cell}
       style:--by={play.tintOf(cell)}
+      style:--wash={play.washOf(cell)}
+      style:left="{shiftOf(columnOf(cell))}%"
+      style:top="{shiftOf(rowOf(cell))}%"
       style:--after="{won ? Math.round(distance(cell, lastPlaced) * 70) : 0}ms"
     >
-      {#if square.kind === 'notes'}
+      {#if isBlank}
+        <!-- the board stays empty while the game is stopped -->
+      {:else if square.kind === 'notes'}
         {#if square.value.length > 0}
           <div class="notes" out:dissolve>
             {#each DIGITS as digit (digit)}
@@ -98,166 +110,114 @@
 
 <style>
   .digits {
+    position: absolute;
+    inset: 0;
     display: grid;
     grid-template: repeat(9, 1fr) / repeat(9, 1fr);
-    height: 100%;
-    font-size: calc(35 * var(--u));
+    place-items: center;
+    font-size: calc(0.6 * var(--b));
     line-height: 1;
-    color: var(--rest);
   }
 
   .square {
+    position: relative;
     display: grid;
     place-items: center;
-    transition: opacity 0.35s ease;
+    width: 90%;
+    height: 90%;
+    border-radius: calc(0.19 * var(--b));
+    background: var(--wash, var(--cell));
+    transition:
+      background 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.35s ease;
   }
 
   .square > * {
     grid-area: 1 / 1;
   }
 
-  .square::before {
-    content: '';
-    grid-area: 1 / 1;
-    width: 84%;
-    height: 84%;
-    border-radius: calc(20 * var(--u));
-    background: var(--twin);
-    box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--twin-rim);
-    opacity: 0;
-    transform: scale(0.7);
-    transition:
-      opacity 0.22s ease,
-      transform 0.32s var(--bounce);
+  .match {
+    background: var(--wash, var(--same));
   }
 
-  .match::before {
-    opacity: 1;
-    transform: none;
+  .match[style*='--wash'] {
+    box-shadow: inset 0 0 0 calc(0.045 * var(--b)) var(--ink);
+  }
+
+  .aimed {
+    background: var(--wash, var(--chosen));
+    box-shadow: inset 0 0 0 calc(0.034 * var(--b)) var(--chosen-rim);
+  }
+
+  .aimed[style*='--wash'] {
+    box-shadow: inset 0 0 0 calc(0.07 * var(--b)) var(--ink);
   }
 
   .aside {
-    opacity: 0.28;
+    opacity: 0.34;
   }
 
   .digit {
-    z-index: 0;
-    color: var(--ink);
-    transition:
-      color 0.3s ease var(--after),
-      font-weight 0.3s ease var(--after),
-      text-shadow 0.3s ease var(--after);
+    transition: color 0.3s ease var(--after);
   }
 
   .mine {
     color: var(--by, var(--mine));
-    font-weight: 600;
-  }
-
-  .digit.twin,
-  .won .digit {
-    font-weight: 700;
-  }
-
-  .won .digit {
-    text-shadow: var(--glow);
   }
 
   .digit.wrong {
     color: var(--wrong);
-    text-shadow: none;
   }
 
   .notes {
+    position: absolute;
+    inset: 5% 3.5% 4%;
     display: grid;
     grid-template: repeat(3, 1fr) / repeat(3, 1fr);
     place-items: center;
-    width: 80%;
-    height: 80%;
-    font-size: calc(16 * var(--u));
-    font-weight: 500;
+    font-size: max(9px, calc(0.255 * var(--b)));
   }
 
   .notes span {
+    display: grid;
+    place-items: center;
+    width: 88%;
+    height: 94%;
+    border-radius: 32%;
     opacity: 0;
     transform: scale(0.3);
     transition:
       opacity 0.2s ease,
-      color 0.2s ease,
+      background 0.2s ease,
       transform 0.28s var(--bounce);
   }
 
   .notes .noted {
-    opacity: 1;
+    opacity: 0.86;
     transform: none;
   }
 
-  .notes .twin {
-    color: var(--ink);
-    font-weight: 750;
-  }
-
-  .inLens {
-    font-size: calc(41 * var(--u));
-    color: var(--lens-ink);
-  }
-
-  .inLens .digit,
-  .inLens .notes .twin {
-    color: var(--lens-ink);
-    text-shadow: none;
-  }
-
-  .inLens .digit.wrong {
-    color: var(--wrong-focus);
-  }
-
-  .inLens .notes {
-    width: 66%;
-    height: 66%;
-    font-size: calc(16 * var(--u));
-  }
-
-  .inLens .aside {
+  .notes .noted.twin {
+    background: var(--same);
     opacity: 1;
   }
 
-  .digit.ghost {
-    animation: breathe 1.8s ease-in-out infinite alternate;
+  .aimed .notes .noted.twin {
+    background: none;
   }
 
-  :global([data-layout~='phone']) {
-    .digits {
-      font-size: calc(41 * var(--u));
-    }
-
-    .inLens {
-      font-size: calc(45 * var(--u));
-    }
-
-    .notes,
-    .inLens .notes {
-      font-size: calc(20 * var(--u));
-      font-weight: 600;
-    }
-
-    .notes {
-      width: 88%;
-      height: 88%;
-    }
-
-    .inLens .notes {
-      width: 72%;
-      height: 72%;
-    }
+  .digit.ghost {
+    opacity: 0.6;
+    animation: breathe 1.8s ease-in-out infinite alternate;
   }
 
   @keyframes breathe {
     from {
-      color: color-mix(in srgb, var(--lens-ink) 34%, transparent);
+      opacity: 0.35;
     }
     to {
-      color: color-mix(in srgb, var(--lens-ink) 68%, transparent);
+      opacity: 0.75;
     }
   }
 </style>

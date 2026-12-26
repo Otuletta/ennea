@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { columnOf, rowOf } from '../play/cells';
+  import { columnOf, middleOf, rowOf } from '../play/cells';
   import type { Spark, Sparks } from '../play/sparks.svelte';
   import { techniqueName } from '../text';
 
@@ -25,8 +25,8 @@
   <div
     class={['spark', spark.kind, edgeOf(spark.cell)]}
     style:--tint={spark.tint}
-    style:--x={columnOf(spark.cell)}
-    style:--y={rowOf(spark.cell)}
+    style:--x={middleOf(columnOf(spark.cell)) - 0.5}
+    style:--y={middleOf(rowOf(spark.cell)) - 0.5}
     style:--life="{LIFETIME[spark.kind]}ms"
     {@attach expire(spark)}
   >
@@ -46,8 +46,8 @@
 <style>
   .spark {
     position: absolute;
-    top: calc(var(--y) * 100% / 9);
-    left: calc(var(--x) * 100% / 9);
+    top: calc(var(--y) * var(--b));
+    left: calc(var(--x) * var(--b));
     display: grid;
     place-items: center;
     width: calc(100% / 9);
@@ -60,9 +60,9 @@
   i {
     content: '';
     position: absolute;
-    inset: calc(6 * var(--u));
-    border: calc(3 * var(--u)) solid currentColor;
-    border-radius: calc(20 * var(--u));
+    inset: calc(0.05 * var(--b));
+    border: calc(0.035 * var(--b)) solid currentColor;
+    border-radius: calc(0.19 * var(--b));
     opacity: 0;
     animation: ripple var(--life) var(--glide);
   }
@@ -93,12 +93,13 @@
     align-items: baseline;
     gap: calc(6 * var(--u));
     padding: calc(4 * var(--u)) calc(10 * var(--u));
-    border-radius: calc(16 * var(--u));
-    font-size: max(11px, calc(19 * var(--u)));
-    font-weight: 750;
-    line-height: 1.05;
+    border-radius: 999px;
+    font-size: max(12px, calc(20 * var(--u)));
+    line-height: 1.15;
     white-space: nowrap;
     background: var(--sheet);
+    color: var(--ink);
+    box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) var(--shade);
     animation: float var(--life) var(--glide) both;
   }
 
@@ -115,8 +116,7 @@
   }
 
   small {
-    font-size: max(11px, calc(15 * var(--u)));
-    font-weight: 600;
+    font-size: max(12px, calc(16 * var(--u)));
   }
 
   @keyframes ripple {
@@ -126,7 +126,7 @@
     }
     100% {
       opacity: 0;
-      transform: scale(2.3);
+      transform: scale(1.7);
     }
   }
 

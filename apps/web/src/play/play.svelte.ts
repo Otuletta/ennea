@@ -55,6 +55,10 @@ export abstract class Play {
     return null;
   }
 
+  washOf(_cell: number): string | null {
+    return null;
+  }
+
   isCovered(_cell: number): boolean {
     return false;
   }

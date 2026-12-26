@@ -1,7 +1,6 @@
 <script lang="ts">
   import Message from '../../components/Message.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { layout } from '../../layout/layout.svelte';
   import type { Moment } from '../../replay/moments';
   import type { Replay } from '../../replay/replay.svelte';
   import type { Solved } from '../../replay/track';
@@ -26,13 +25,14 @@
     })),
   );
 
-  function describe(moment: Moment): { title: string; detail: string } {
+  function describe(moment: Moment): { title: string; detail: string; time: string } {
     const time = clock(Math.floor(moment.at / 1000));
     if (moment.kind === 'stall') {
       const { missed, lasted } = moment.stall;
       return {
         title: techniqueName(missed.technique),
         detail: text.stalled(time, duration(lasted)),
+        time,
       };
     }
     const { solve } = moment;
@@ -40,14 +40,15 @@
     return {
       title: moment.kind === 'turn' ? text.turningPoint : technique,
       detail: solve.award ? text.move(solve.award, authorOf(solve), time) : time,
+      time,
     };
   }
 </script>
 
-{#snippet close()}<Pill onclick={() => replay.close()}>{text.close}</Pill>{/snippet}
-
 {#if lesson}
-  <Message title={lesson.title} body={lesson.body} children={layout.isPhone ? undefined : close} />
+  <Message title={lesson.title} body={lesson.body}>
+    <Pill onclick={() => replay.close()}>{text.close}</Pill>
+  </Message>
 {:else if rows.length === 0}
   <p>{name ? text.noMomentsOf(name) : text.noMoments}</p>
 {:else}
@@ -57,11 +58,11 @@
 <style>
   p {
     margin: 0;
+    font-size: max(14px, calc(22 * var(--u)));
+    line-height: 1.4;
   }
 
-  :global([data-layout~='phone']) p {
-    padding: 0 calc(15 * var(--u));
-    font-size: max(14px, calc(20 * var(--u)));
-    color: var(--soft);
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) p {
+    font-size: max(14px, calc(17 * var(--u)));
   }
 </style>

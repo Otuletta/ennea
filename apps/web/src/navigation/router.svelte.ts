@@ -20,6 +20,8 @@ type Place =
   | 'search'
   | 'recorded'
   | 'friends'
+  | 'records'
+  | 'settings'
   | 'account'
   | 'privacy';
 
@@ -41,6 +43,8 @@ const PATHS: Record<Language, Record<Place, string>> = {
     search: '/online/buscar',
     recorded: '/online/grabada',
     friends: '/amigos',
+    records: '/records',
+    settings: '/ajustes',
     account: '/cuenta',
     privacy: '/privacidad',
   },
@@ -54,6 +58,8 @@ const PATHS: Record<Language, Record<Place, string>> = {
     search: '/online/search',
     recorded: '/online/recorded',
     friends: '/friends',
+    records: '/records',
+    settings: '/settings',
     account: '/account',
     privacy: '/privacy',
   },

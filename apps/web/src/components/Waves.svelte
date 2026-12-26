@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { columnOf, distance, rowOf } from '../play/cells';
+  import { columnOf, distance, middleOf, rowOf } from '../play/cells';
   import type { Play, Wave } from '../play/play.svelte';
 
   const STEP = 55;
@@ -24,8 +24,8 @@
   <div class="wave" {@attach expire(wave)}>
     {#each wave.cells as cell (cell)}
       <span
-        style:--x={columnOf(cell)}
-        style:--y={rowOf(cell)}
+        style:left="{(middleOf(columnOf(cell)) / 9) * 100}%"
+        style:top="{(middleOf(rowOf(cell)) / 9) * 100}%"
         style:animation-delay="{delayOf(wave, cell)}ms"
         style:animation-duration="{GLOW}ms"
       ></span>
@@ -41,21 +41,18 @@
 
   span {
     position: absolute;
-    width: calc(100% / 9);
-    height: calc(100% / 9);
-    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--ink) 34%, transparent),
-      color-mix(in srgb, var(--ink) 10%, transparent) 72%
-    );
+    width: calc(0.9 * var(--b));
+    height: calc(0.9 * var(--b));
+    border-radius: calc(0.19 * var(--b));
+    background: var(--coral);
     opacity: 0;
+    translate: -50% -50%;
     animation: pass ease-out;
   }
 
   @keyframes pass {
     30% {
-      opacity: 1;
+      opacity: 0.42;
     }
   }
 </style>

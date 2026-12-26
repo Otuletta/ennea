@@ -1,54 +1,20 @@
 <script lang="ts">
-  import Icon from '../../components/Icon.svelte';
-  import { land } from '../../components/transitions';
   import { hasSystemKey } from '../../play/keyboard';
   import type { Replay } from '../../replay/replay.svelte';
-  import { stepsOf, type Track } from '../../replay/track';
+  import Rope from '../../ropes/Rope.svelte';
   import { clock, text } from '../../text';
-
-  const WIDTH = 520;
-  const HEIGHT = 78;
-  const FLOOR = 60;
-  const CLIMB = 42;
-  const MARKS = FLOOR + 6;
-  const REACH = 12;
 
   let { replay }: { replay: Replay } = $props();
 
-  let plot: HTMLElement;
+  let rail: HTMLElement;
 
   const time = $derived(clock(Math.floor(replay.at / 1000)));
-  const peak = $derived(
-    Math.max(1, ...replay.tracks.flatMap((track) => stepsOf(track).map(({ count }) => count))),
-  );
-  const across = (at: number) => (at / replay.duration) * WIDTH;
-  const marks = $derived(
-    replay.moments.map((moment) => ({
-      moment,
-      start: across(moment.at),
-      end: across(moment.kind === 'stall' ? moment.at + moment.lasted : moment.at),
-    })),
-  );
-
-  function curve(track: Track): string {
-    const steps = stepsOf(track);
-    const heightAt = (count: number) => (FLOOR - (count / peak) * CLIMB).toFixed(1);
-    const points = steps.map(({ at, count }) => `${across(at).toFixed(1)},${heightAt(count)}`);
-    const end = heightAt(steps.at(-1)?.count ?? 0);
-    return [`0,${FLOOR}`, ...points, `${WIDTH},${end}`].join(' ');
-  }
+  const across = (at: number) => `${(at / replay.duration) * 100}%`;
 
   function drag(event: PointerEvent) {
-    if (event.type === 'pointerdown') plot.setPointerCapture(event.pointerId);
-    if (!plot.hasPointerCapture(event.pointerId)) return;
-    const { left, width } = plot.getBoundingClientRect();
-    const reached = replay.moments.find(({ at }) => {
-      return Math.abs(left + (at / replay.duration) * width - event.clientX) < REACH;
-    });
-    if (reached && event.type === 'pointerdown') {
-      replay.visit(reached);
-      return;
-    }
+    if (event.type === 'pointerdown') rail.setPointerCapture(event.pointerId);
+    if (!rail.hasPointerCapture(event.pointerId)) return;
+    const { left, width } = rail.getBoundingClientRect();
     replay.stop();
     replay.seek(((event.clientX - left) / width) * replay.duration);
   }
@@ -74,18 +40,11 @@
 
 <svelte:window onkeydown={handleKey} />
 
-<div class="timeline" in:land>
-  <button
-    aria-label={replay.running ? text.pauseReplay : text.playReplay}
-    title={replay.running ? text.pauseReplay : text.playReplay}
-    onclick={() => replay.toggle()}
-  >
-    <Icon name={replay.running ? 'pause' : 'play'} />
-  </button>
-
+<div class="timeline">
+  <div class="rope"><Rope name="end-flat" /></div>
   <div
-    bind:this={plot}
-    class="plot"
+    bind:this={rail}
+    class="rail"
     role="slider"
     tabindex="0"
     aria-label={text.timeline}
@@ -96,195 +55,96 @@
     onpointerdown={drag}
     onpointermove={drag}
   >
-    <svg viewBox="0 0 {WIDTH} {HEIGHT}" preserveAspectRatio="none" aria-hidden="true">
-      {#each replay.tracks as track (track.id)}
-        <polyline
-          class={{ watched: track === replay.track }}
-          points={curve(track)}
-          style:stroke={track.tint}
-        />
-      {/each}
-      {#each marks as { moment, start, end } (moment)}
-        {#if moment.kind === 'turn'}
-          <line class="guide" x1={start} x2={start} y1="10" y2={MARKS} />
-        {/if}
-        <line
-          class={['mark', moment.kind, { current: moment === replay.moment }]}
-          x1={start}
-          x2={end}
-          y1={MARKS}
-          y2={MARKS}
-        />
-      {/each}
-    </svg>
-    <div class="lens" style:left="{(replay.at / replay.duration) * 100}%"><span>{time}</span></div>
+    {#each replay.moments as moment (moment)}
+      <i class={{ current: moment === replay.moment }} style:left={across(moment.at)}></i>
+    {/each}
+    <span style:left={across(replay.at)}></span>
   </div>
-
-  <button
-    class="speed"
-    aria-label={text.speed(replay.speed)}
-    title={text.speed(replay.speed)}
-    onclick={() => replay.changeSpeed()}
-  >
-    ×{replay.speed}
-  </button>
 </div>
 
 <style>
   .timeline {
-    display: flex;
-    align-items: center;
-    width: calc(684 * var(--u));
-    height: calc(78 * var(--u));
-    padding: 0 calc(8 * var(--u));
-    gap: calc(50 * var(--u));
-    border-radius: calc(48 * var(--u));
-    background: var(--slab);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px var(--hair);
-  }
+    --reach: calc(17 * var(--u));
 
-  button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(62 * var(--u));
-    height: calc(62 * var(--u));
-    border-radius: 50%;
-    background: var(--chip);
-    transition: transform 0.28s var(--bounce);
-  }
-
-  @media (hover: hover) {
-    button:hover {
-      transform: scale(1.06);
-    }
-  }
-
-  .plot {
     position: relative;
-    flex: 1;
-    min-width: 0;
+    height: max(44px, calc(48 * var(--u)));
+    padding: 0 var(--reach);
+  }
+
+  .rope {
+    position: absolute;
+    inset: calc(-20 * var(--u)) 0 calc(-20 * var(--u)) -60vw;
+    overflow: clip;
+  }
+
+  .rope > :global(img) {
+    position: absolute;
+    top: 50%;
+    right: calc(-160 * var(--u));
+    width: max(calc(1040 * var(--u)), 50vw);
+    translate: 0 -50%;
+  }
+
+  .rail {
+    position: relative;
     height: 100%;
     cursor: pointer;
+    outline: none;
     touch-action: none;
   }
 
-  .plot:focus-visible {
-    outline: none;
-  }
-
-  .plot:focus-visible .lens {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-  }
-
-  svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  :is(polyline, line) {
-    vector-effect: non-scaling-stroke;
-  }
-
-  polyline {
-    fill: none;
-    stroke-width: calc(2 * var(--u));
-    stroke-linejoin: round;
-    stroke-linecap: round;
-    opacity: 0.6;
-  }
-
-  .watched {
-    stroke-width: calc(3 * var(--u));
-    opacity: 1;
-  }
-
-  .speed {
-    font-size: max(14px, calc(20 * var(--u)));
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .mark {
-    stroke: var(--ink);
-    stroke-width: calc(8 * var(--u));
-    stroke-linecap: round;
-    transition: stroke-width 0.3s var(--bounce);
-  }
-
-  .mark.stall {
-    stroke: var(--amber);
-    stroke-width: calc(5 * var(--u));
-  }
-
-  .mark.current {
-    stroke-width: calc(12 * var(--u));
-  }
-
-  .guide {
-    stroke: var(--ink);
-    stroke-width: calc(1.5 * var(--u));
-    stroke-dasharray: calc(2 * var(--u)) calc(5 * var(--u));
-    stroke-linecap: round;
-  }
-
-  .lens {
+  .rail::before {
+    content: '';
     position: absolute;
-    top: calc(12 * var(--u));
-    display: grid;
-    place-items: center;
-    min-width: calc(76 * var(--u));
-    height: calc(54 * var(--u));
-    padding: 0 calc(14 * var(--u));
-    border-radius: calc(30 * var(--u));
-    background: var(--lens);
-    color: var(--lens-ink);
-    font-size: calc(21 * var(--u));
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-    translate: -50%;
+    inset: 0 calc(-1 * var(--reach));
   }
 
-  :global([data-layout~='phone']) {
-    .timeline {
-      gap: calc(42 * var(--u));
-      width: auto;
-      height: calc(80 * var(--u));
-      padding: 0 calc(10 * var(--u));
-      border-radius: calc(40 * var(--u));
-    }
+  i {
+    position: absolute;
+    top: 50%;
+    width: calc(8 * var(--u));
+    height: calc(27 * var(--u));
+    border-radius: calc(2 * var(--u));
+    background: var(--coral);
+    translate: -50% -50%;
+    transition: height 0.2s ease;
+  }
 
-    button {
-      width: max(44px, calc(60 * var(--u)));
-      height: max(44px, calc(60 * var(--u)));
-    }
+  .current {
+    height: calc(38 * var(--u));
+  }
 
-    .lens {
-      font-size: max(14px, calc(21 * var(--u)));
+  span {
+    position: absolute;
+    top: 50%;
+    width: calc(34 * var(--u));
+    height: calc(34 * var(--u));
+    border: calc(4 * var(--u)) solid var(--glow);
+    border-radius: 50%;
+    background: var(--fill);
+    translate: -50% -50%;
+  }
+
+  .rail:focus-visible span {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .rope {
+    right: calc(-14 * var(--u));
+
+    & > :global(img) {
+      right: calc(-190 * var(--u));
+      width: calc(100vw + 420 * var(--u));
     }
   }
 
-  :global([data-layout~='turned']) {
-    .timeline {
-      gap: calc(18 * var(--u));
-    }
+  :global([data-layout~='turned']) .rope {
+    left: 0;
+    mask-image: linear-gradient(to right, transparent, #000 12%);
 
-    .lens {
-      width: calc(8 * var(--u));
-      min-width: 0;
-      padding: 0;
-      color: var(--ink);
-    }
-
-    span {
-      position: absolute;
-      bottom: calc(100% + 16 * var(--u));
+    & > :global(img) {
+      width: calc(860 * var(--u));
     }
   }
 </style>

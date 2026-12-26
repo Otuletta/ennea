@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Shortcut } from '../play/keyboard';
-  import Badge from './Badge.svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
 
@@ -11,8 +10,7 @@
     pressed?: boolean;
     shortcut?: Shortcut;
     title?: string;
-    badge?: number;
-    stacked?: boolean;
+    bare?: boolean;
     charge?: number;
     anchor?: string;
     name?: string;
@@ -26,183 +24,116 @@
     pressed,
     shortcut,
     title,
-    badge = 0,
-    stacked = false,
+    bare = false,
     charge,
     anchor,
     name,
     onclick,
   }: Props = $props();
+
+  const tip = $derived(
+    [title ?? label, shortcut && `(${shortcut.shown})`].filter(Boolean).join(' '),
+  );
 </script>
 
 <button
-  class={{ on: pressed, stacked, charged: charge === 1 }}
+  class={{ on: pressed || charge === 1, bare, charging: charge !== undefined && charge < 1 }}
   aria-pressed={pressed}
-  aria-label={name}
+  aria-label={name ?? (bare ? label : undefined)}
   aria-keyshortcuts={shortcut?.keys}
-  {title}
+  title={tip}
+  data-anchor={anchor}
+  style:--charge={charge}
   {disabled}
   {onclick}
 >
-  {#if shortcut}<kbd aria-hidden="true">{shortcut.shown}</kbd>{/if}
-  <span>{label}</span><i
-    class={{ charging: charge !== undefined }}
-    data-anchor={anchor}
-    style:--charge={charge}
-  >
-    <Icon name={icon} />
-    {#if badge > 0}<Badge amount={badge} />{/if}
-  </i>
+  <Icon name={icon} size={25} />
+  {#if !bare}<span>{label}</span>{/if}
 </button>
 
 <style>
   button {
-    display: flex;
-    align-items: center;
-    gap: calc(11 * var(--u));
-    border-radius: calc(30 * var(--u));
-    font-size: max(13px, calc(17 * var(--u)));
-    color: var(--soft);
-    transition:
-      color 0.2s ease,
-      opacity 0.3s ease;
-  }
-
-  i {
     position: relative;
-    display: grid;
-    place-items: center;
-    width: max(40px, calc(54 * var(--u)));
-    height: max(40px, calc(54 * var(--u)));
-    border-radius: 50%;
+    display: flex;
+    flex: 1.7 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(3 * var(--u));
+    min-width: 0;
+    height: max(44px, calc(74 * var(--u)));
+    overflow: clip;
+    border-radius: calc(24 * var(--u));
     background: var(--chip);
-    color: var(--ink);
-    box-shadow: inset 0 1px 0 var(--hair);
+    font-size: max(12px, calc(17 * var(--u)));
+    line-height: 1.2;
+    white-space: nowrap;
     transition:
       background 0.25s ease,
       color 0.25s ease,
-      transform 0.28s var(--bounce);
+      opacity 0.25s ease,
+      scale 0.2s ease;
   }
 
-  kbd {
-    display: none;
-    min-width: 1.9em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.55em;
-    box-shadow: inset 0 0 0 1px var(--rule);
-    font: inherit;
-    font-size: max(11px, calc(13 * var(--u)));
-    font-weight: 550;
-    line-height: 1.4;
-    text-align: center;
-    white-space: nowrap;
+  .bare {
+    flex-grow: 1;
   }
 
-  @media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
-    :global([data-layout='wide']) kbd {
-      display: block;
-    }
-  }
-
-  .stacked {
+  button > :global(*) {
     position: relative;
-    flex-direction: column-reverse;
-    gap: calc(7 * var(--u));
-    min-width: calc(80 * var(--u));
-
-    kbd {
-      position: absolute;
-      z-index: 1;
-      top: calc(36 * var(--u));
-      left: calc(50% + 12 * var(--u));
-      min-width: 1.6em;
-      padding: 0 0.4em;
-      border-radius: 0.5em;
-      background: var(--sheet-solid);
-    }
   }
 
   .charging::before {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(var(--gold) calc(var(--charge) * 1turn), var(--rule) 0);
-    mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
-    pointer-events: none;
-  }
-
-  .charged {
-    color: var(--ink);
-  }
-
-  .charged i {
-    background: var(--lens);
-    color: var(--lens-ink);
+    background: var(--chip-lit);
+    transform: scaleX(var(--charge));
+    transform-origin: 0;
+    transition: transform 0.4s var(--glide);
   }
 
   .on {
-    color: var(--ink);
+    background: var(--fill);
+    color: var(--on);
   }
 
   @media (hover: hover) {
-    button:enabled:hover {
-      color: var(--ink);
-    }
-
-    button:enabled:hover i {
-      transform: scale(1.07);
+    button:enabled:not(.on):hover {
+      background: var(--chip-lit);
     }
   }
 
-  button:enabled:active i {
-    transform: scale(0.94);
+  button:enabled:active {
+    scale: 0.95;
   }
 
-  .on i {
-    background: var(--lens);
-    color: var(--lens-ink);
+  button:disabled > :global(*) {
+    opacity: 0.42;
   }
 
-  button:disabled {
-    opacity: 0.38;
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) button {
+    height: max(44px, calc(52 * var(--u)));
+    border-radius: 999px;
+    font-size: max(12px, calc(15 * var(--u)));
   }
 
-  :global([data-layout='tall']) {
-    button {
-      flex-direction: column-reverse;
-      gap: calc(8 * var(--u));
-      width: calc(114 * var(--u));
-    }
+  :global([data-layout~='upright']) button {
+    gap: calc(1 * var(--u));
+    line-height: 1.1;
   }
 
-  :global([data-layout~='phone']) {
-    button {
-      flex-direction: column-reverse;
-      justify-content: center;
-      gap: calc(5 * var(--u));
-      min-width: 0;
-      height: 100%;
-      min-height: 0;
-      font-size: max(12px, calc(16 * var(--u)));
-      line-height: 1.2;
-    }
-
-    i {
-      flex: 0 1 max(44px, calc(62 * var(--u)));
-      width: auto;
-      height: auto;
-      min-height: 0;
-      aspect-ratio: 1;
-      background: var(--key-ground);
-    }
-
-    :is(.on, .charged) i {
-      background: var(--lens);
-    }
+  :global([data-layout='tall']) button {
+    flex-direction: row;
+    gap: calc(7 * var(--u));
   }
 
   :global([data-layout~='turned']) button {
-    font-size: max(11px, calc(16 * var(--u)));
+    height: max(38px, calc(48 * var(--u)));
+    border-radius: calc(16 * var(--u));
+
+    & span {
+      display: none;
+    }
   }
 </style>

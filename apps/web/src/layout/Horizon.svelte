@@ -1,7 +1,7 @@
 <script lang="ts">
   import { theme } from '../theme/theme.svelte';
 
-  let { color = 'var(--sea)' }: { color?: string } = $props();
+  let { color = 'var(--ground)' }: { color?: string } = $props();
 </script>
 
 {#key theme.settled}<div style:background-color={color}></div>{/key}

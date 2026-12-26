@@ -4,80 +4,77 @@
     title?: string;
     isOn: boolean;
     disabled?: boolean;
+    bare?: boolean;
     onchange: (isOn: boolean) => void;
   }
 
-  let { label, title, isOn, disabled = false, onchange }: Props = $props();
+  let { label, title, isOn, disabled = false, bare = false, onchange }: Props = $props();
 </script>
 
-<button role="switch" aria-checked={isOn} {title} {disabled} onclick={() => onchange(!isOn)}>
-  <span>{label}</span><i></i>
+<button
+  role="switch"
+  aria-checked={isOn}
+  aria-label={bare ? label : undefined}
+  {title}
+  {disabled}
+  onclick={() => onchange(!isOn)}
+>
+  {#if !bare}<span>{label}</span>{/if}
+  <i></i>
 </button>
 
 <style>
   button {
+    --height: max(28px, calc(40 * var(--u)));
+
     display: flex;
     align-items: center;
-    gap: calc(14 * var(--u));
-    min-height: max(32px, calc(44 * var(--u)));
-    font-size: max(15px, calc(23 * var(--u)));
-    line-height: 1.3;
-    color: var(--faint);
-    transition: color 0.25s ease;
-  }
-
-  button[aria-checked='true'] {
-    font-weight: 600;
-    color: var(--ink);
+    gap: calc(16 * var(--u));
+    min-height: max(44px, calc(46 * var(--u)));
+    font-size: max(15px, calc(25 * var(--u)));
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
   i {
     position: relative;
     flex: none;
-    width: max(40px, calc(54 * var(--u)));
-    height: max(24px, calc(32 * var(--u)));
-    border-radius: 2em;
-    background: var(--rule);
+    width: calc(var(--height) * 1.86);
+    height: var(--height);
+    border-radius: 999px;
+    background: var(--chip-lit);
     transition: background 0.25s ease;
   }
 
   i::before {
     content: '';
     position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: 3px;
+    inset: 12% auto 12% 7%;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--sheet-solid);
-    transition: left 0.3s var(--bounce);
+    background: var(--ink);
+    transition:
+      translate 0.3s var(--glide),
+      background 0.25s ease;
   }
 
   [aria-checked='true'] i {
-    background: var(--mine);
+    background: var(--fill);
   }
 
   [aria-checked='true'] i::before {
-    left: calc(100% - max(18px, calc(32 * var(--u) - 6px)) - 3px);
+    background: var(--on);
+    translate: calc(var(--height) * 0.84);
   }
 
   button:disabled i {
-    opacity: 0.6;
+    opacity: 0.5;
   }
 
-  @media (hover: hover) {
-    button:enabled:hover {
-      color: var(--ink);
-    }
-  }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
+    --height: max(28px, calc(33 * var(--u)));
 
-  :global([data-layout~='phone']) button {
-    min-height: 44px;
-    font-size: max(15px, calc(21 * var(--u)));
-    color: var(--soft);
-  }
-
-  :global([data-layout~='phone']) button[aria-checked='true'] {
-    color: var(--ink);
+    gap: calc(10 * var(--u));
+    font-size: max(15px, calc(18 * var(--u)));
   }
 </style>

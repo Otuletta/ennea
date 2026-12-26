@@ -16,6 +16,7 @@ class Layout {
   readonly isUpright = $derived(this.name === 'phone upright');
   readonly isTall = $derived(this.name === 'tall');
   readonly isTurned = $derived(this.name === 'phone turned');
+  readonly isStacked = $derived(this.isUpright || this.isTall);
 
   constructor() {
     for (const query of [turnedPhone, uprightPhone, tallWindow]) {

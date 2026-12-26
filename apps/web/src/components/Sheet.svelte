@@ -12,15 +12,12 @@
 
   interface Props {
     title: string;
-    warning?: string;
-    aside?: Snippet;
-    wide?: boolean;
     onback?: () => void;
     onclose: () => void;
     children: Snippet;
   }
 
-  let { title, warning, aside, wide = false, onback, onclose, children }: Props = $props();
+  let { title, onback, onclose, children }: Props = $props();
 
   let grabbedAt = $state<number | null>(null);
   let drag = $state(0);
@@ -65,12 +62,11 @@
   <div
     bind:this={sheet}
     tabindex="-1"
-    class={['sheet', { wide, grabbed: grabbedAt !== null }]}
+    class={['sheet', { grabbed: grabbedAt !== null }]}
     style:translate="0 {drag}px"
     transition:rise={{ duration: 420, distance: 640 }}
   >
     <header
-      class={{ nested: onback, shared: aside }}
       role="presentation"
       onpointerdown={grab}
       onpointermove={pull}
@@ -79,12 +75,11 @@
     >
       {#if onback}<RoundButton icon="back" label={text.back} onclick={onback} />{/if}
       <h2 id="sheet-title">{title}</h2>
-      {#if warning}<p>{warning}</p>{/if}
-      {@render aside?.()}
+      <RoundButton icon="close" label={text.close} onclick={onclose} />
     </header>
-    {@render children()}
+    <div class="content">{@render children()}</div>
   </div>
-  {#if !layout.isTurned}<Horizon color="var(--sheet-solid)" />{/if}
+  {#if layout.isUpright}<Horizon color="var(--sheet)" />{/if}
 </dialog>
 
 <style>
@@ -110,25 +105,19 @@
   .veil {
     position: absolute;
     inset: 0;
-    background: rgb(2 6 12 / 0.62);
+    background: var(--veil);
   }
 
   .sheet {
     position: absolute;
     inset: auto 0 0;
-    max-height: 100%;
-    padding: 0 calc(8 * var(--u)) calc(env(safe-area-inset-bottom) + 18 * var(--u));
-    border-radius: calc(42 * var(--u)) calc(42 * var(--u)) 0 0;
-    background: var(--sheet-solid);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      0 calc(-30 * var(--u)) calc(80 * var(--u)) var(--shade);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - 24 * var(--u));
+    border-radius: calc(34 * var(--u)) calc(34 * var(--u)) 0 0;
+    background: var(--sheet);
     outline: none;
     transition: translate 0.35s var(--glide);
-  }
-
-  :global([data-layout~='turned']) .sheet {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 8 * var(--u));
   }
 
   .grabbed {
@@ -136,80 +125,55 @@
   }
 
   header {
-    position: relative;
-    padding: calc(38 * var(--u)) calc(22 * var(--u)) calc(12 * var(--u));
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    padding: calc(16 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u)) calc(24 * var(--u));
     touch-action: none;
   }
 
-  .nested {
-    display: flex;
-    align-items: center;
-    padding-left: calc(6 * var(--u));
-  }
-
-  .shared {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  header::before {
-    content: '';
-    position: absolute;
-    top: calc(12 * var(--u));
-    left: 50%;
-    width: calc(50 * var(--u));
-    height: calc(6 * var(--u));
-    border-radius: calc(3 * var(--u));
-    background: var(--rule);
-    translate: -50%;
-  }
-
-  h2,
-  p {
-    margin: 0;
+  header:has(:global(button:nth-of-type(2))) {
+    padding-left: calc(8 * var(--u));
   }
 
   h2 {
-    font-size: calc(35 * var(--u));
-    font-weight: 350;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(30 * var(--u));
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
-  p {
-    font-size: max(14px, calc(19 * var(--u)));
-    font-weight: 600;
-    color: var(--amber);
+  .content {
+    flex: 1;
+    min-height: 0;
+    padding: 0 calc(10 * var(--u)) calc(env(safe-area-inset-bottom) + 18 * var(--u));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
 
-  :global([data-layout~='turned']) {
-    .sheet {
-      --width: max(430px, calc(540 * var(--u)));
+  :global([data-layout='tall']) .sheet {
+    right: calc(50vw - 230 * var(--u));
+    left: calc(50vw - 230 * var(--u));
+  }
 
-      right: calc((100vw - var(--width)) / 2);
-      left: calc((100vw - var(--width)) / 2);
+  :global([data-layout~='turned']) .sheet {
+    right: calc(50vw - 300 * var(--u));
+    left: calc(50vw - 300 * var(--u));
+    max-height: calc(100% - 8 * var(--u));
+
+    & header {
+      padding: calc(8 * var(--u)) calc(10 * var(--u)) 0 calc(24 * var(--u));
     }
 
-    .wide {
-      --width: max(590px, calc(780 * var(--u)));
-    }
-
-    header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: calc(24 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u));
-    }
-
-    .nested {
-      align-items: center;
-      justify-content: start;
-      padding-left: calc(6 * var(--u));
-    }
-
-    h2 {
-      font-size: calc(29 * var(--u));
+    & h2 {
+      font-size: calc(24 * var(--u));
     }
   }
 </style>

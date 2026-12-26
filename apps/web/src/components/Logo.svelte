@@ -19,10 +19,10 @@
   svg {
     display: block;
     width: 100%;
-    fill: var(--mark);
+    fill: var(--ink);
   }
 
   .accent {
-    fill: var(--mark-accent);
+    fill: var(--coral);
   }
 </style>
