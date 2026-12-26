@@ -150,7 +150,7 @@ export const text: typeof es.text = {
         : `${count(digits, 'point', 'points')} for digits.`;
     return best === null ? parts : `${parts} Your record: ${numeral(best)}.`;
   },
-  title: 'ennea',
+  title: 'Enneada',
   settings: 'Settings',
   appearance: 'Look',
   themes: { light: 'Light', dark: 'Dark' },
@@ -199,7 +199,7 @@ export const text: typeof es.text = {
   typeTheirs: 'Type the number of whoever you want to add.',
   yourNumber: 'Your number',
   theirNumber: 'Their number',
-  addMe: 'Add me on ennea',
+  addMe: 'Add me on Enneada',
   sendRequest: 'Send request',
   digitsLeft: (digits) => (digits === 1 ? 'One digit left' : `${digits} digits left`),
   send: 'Send',

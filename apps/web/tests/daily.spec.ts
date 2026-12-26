@@ -96,7 +96,7 @@ test('solving it every day makes a streak that can be shared', async ({ table })
   await expect(page.getByRole('button', { name: 'Copiado' })).toBeVisible();
   const result = await page.evaluate(() => document.title);
   expect(result).toMatch(
-    /^ennea, sudoku del \d+ de \S+ \S+ en \d+:\d\d\. Sin fallos y sin pistas\./,
+    /^Enneada, sudoku del \d+ de \S+ \S+ en \d+:\d\d\. Sin fallos y sin pistas\./,
   );
   expect(result).toContain('Llevas 3 días seguidos.');
   expect(result).toContain('/diario');

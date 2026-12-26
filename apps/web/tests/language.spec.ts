@@ -27,7 +27,7 @@ test.describe('with a browser in English', () => {
     await expect(page.getByRole('button', { name: 'I know it' })).toBeVisible();
     await page.goto('/privacidad');
     await expect(page).toHaveURL('/privacy');
-    await expect(page).toHaveTitle('Privacy · ennea');
+    await expect(page).toHaveTitle('Privacy · Enneada');
   });
 
   test('the code to sign in comes in English', async ({ page }) => {
@@ -37,7 +37,7 @@ test.describe('with a browser in English', () => {
     await page.getByRole('button', { name: 'Send code' }).click();
     await expect(page.getByText(`We sent it to ${email}`)).toBeVisible();
     const letter = await letterFor(email, /^\d{6}/);
-    expect(letter).toContain('is your ennea code');
+    expect(letter).toContain('is your Enneada code');
     expect(letter).toContain('It expires in 10 minutes.');
   });
 });

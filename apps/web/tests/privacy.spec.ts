@@ -2,7 +2,7 @@ import { expect, test } from './support';
 
 test('the privacy page opens from its address without an account', async ({ page, table }) => {
   await table.page.goto('/privacidad');
-  await expect(page).toHaveTitle('Privacidad · ennea');
+  await expect(page).toHaveTitle('Privacidad · Enneada');
   await expect(page.getByRole('heading', { name: 'Privacidad', level: 1 })).toBeVisible();
   const contact = page.getByRole('link', { name: 'play.ennea@gmail.com' });
   await expect(contact).toHaveAttribute('href', 'mailto:play.ennea@gmail.com');
@@ -10,7 +10,7 @@ test('the privacy page opens from its address without an account', async ({ page
 
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page).toHaveTitle('ennea');
+  await expect(page).toHaveTitle('Enneada');
 });
 
 test('it is linked from the settings and from the ways to enter', async ({ page }) => {

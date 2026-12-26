@@ -55,7 +55,7 @@ test('somebody can be kicked out in the middle of a match', async ({ party }) =>
   await expect(rivals.getByRole('listitem').filter({ hasText: 'Leo' })).toContainText('Se ha ido');
 });
 
-test('a report reaches the mailbox of ennea with its reason', async ({ party, browserName }) => {
+test('a report reaches the mailbox of the game with its reason', async ({ party, browserName }) => {
   test.skip(browserName !== 'chromium', 'All browsers would share that mailbox');
   const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
   await leo!.press('Chat');

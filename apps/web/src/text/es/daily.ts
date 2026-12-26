@@ -62,7 +62,7 @@ export const dailyText = {
 
 export function dailyResult({ day, streak, seconds, view }: DailyGame): string {
   const lines = [
-    `ennea, sudoku del ${date(day)}`,
+    `Enneada, sudoku del ${date(day)}`,
     `${LEVELS[view.level]} en ${clock(seconds)}. ${text.summary(view.mistakes, view.hints)}`,
   ];
   if (streak > 1) lines.push(text.streak(streak));

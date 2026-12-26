@@ -29,7 +29,7 @@ export const challengeText: typeof es.challengeText = {
   runDetail: ({ isWon, mistakes, hints, solved }, total) =>
     isWon ? text.summary(mistakes, hints) : `Not finished, ${text.progress(solved, total)}`,
   share: (level, elapsed) =>
-    `I challenge you on ennea: ${LEVELS[level].toLowerCase()} sudoku in ${timeOf(elapsed)}. Can you beat me?`,
+    `I challenge you on Enneada: ${LEVELS[level].toLowerCase()} sudoku in ${timeOf(elapsed)}. Can you beat me?`,
 
   against: (name) => (name ? `${name}’s challenge` : 'Against a recording'),
   recording: 'Recording',

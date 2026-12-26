@@ -59,7 +59,7 @@ export const dailyText: typeof es.dailyText = {
 
 export const dailyResult: typeof es.dailyResult = ({ day, streak, seconds, view }) => {
   const lines = [
-    `ennea, sudoku of ${date(day)}`,
+    `Enneada, sudoku of ${date(day)}`,
     `${LEVELS[view.level]} in ${clock(seconds)}. ${text.summary(view.mistakes, view.hints)}`,
   ];
   if (streak > 1) lines.push(text.streak(streak));

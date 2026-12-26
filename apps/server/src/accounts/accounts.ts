@@ -60,7 +60,7 @@ export function createAuth(
 ) {
   const isSecure = site.address.startsWith('https:');
   return betterAuth({
-    appName: 'ennea',
+    appName: 'Enneada',
     secret,
     baseURL: {
       allowedHosts: site.hosts,

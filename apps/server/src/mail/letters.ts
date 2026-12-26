@@ -27,17 +27,17 @@ export interface Complaint {
 
 const CODE_LETTERS: Record<Language, (code: string) => { subject: string; lines: string[] }> = {
   es: (code) => ({
-    subject: `${code} es tu código de ennea`,
+    subject: `${code} es tu código de Enneada`,
     lines: [
-      `Tu código para entrar en ennea es ${code}.`,
+      `Tu código para entrar en Enneada es ${code}.`,
       'Caduca en 10 minutos.',
       'Si no lo has pedido tú, puedes ignorar este correo.',
     ],
   }),
   en: (code) => ({
-    subject: `${code} is your ennea code`,
+    subject: `${code} is your Enneada code`,
     lines: [
-      `Your code to sign in to ennea is ${code}.`,
+      `Your code to sign in to Enneada is ${code}.`,
       'It expires in 10 minutes.',
       'If you did not ask for it, you can ignore this email.',
     ],

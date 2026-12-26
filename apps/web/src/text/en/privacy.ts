@@ -3,7 +3,7 @@ import type * as es from '../es';
 export const PRIVACY: typeof es.PRIVACY = {
   updated: 'Updated on December 26, 2026',
   summary:
-    'ennea keeps only what it needs for you to play. It has no ads and no trackers, and it does not sell your data to anyone.',
+    'Enneada keeps only what it needs for you to play. It has no ads and no trackers, and it does not sell your data to anyone.',
   previous: 'Previous',
   next: 'Next',
   backToList: 'Back to the list',
@@ -11,7 +11,7 @@ export const PRIVACY: typeof es.PRIVACY = {
     {
       title: 'If you play without an account',
       paragraphs: [
-        'You do not need an account to play. Your name, your settings, your unfinished game, the daily sudoku, the techniques you have learned, your records and your results are kept in your own browser, and they go if you clear the data of ennea.cc.',
+        'You do not need an account to play. Your name, your settings, your unfinished game, the daily sudoku, the techniques you have learned, your records and your results are kept in your own browser, and they go if you clear the data of this site.',
         'If you later sign in to an account from that browser, your results, your days of the daily sudoku and what you have learned are added to it.',
       ],
     },

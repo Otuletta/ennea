@@ -8,7 +8,7 @@ const levelOf = (page: Page) => page.getByRole('heading', { level: 1 });
 
 test('has its name and its icons', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('ennea');
+  await expect(page).toHaveTitle('Enneada');
 
   const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
   await expect(icons).toHaveCount(3);

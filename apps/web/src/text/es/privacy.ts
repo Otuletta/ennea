@@ -1,7 +1,7 @@
 export const PRIVACY = {
   updated: 'Actualizada el 26 de diciembre de 2026',
   summary:
-    'ennea guarda lo justo para que puedas jugar. No tiene anuncios ni rastreadores, y no vende tus datos a nadie.',
+    'Enneada guarda lo justo para que puedas jugar. No tiene anuncios ni rastreadores, y no vende tus datos a nadie.',
   previous: 'Anterior',
   next: 'Siguiente',
   backToList: 'Volver a la lista',
@@ -9,7 +9,7 @@ export const PRIVACY = {
     {
       title: 'Si juegas sin cuenta',
       paragraphs: [
-        'No hace falta una cuenta para jugar. Tu nombre, tus ajustes, la partida a medias, el sudoku del día, las técnicas que has aprendido, tus récords y tus resultados se guardan en tu propio navegador, y se borran si borras los datos de ennea.cc.',
+        'No hace falta una cuenta para jugar. Tu nombre, tus ajustes, la partida a medias, el sudoku del día, las técnicas que has aprendido, tus récords y tus resultados se guardan en tu propio navegador, y se borran si borras los datos de esta página.',
         'Si más adelante entras en una cuenta desde ese navegador, tus resultados, tus días del sudoku del día y lo que has aprendido se añaden a ella.',
       ],
     },

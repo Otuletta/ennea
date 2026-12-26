@@ -162,7 +162,7 @@ export const text = {
         : `${count(digits, 'punto', 'puntos')} por los números.`;
     return best === null ? parts : `${parts} Tu récord: ${numeral(best)}.`;
   },
-  title: 'ennea',
+  title: 'Enneada',
   settings: 'Ajustes',
   appearance: 'Aspecto',
   themes: { light: 'Claro', dark: 'Oscuro' },
@@ -211,7 +211,7 @@ export const text = {
   typeTheirs: 'Escribe el número de quien quieras agregar.',
   yourNumber: 'Tu número',
   theirNumber: 'Su número',
-  addMe: 'Agrégame en ennea',
+  addMe: 'Agrégame en Enneada',
   sendRequest: 'Enviar solicitud',
   digitsLeft: (digits: number) => (digits === 1 ? 'Falta una cifra' : `Faltan ${digits} cifras`),
   send: 'Enviar',

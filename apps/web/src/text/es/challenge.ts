@@ -31,7 +31,7 @@ export const challengeText = {
   runDetail: ({ isWon, mistakes, hints, solved }: Run, total: number) =>
     isWon ? text.summary(mistakes, hints) : `Sin terminar, ${text.progress(solved, total)}`,
   share: (level: Level, elapsed: number) =>
-    `Te reto en ennea: sudoku ${LEVELS[level].toLowerCase()} en ${timeOf(elapsed)}. ¿Puedes ganarme?`,
+    `Te reto en Enneada: sudoku ${LEVELS[level].toLowerCase()} en ${timeOf(elapsed)}. ¿Puedes ganarme?`,
 
   against: (name: string | null) => (name ? `Reto de ${name}` : 'Contra una grabación'),
   recording: 'Grabación',

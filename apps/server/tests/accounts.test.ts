@@ -46,7 +46,7 @@ describe('signing in by email', () => {
 
   test('the letter speaks the language of the browser', async () => {
     const languages = { 'es-MX,es;q=0.9,en;q=0.8': 'es', 'en-US,es;q=0.5': 'en', 'ja-JP': 'en' };
-    const subjects = { es: 'es tu código de ennea', en: 'is your ennea code' } as const;
+    const subjects = { es: 'es tu código de Enneada', en: 'is your Enneada code' } as const;
     for (const [index, [spoken, language]] of Object.entries(languages).entries()) {
       const email = `letter${index}@example.com`;
       await new Member(north, spoken).askForCode(email);
