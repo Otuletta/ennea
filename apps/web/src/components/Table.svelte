@@ -247,10 +247,28 @@
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
+    .shared {
+      --kept: 366;
+    }
+
+    .figures {
+      container-type: size;
+    }
+
+    .figures:has(:global(.watched)) {
+      z-index: 1;
+    }
+
+    @container (height < 48px) {
+      .counts {
+        display: none;
+      }
+    }
+
     main {
       --board: min(
         calc(100vw - 20 * var(--u)),
-        calc(100dvh - var(--top) - var(--bottom) - 350 * var(--u))
+        calc(100dvh - var(--top) - var(--bottom) - var(--kept, 350) * var(--u))
       );
       --panel: calc(100vw - 20 * var(--u));
     }
@@ -414,6 +432,7 @@
 
     .low {
       min-height: 0;
+      contain: size;
     }
 
     .panel {

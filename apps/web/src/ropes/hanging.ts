@@ -21,7 +21,7 @@ interface Area {
 
 const SHAPE = 6;
 const TIP = 0.976;
-const MOST_IN_LINE = 6;
+export const MOST_IN_LINE = 6;
 const MARK = 0.22;
 const SHORTEST = 0.24;
 
@@ -35,10 +35,10 @@ const LOWER_ENDS = [0.4, 0.8];
 export function arrange(
   reaches: readonly (number | undefined)[],
   area: Area,
-  isStacked: boolean,
+  isNarrow: boolean,
 ): Plan {
   const count = reaches.length;
-  const isUpright = isStacked || area.height > area.width;
+  const isUpright = isNarrow || area.height > area.width;
   const isSplit = isUpright && count > MOST_IN_LINE;
   const unit = area.height / (isUpright ? 620 : 860);
   const size = Math.max(
@@ -80,15 +80,17 @@ function line(
   const pitch = Math.min(breadth / reaches.length, isUpright ? width * 0.155 : width * 0.205);
   const middle = from + breadth / 2;
   const isTight = pitch < size * 5;
+  const label = Math.max(44, size * 3);
   const stagger = size * 2.7;
   const longest = Math.min(
     isUpright ? 0.82 : 0.78,
     1 - (size * 3 + (isTight ? stagger : 0)) / height,
   );
+  let last = -Infinity;
   return reaches.map((reach, index) => {
     const x = middle + (index - (reaches.length - 1) / 2) * pitch;
-    const step = isTight && index % 2 === 1 ? stagger : 0;
-    const end = reach === undefined ? ends[index % ends.length]! * height : endOf(reach) + step;
+    const end = reach === undefined ? endAt(index) : clearOf(last, endOf(reach));
+    last = end;
     const thick = Math.min(isUpright ? 112 * unit : 262 * unit, pitch * 2.1);
     const length = Math.max(thick * SHAPE, end / TIP);
     const room = Math.min(
@@ -98,6 +100,15 @@ function line(
     );
     return { x, top: 0, end, width: length / SHAPE, length, room: Math.max(44, room - 4) };
   });
+
+  function endAt(index: number): number {
+    return Math.min(ends[index % ends.length]! * height, height - label);
+  }
+
+  function clearOf(neighbour: number, end: number): number {
+    if (!isTight || Math.abs(end - neighbour) >= stagger) return end;
+    return neighbour + stagger <= height - label ? neighbour + stagger : neighbour - stagger;
+  }
 
   function endOf(reach: number): number {
     return height * (SHORTEST + (longest - SHORTEST) * reach);

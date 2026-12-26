@@ -101,7 +101,7 @@
   }
 
   :global([data-layout~='turned']) button {
-    height: max(44px, calc(44 * var(--u)));
+    height: max(40px, calc(44 * var(--u)));
     padding: 0 calc(12 * var(--u));
     font-size: max(12.5px, calc(14.5 * var(--u)));
   }

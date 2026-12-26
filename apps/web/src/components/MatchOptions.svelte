@@ -90,7 +90,9 @@
     gap: calc(22 * var(--u));
 
     &:has(> :global(:nth-child(3))) {
-      gap: 0;
+      --trigger-size: max(13px, calc(14.5 * var(--u)));
+
+      gap: calc(4 * var(--u));
       justify-content: space-between;
     }
   }

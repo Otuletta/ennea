@@ -17,7 +17,7 @@
 
   import { layout } from '../layout/layout.svelte';
   import { theme } from '../theme/theme.svelte';
-  import { arrange } from './hanging';
+  import { MOST_IN_LINE, arrange } from './hanging';
   import { keepShown, ropeImage } from './images';
   import Rope from './Rope.svelte';
 
@@ -29,7 +29,7 @@
     foot?: number;
   }
 
-  let { ropes, label, foot = 236 }: Props = $props();
+  let { ropes, label, foot }: Props = $props();
 
   let width = $state(0);
   let height = $state(0);
@@ -38,7 +38,7 @@
     arrange(
       ropes.map(({ reach }) => reach),
       { width, height },
-      layout.isStacked,
+      layout.isStacked || (layout.isTurned && ropes.length > MOST_IN_LINE),
     ),
   );
 
@@ -175,7 +175,7 @@
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .hanging {
     left: 0;
     width: 100%;
-    height: calc(100cqh - var(--bottom) - var(--foot) * var(--u));
+    height: calc(100cqh - var(--bottom) - var(--foot, 236) * var(--u));
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .bar {
@@ -183,9 +183,13 @@
     width: calc(1120 * var(--u));
   }
 
+  :global([data-layout~='turned']) .bar {
+    left: calc(-30 * var(--u));
+  }
+
   :global([data-layout~='turned']) .hanging {
-    left: calc(50cqw - 50 * var(--u));
-    width: calc(430 * var(--u));
-    height: calc(100cqh - 6 * var(--u));
+    left: calc(50cqw - 26 * var(--u));
+    width: calc(406 * var(--u));
+    height: calc(100cqh - var(--foot, 18) * var(--u));
   }
 </style>

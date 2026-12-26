@@ -69,7 +69,10 @@
   :global([data-layout~='turned']) {
     .review {
       gap: calc(6 * var(--u));
-      height: 100%;
+    }
+
+    .review:not(.lesson) {
+      height: calc(358 * var(--u));
     }
 
     .moments,

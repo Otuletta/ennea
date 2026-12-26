@@ -19,6 +19,11 @@ export class Guest extends Table {
     await this.page.getByRole('button', { name }).click();
   }
 
+  async leaveMatch(): Promise<void> {
+    await this.press('Salir de la sala');
+    await this.page.getByRole('button', { name: 'Salir', exact: true }).click();
+  }
+
   option(kind: 'Modo' | 'Nivel' | 'Poderes', chosen?: string): Locator {
     const name = chosen ? `${kind}: ${chosen}` : new RegExp(`^${kind}: `);
     return this.page.getByRole('button', { name, exact: true });

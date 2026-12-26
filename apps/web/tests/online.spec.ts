@@ -26,10 +26,12 @@ test('strangers looking for the same thing play together and can look again', as
   const ana = await search(party, 'Ana', 'Duelo', level);
   const leo = await search(party, 'Leo', 'Duelo', level);
   expect(leo.page.url()).toBe(ana.page.url());
-  for (const { page } of [ana, leo]) {
-    await expect(page.getByRole('timer', { name: /^Empieza/ })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('Igualados')).toBeVisible({ timeout: 20_000 });
-  }
+  await Promise.all(
+    [ana, leo].map(async ({ page }) => {
+      await expect(page.getByRole('timer', { name: /^Empieza/ })).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText('Igualados')).toBeVisible({ timeout: 20_000 });
+    }),
+  );
 
   await ana.press('Reacciones');
   await expect(ana.page.getByRole('dialog', { name: 'Reacciones' })).toBeVisible();
@@ -39,7 +41,7 @@ test('strangers looking for the same thing play together and can look again', as
     await expect(page.locator('.bubbles').getByRole('img', { name: 'Aplauso' })).toBeVisible();
   }
 
-  await leo.press('Salir de la sala');
+  await leo.leaveMatch();
   await expect(ana.page.getByRole('heading', { name: 'Has ganado', exact: true })).toBeVisible();
   const played = ana.page.url();
   await ana.press('Buscar otra');

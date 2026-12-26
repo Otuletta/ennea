@@ -75,6 +75,7 @@
     position: absolute;
     inset: calc(-20 * var(--u)) 0 calc(-20 * var(--u)) -60vw;
     overflow: clip;
+    pointer-events: none;
   }
 
   .rope > :global(img) {

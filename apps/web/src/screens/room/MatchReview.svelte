@@ -5,8 +5,10 @@
 
   import Board from '../../components/Board.svelte';
   import Clock from '../../components/Clock.svelte';
+  import Picker from '../../components/Picker.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Sparks from '../../components/Sparks.svelte';
+  import Status from '../../components/Status.svelte';
   import Table from '../../components/Table.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { Replay } from '../../replay/replay.svelte';
@@ -67,6 +69,13 @@
       };
     }),
   );
+  const boards = $derived(
+    sides.map(({ id, name, solved }) => ({
+      id: String(id),
+      title: name,
+      detail: text.progress(solved, replay.total),
+    })),
+  );
   const solved = $derived(
     sharesBoard ? replay.total - replay.remaining : replay.solvesOf(replay.track.id).length,
   );
@@ -85,14 +94,26 @@
   {/snippet}
   {#snippet time()}<Clock time={clock(Math.floor(replay.at / 1000))} />{/snippet}
   {#snippet rail()}
-    <Crowd
-      {sides}
-      label={text.standings}
-      valueOf={({ points, solved }) =>
-        layout.isStacked && !sharesBoard ? numeral(solved) : numeral(points)}
-      chosen={sharesBoard ? undefined : replay.track.id}
-      onpick={sharesBoard ? undefined : ({ id }) => replay.watch(id)}
-    />
+    {#if !sharesBoard && layout.name !== 'wide'}
+      <div class="watched">
+        <Picker
+          toRight
+          label={text.standings}
+          items={boards}
+          value={String(replay.track.id)}
+          onpick={(id) => replay.watch(Number(id))}
+        />
+        <Status>{text.progress(solved, replay.total)}</Status>
+      </div>
+    {:else}
+      <Crowd
+        {sides}
+        label={text.standings}
+        valueOf={({ points }) => numeral(points)}
+        chosen={sharesBoard ? undefined : replay.track.id}
+        onpick={sharesBoard ? undefined : ({ id }) => replay.watch(id)}
+      />
+    {/if}
   {/snippet}
   {#snippet board()}
     <Board play={replay}>
@@ -103,3 +124,20 @@
     <Review {replay} authorOf={({ player }) => teams.nameOf(player ?? -1)} />
   {/snippet}
 </Table>
+
+<style>
+  .watched {
+    max-width: 100%;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .watched {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: calc(12 * var(--u));
+  }
+
+  .watched > :global(:last-child) {
+    flex: none;
+  }
+</style>

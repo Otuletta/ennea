@@ -13,7 +13,7 @@
   interface Props {
     sides: RivalSide[];
     arsenal: Arsenal | null;
-    onpick: (side: RivalSide) => void;
+    onpick?: (side: RivalSide) => void;
   }
 
   let { sides, arsenal, onpick }: Props = $props();
@@ -26,12 +26,18 @@
       data-players={side.players.join(' ')}
       animate:flip={{ duration: 420, easing: cubicOut }}
     >
-      <button disabled={side.isMine} onclick={() => onpick(side)}>
+      <svelte:element
+        this={onpick ? 'button' : 'div'}
+        class="row"
+        role={onpick ? undefined : 'presentation'}
+        disabled={onpick && side.isMine}
+        onclick={onpick && (() => onpick(side))}
+      >
         <span class="name">{side.name}</span>
         <span class="value">
           <Ailment {arsenal} players={side.players}>{side.note || numeral(side.points)}</Ailment>
         </span>
-      </button>
+      </svelte:element>
       <div class="rope">
         <div class="end" style:--reach="{(SHORTEST + (1 - SHORTEST) * side.share) * 100}%">
           <Strip color={side.color} />
@@ -60,7 +66,7 @@
     opacity: 0.5;
   }
 
-  button {
+  .row {
     display: grid;
     width: calc(156 * var(--u));
     text-align: right;
@@ -93,7 +99,7 @@
   }
 
   @media (hover: hover) {
-    button:enabled:hover .name {
+    button.row:enabled:hover .name {
       text-decoration: underline;
       text-decoration-thickness: 1px;
       text-underline-offset: 0.25em;
@@ -111,7 +117,7 @@
       margin: 0 calc(-16 * var(--u)) 0 0;
     }
 
-    button {
+    .row {
       grid-template-columns: minmax(0, 1fr) auto;
       gap: calc(8 * var(--u));
       width: 100%;

@@ -151,7 +151,7 @@
   }
 
   :global([data-layout~='turned']) .calendar {
-    --cell: max(44px, calc(48 * var(--u)));
+    --cell: min(max(44px, calc(48 * var(--u))), calc((100dvh - 48 * var(--u)) / 6));
     --gap: 0px;
 
     top: calc(18 * var(--u));

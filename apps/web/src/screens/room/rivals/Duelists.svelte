@@ -9,7 +9,7 @@
   interface Props {
     match: Match;
     sides: RivalSide[];
-    onpick: (side: RivalSide) => void;
+    onpick?: (side: RivalSide) => void;
   }
 
   let { match, sides, onpick }: Props = $props();
@@ -24,11 +24,12 @@
 
 <div class="sides">
   {#each ordered as side (side.id)}
-    <button
-      class={{ mine: side.isMine }}
-      disabled={side.isMine}
+    <svelte:element
+      this={onpick && !side.isMine ? 'button' : 'div'}
+      class={['side', { mine: side.isMine }]}
+      role={onpick && !side.isMine ? undefined : 'presentation'}
       data-players={side.players.join(' ')}
-      onclick={() => onpick(side)}
+      onclick={onpick && !side.isMine ? () => onpick(side) : undefined}
     >
       <span class="name">{side.name}</span>
       <span class="value">
@@ -36,7 +37,7 @@
           {side.note || numeral(side.points)}
         </Ailment>
       </span>
-    </button>
+    </svelte:element>
   {/each}
 </div>
 
@@ -46,6 +47,7 @@
     inset: 0;
     margin: 0 calc(-16 * var(--u)) 0 calc(-10 * var(--u));
     overflow: hidden;
+    pointer-events: none;
   }
 
   .sides {
@@ -56,7 +58,7 @@
     height: 100%;
   }
 
-  button {
+  .side {
     display: grid;
     max-width: calc(130 * var(--u));
     text-align: left;
@@ -75,7 +77,7 @@
   }
 
   @media (hover: hover) {
-    button:enabled:hover .name {
+    button.side:hover .name {
       text-decoration: underline;
       text-decoration-thickness: 1px;
       text-underline-offset: 0.25em;
@@ -88,27 +90,27 @@
       top: calc(4 * var(--u));
       left: calc(6 * var(--u));
       flex-direction: row;
-      gap: calc(12 * var(--u));
       width: 100%;
       height: auto;
     }
 
-    button {
+    .side {
       display: flex;
       gap: 0.5em;
       min-width: 0;
-      max-width: 50%;
+      max-width: 32%;
       font-size: max(13px, calc(17 * var(--u)));
     }
 
-    button:not(.mine) {
+    .side:not(.mine) {
       flex-direction: row-reverse;
     }
   }
 
   :global([data-layout~='turned']) {
     .strip {
-      bottom: auto;
+      top: auto;
+      bottom: calc(100% + 4 * var(--u));
       left: calc(-50vw + 372 * var(--u));
       height: calc(136 * var(--u));
       margin: 0;
@@ -120,7 +122,7 @@
       height: auto;
     }
 
-    button {
+    .side {
       display: flex;
       justify-content: space-between;
       width: 100%;

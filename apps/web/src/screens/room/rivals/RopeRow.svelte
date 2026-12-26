@@ -85,7 +85,8 @@
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     ul {
-      --rope: calc(72 * var(--u));
+      --free: calc(1.4 * (100cqh - max(46px, 52 * var(--u))));
+      --rope: min(calc(72 * var(--u)), var(--free));
 
       flex-direction: row;
       justify-content: flex-end;
@@ -93,7 +94,7 @@
     }
 
     .full {
-      --rope: calc(58 * var(--u));
+      --rope: min(calc(58 * var(--u)), var(--free));
     }
 
     li {
@@ -106,6 +107,12 @@
 
     .full li {
       width: calc(57 * var(--u));
+    }
+
+    button::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc(50% - 22px)) 0;
     }
 
     button > :global(i) {

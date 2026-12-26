@@ -94,6 +94,7 @@
     display: flex;
     align-items: center;
     gap: calc(7 * var(--u));
+    min-width: 44px;
     max-width: 100%;
     min-height: max(44px, calc(46 * var(--u)));
     font-size: var(--trigger-size, max(15px, calc(25 * var(--u))));
@@ -135,7 +136,13 @@
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) .trigger {
-    gap: calc(4 * var(--u));
+    gap: calc(3 * var(--u));
     font-size: var(--trigger-size, max(15px, calc(18 * var(--u))));
+
+    & > :global(svg) {
+      flex: none;
+      width: 1.3em;
+      height: 1.3em;
+    }
   }
 </style>

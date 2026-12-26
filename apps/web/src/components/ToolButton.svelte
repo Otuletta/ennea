@@ -129,7 +129,7 @@
   }
 
   :global([data-layout~='turned']) button {
-    height: max(38px, calc(48 * var(--u)));
+    height: max(40px, calc(48 * var(--u)));
     border-radius: calc(16 * var(--u));
 
     & span {

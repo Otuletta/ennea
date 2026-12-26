@@ -5,6 +5,7 @@
   import Frame from '../../components/Frame.svelte';
   import MatchOptions from '../../components/MatchOptions.svelte';
   import Pill from '../../components/Pill.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
   import Hanging, { type Hung } from '../../ropes/Hanging.svelte';
   import { text } from '../../text';
@@ -58,7 +59,11 @@
 </script>
 
 <Frame exit={{ label: text.leaveRoom, act: onleave }} tall={panel !== undefined}>
-  {#snippet picture()}<Hanging {ropes} label={text.players} />{/snippet}
+  {#snippet picture()}<Hanging
+      {ropes}
+      label={text.players}
+      foot={layout.isTurned ? undefined : 300}
+    />{/snippet}
 
   {#if panel}
     <div class="panel">{@render panel()}</div>
@@ -85,11 +90,11 @@
   {#snippet actions()}
     {#if !panel}
       {#if room.isHost}
-        <Pill main disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
+        <Pill main whole disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
           {obstacle ?? text.start}
         </Pill>
       {:else}
-        <Pill main={!room.me?.ready} onclick={() => room.toggleReady()}>
+        <Pill whole main={!room.me?.ready} onclick={() => room.toggleReady()}>
           {room.me?.ready ? text.notReady : text.ready}
         </Pill>
       {/if}
@@ -131,6 +136,7 @@
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     .room {
+      grid-template-columns: minmax(0, 1fr);
       justify-items: stretch;
       gap: 0;
       width: auto;

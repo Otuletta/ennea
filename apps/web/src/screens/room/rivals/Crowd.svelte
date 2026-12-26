@@ -32,10 +32,13 @@
       data-players={side.players.join(' ')}
       animate:flip={{ duration: 420, easing: cubicOut }}
     >
-      <button
+      <svelte:element
+        this={onpick ? 'button' : 'div'}
+        class="row"
+        role={onpick ? undefined : 'presentation'}
         aria-pressed={chosen === undefined ? undefined : side.id === chosen}
-        disabled={!onpick || (side.isMine && chosen === undefined)}
-        onclick={() => onpick?.(side)}
+        disabled={onpick && side.isMine && chosen === undefined}
+        onclick={onpick && (() => onpick(side))}
       >
         <span class="name">{side.name}</span>
         <span class="value">
@@ -46,7 +49,7 @@
           width={isRoomy ? 20 : 11}
           height={isRoomy ? 62 : layout.isPhone ? 20 : 26}
         />
-      </button>
+      </svelte:element>
     </li>
   {/each}
 </ul>
@@ -73,7 +76,7 @@
     opacity: 0.55;
   }
 
-  button {
+  .row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     column-gap: calc(12 * var(--u));
@@ -103,7 +106,7 @@
     color: var(--soft);
   }
 
-  .roomy button {
+  .roomy .row {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: calc(18 * var(--u));
 
@@ -125,7 +128,7 @@
   }
 
   @media (hover: hover) {
-    button:enabled:hover .name {
+    button.row:enabled:hover .name {
       text-decoration: underline;
       text-decoration-thickness: 1px;
       text-underline-offset: 0.25em;
@@ -148,11 +151,11 @@
       width: calc(224 * var(--u));
     }
 
-    .paired button {
+    .paired .row {
       column-gap: calc(5 * var(--u));
     }
 
-    button {
+    .row {
       column-gap: calc(9 * var(--u));
     }
 
@@ -176,7 +179,7 @@
       margin-top: calc(2 * var(--u));
     }
 
-    button {
+    .row {
       grid-template-columns: auto minmax(0, 1fr) auto;
       column-gap: calc(7 * var(--u));
       text-align: left;

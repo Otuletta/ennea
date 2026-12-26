@@ -5,6 +5,7 @@
 
   import Frame from '../../components/Frame.svelte';
   import Pill from '../../components/Pill.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { hasSystemKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import { TRAITS } from '../../room/modes';
@@ -17,6 +18,8 @@
   import MatchReview from './MatchReview.svelte';
   import { describeOutcome } from './outcome';
   import Rematch from './Rematch.svelte';
+
+  const MOST_DETAILED = 6;
 
   interface Props {
     room: Room;
@@ -84,7 +87,10 @@
 
   function detailOf(team: number, solved: number, points: number): string {
     if (isDecidedByPoints) return numeral(points);
-    if (mode === 'lines') return text.blocks(match.blockCounts.get(team) ?? 0);
+    if (mode === 'lines') {
+      const blocks = match.blockCounts.get(team) ?? 0;
+      return standings.length > MOST_DETAILED ? numeral(blocks) : text.blocks(blocks);
+    }
     return text.progress(solved, total);
   }
 
@@ -108,7 +114,11 @@
   <MatchReview {room} {match} {recap} {panel} onclose={() => review(false)} />
 {:else}
   <Frame exit={{ label: text.leaveRoom, act: onleave }} tall={panel !== undefined}>
-    {#snippet picture()}<Hanging {ropes} label={text.standings} foot={300} />{/snippet}
+    {#snippet picture()}<Hanging
+        {ropes}
+        label={text.standings}
+        foot={layout.isTurned ? 72 : 300}
+      />{/snippet}
 
     {#if panel}
       <div class="panel">{@render panel()}</div>

@@ -91,13 +91,28 @@
       failed={problem !== ''}
       onanswer={(code) => attempt(() => account.enterWithCode(email.trim(), code))}
     />
-    <Pill disabled={isBusy} onclick={() => askForCode()}>{text.sendAnother}</Pill>
-    <Pill onclick={goBack}>{text.changeEmail}</Pill>
+    <div class="again">
+      <Pill disabled={isBusy} onclick={() => askForCode()}>{text.sendAnother}</Pill>
+      <Pill onclick={goBack}>{text.changeEmail}</Pill>
+    </div>
   {/if}
 </AccountFrame>
 
 <style>
   form {
     display: contents;
+  }
+
+  .again {
+    display: grid;
+    gap: inherit;
+  }
+
+  :global([data-layout~='turned']) .again {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > :global(button) {
+      padding: 0 calc(6 * var(--u));
+    }
   }
 </style>

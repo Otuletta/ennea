@@ -24,9 +24,8 @@
   const space = $derived(layout.isTurned ? 'turned' : layout.isStacked ? 'stacked' : 'wide');
   const open = $derived(match.board.filter(({ kind }) => kind !== 'given').length);
   const best = $derived(Math.max(1, ...match.ranking.map(({ points }) => points)));
-  const sides = $derived<RivalSide[]>(
-    hasRivals ? match.ranking.map(describeSide) : describeTeam(),
-  );
+  const sides = $derived<RivalSide[]>(hasRivals ? match.ranking.map(describeSide) : describeTeam());
+  const pick = $derived(space === 'wide' ? look : undefined);
   const rivals = $derived(sides.filter(({ isMine }) => !isMine));
   const alive = $derived(
     match.ranking.filter(({ eliminated, forfeited }) => !eliminated && !forfeited),
@@ -112,12 +111,20 @@
     {label}
     {valueOf}
     arsenal={match.arsenal}
-    onpick={look}
+    onpick={pick}
   />
+  {@render everyone()}
+{/snippet}
+
+{#snippet everyone()}
+  {#if !pick}
+    <button aria-label={text.players} onclick={() => room.togglePeople()}></button>
+  {/if}
 {/snippet}
 
 {#if mode === 'duel'}
-  <Duelists {match} {sides} onpick={look} />
+  <Duelists {match} {sides} onpick={pick} />
+  {@render everyone()}
 {:else if mode === 'coop'}
   {@render crowd(sides, text.team)}
 {:else if mode === 'sprint' && space === 'stacked'}
@@ -125,13 +132,15 @@
   {@render crowd(sides, text.rivals)}
 {:else if mode === 'conquest'}
   {#if space !== 'turned' && sides.length <= (space === 'wide' ? 5 : 4)}
-    <Strips {sides} arsenal={match.arsenal} onpick={look} />
+    <Strips {sides} arsenal={match.arsenal} onpick={pick} />
+    {@render everyone()}
   {:else}
     {@render crowd(sides, text.standings)}
   {/if}
 {:else if mode === 'lines'}
   {#if space !== 'turned' && sides.length <= (space === 'wide' ? 6 : 4)}
-    <BlockRows {sides} most={BLOCKS_TO_WIN} arsenal={match.arsenal} onpick={look} />
+    <BlockRows {sides} most={BLOCKS_TO_WIN} arsenal={match.arsenal} onpick={pick} />
+    {@render everyone()}
   {:else}
     {@render crowd(sides, text.standings)}
   {/if}
@@ -146,3 +155,10 @@
 {:else}
   {@render crowd(rivals, text.rivals)}
 {/if}
+
+<style>
+  button {
+    position: absolute;
+    inset: 0;
+  }
+</style>

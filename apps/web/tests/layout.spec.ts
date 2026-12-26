@@ -186,12 +186,12 @@ test('the friends fit every window', async ({ page }) => {
   await expectToFit(page, 'friends');
   await page.getByRole('button', { name: /^Maximiliano/ }).click();
   await expectToFit(page, 'a friend');
-  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Agregar amigo' }).click();
   await expectToFit(page, 'adding a friend');
-  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Invitar a Leo' }).click();
-  await page.getByRole('button', { name: 'Invitar amigos' }).click();
+  await page.getByRole('button', { name: 'Invitar', exact: true }).click();
   await expectToFit(page, 'inviting');
 });
 

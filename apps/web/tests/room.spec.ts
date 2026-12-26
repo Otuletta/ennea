@@ -120,7 +120,7 @@ test('whoever is last when time runs out is eliminated and can watch', async ({ 
   });
   await expect(ana.page.getByText('Puesto 1 de 3')).toBeVisible();
 
-  await leo.press('Salir de la sala');
+  await leo.leaveMatch();
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(mar.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
 });

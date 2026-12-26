@@ -18,11 +18,11 @@
     color: var(--wrong);
   }
 
-  :global(.shared) .time {
+  :global([data-layout='wide'] main.shared) .time {
     --time: 56;
   }
 
-  :global(.shared.plain) .time {
+  :global([data-layout='wide'] main.shared.plain) .time {
     --time: 104;
   }
 

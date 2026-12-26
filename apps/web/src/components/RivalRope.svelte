@@ -29,6 +29,7 @@
 
 <style>
   .rival {
+    width: calc(156 * var(--u));
     text-align: right;
     line-height: 1.3;
     transition: opacity 0.4s ease;
@@ -41,6 +42,10 @@
   .rope {
     width: var(--rope, calc(190 * var(--u)));
     margin-left: calc(156 * var(--u) - var(--rope, calc(190 * var(--u))));
+  }
+
+  .who {
+    margin-left: calc(-52 * var(--u));
   }
 
   b {
@@ -62,6 +67,7 @@
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     .rival {
+      width: auto;
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -76,6 +82,7 @@
 
     .who {
       min-width: 0;
+      margin: 0;
     }
 
     b {
@@ -107,6 +114,7 @@
 
     & small {
       position: absolute;
+      top: 0;
       overflow: hidden;
       width: 1px;
       height: 1px;
@@ -116,7 +124,12 @@
 
   :global([data-layout~='turned']) {
     .rival {
+      width: auto;
       text-align: left;
+    }
+
+    .who {
+      margin: 0;
     }
 
     .rope {
