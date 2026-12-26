@@ -12,7 +12,7 @@
   import Scene from '../../components/Scene.svelte';
   import { today } from '../../daily/calendar';
   import { dailyRecord } from '../../daily/record.svelte';
-  import { LEVELS, text } from '../../text/es';
+  import { LEVELS, text } from '../../text';
   import AccountCorner from './AccountCorner.svelte';
   import Records from './Records.svelte';
 

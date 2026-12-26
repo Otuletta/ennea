@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
   import RoomPanel from '../RoomPanel.svelte';
   import KickQuestion from './KickQuestion.svelte';
   import PeopleList from './PeopleList.svelte';

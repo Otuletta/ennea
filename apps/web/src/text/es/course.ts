@@ -1,7 +1,7 @@
-import { COURSE, LESSONS, type Technique } from '@sudoku/model';
+import { EXERCISES, LESSONS, type Technique } from '@sudoku/model';
 
-import { EXERCISES } from '../lessons/lesson-game.svelte';
-import { LEVELS } from './es';
+import { levelOf, stageOf } from '../stages';
+import { LEVELS } from './general';
 import { techniqueName } from './lessons';
 
 const SUMMARIES: Partial<Record<Technique, string>> = {
@@ -36,19 +36,18 @@ const LONGER_NAMES: Partial<Record<Technique, string>> = {
 
 const total = LESSONS.length;
 
-export const stageOf = (lesson: Technique) => LESSONS.indexOf(lesson) + 1;
-
 export const courseText = {
   learn: 'Aprender',
   title: 'Camino',
   progress: (learnt: number) =>
     learnt === total ? `Ya sabes las ${total} técnicas.` : `Sabes ${learnt} de ${total} técnicas.`,
   howItWorks: 'Cada etapa enseña una técnica y abre la siguiente.',
-  goal: (isWon: boolean) => (isWon ? 'Camino completo' : 'Final del camino'),
+  goal: (isWon: boolean): string => (isWon ? 'Camino completo' : 'Final del camino'),
 
   name: (lesson: Technique) => LONGER_NAMES[lesson] ?? techniqueName(lesson),
   summary: (lesson: Technique) => SUMMARIES[lesson] ?? '',
-  stage: (lesson: Technique) => `Etapa ${stageOf(lesson)} de ${total}, ${levelOf(lesson)}`,
+  stage: (lesson: Technique) =>
+    `Etapa ${stageOf(lesson)} de ${total}, ${LEVELS[levelOf(lesson)].toLowerCase()}`,
   state: (lesson: Technique, isLearnt: boolean, isOpen: boolean) => {
     const state = isLearnt ? 'aprendida' : isOpen ? 'abierta' : 'cerrada';
     return `Etapa ${stageOf(lesson)}, ${courseText.name(lesson)}, ${state}`;
@@ -81,8 +80,3 @@ export const courseText = {
         : `Se abre la etapa ${stageOf(lesson) + 1}.`,
   }),
 };
-
-function levelOf(lesson: Technique): string {
-  const { level } = COURSE.find(({ techniques }) => techniques.includes(lesson))!;
-  return LEVELS[level].toLowerCase();
-}

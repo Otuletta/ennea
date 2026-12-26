@@ -4,7 +4,7 @@
   import Icon from '../../../components/Icon.svelte';
   import { layout } from '../../../layout/layout.svelte';
   import type { Talk } from '../../../room/talk.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
 
   let { talk, disabled }: { talk: Talk; disabled: boolean } = $props();
 

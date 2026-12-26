@@ -12,8 +12,7 @@
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { learntLessons } from '../../lessons/learnt.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { courseText, stageOf } from '../../text/course';
-  import { text } from '../../text/es';
+  import { courseText, stageOf, text } from '../../text';
   import CoursePath from './CoursePath.svelte';
   import StageCard from './StageCard.svelte';
 

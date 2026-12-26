@@ -1,6 +1,6 @@
 import type { Player, PlayerId, Roster, TeamId } from '@sudoku/model';
 
-import { list } from '../text/lists';
+import { list } from '../text';
 
 const TINTS = 16;
 

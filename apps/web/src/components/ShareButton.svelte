@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
 
   let { isCopied, onshare }: { isCopied: boolean; onshare: () => void } = $props();
 </script>

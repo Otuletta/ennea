@@ -11,8 +11,7 @@
   import { dailyGame, hasDailyGame } from '../../daily/daily-game.svelte';
   import { dailyRecord } from '../../daily/record.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { dailyText } from '../../text/daily';
-  import { text } from '../../text/es';
+  import { dailyText, text } from '../../text';
   import Medal from './Medal.svelte';
   import MonthGrid from './MonthGrid.svelte';
 
@@ -26,7 +25,7 @@
   const savedOn = $derived([...streak.forgiven].find((day) => monthOf(day) === thisMonth) ?? null);
   const isSolved = $derived(dailyRecord.has(day));
   const isStarted = $derived(hasDailyGame(day));
-  const verb = $derived(isSolved ? 'Ver' : isStarted ? 'Seguir' : 'Jugar');
+  const purpose = $derived(isSolved ? 'see' : isStarted ? 'resume' : 'play');
 
   function play() {
     dailyGame(day)?.resume();
@@ -50,7 +49,7 @@
       {#if isSolved && !isStarted}
         <Pill large disabled>{dailyText.isSolved(day)}</Pill>
       {:else}
-        <Pill large main onclick={play}>{dailyText.open(day, day === now, verb)}</Pill>
+        <Pill large main onclick={play}>{dailyText.open(day, day === now, purpose)}</Pill>
       {/if}
     </Actions>
   {/snippet}

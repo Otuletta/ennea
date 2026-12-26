@@ -1,11 +1,11 @@
+import { EXERCISES } from '@sudoku/model';
+
 import { account } from '../account/account.svelte';
 import { Session, type GameEvent, type Technique } from '../engine';
 import { CELLS } from '../play/cells';
 import type { Phase } from '../play/play.svelte';
 import { SessionGame } from '../play/session-game.svelte';
 import { learntLessons } from './learnt.svelte';
-
-export const EXERCISES = 3;
 
 export type Verdict = 'shown' | 'proven' | 'strayed' | 'missed';
 export type Help = 'example' | 'hint';

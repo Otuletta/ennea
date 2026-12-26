@@ -1,6 +1,6 @@
 <script lang="ts">
   import { pathOf } from '../navigation/router.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
 </script>
 
 <a href={pathOf({ screen: 'privacy' })} target="_blank">{text.privacy}</a>

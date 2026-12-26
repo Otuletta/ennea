@@ -3,7 +3,7 @@
   import { land, dissolve } from '../../../components/transitions';
   import { columnOf, rowOf } from '../../../play/cells';
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import { powersText as text } from '../../../text/powers';
+  import { powersText as text } from '../../../text';
 
   const FUSE = 20_000;
 

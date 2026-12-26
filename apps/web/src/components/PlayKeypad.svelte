@@ -1,7 +1,7 @@
 <script lang="ts">
   import { DIGITS } from '../play/cells';
   import type { Play } from '../play/play.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import Keypad, { FULL_KEY } from './Keypad.svelte';
 
   const COMPLETE = 0.74;

@@ -1,4 +1,4 @@
-import { CONTACT, type Access, type ReportReason } from '@sudoku/model';
+import { CONTACT, type Access, type Language, type ReportReason } from '@sudoku/model';
 
 import type { Mail } from './mail';
 
@@ -25,16 +25,28 @@ export interface Complaint {
   lines: string[];
 }
 
-export function codeLetter(to: string, code: string): Mail {
-  return {
-    to,
+const CODE_LETTERS: Record<Language, (code: string) => { subject: string; lines: string[] }> = {
+  es: (code) => ({
     subject: `${code} es tu código de ennea`,
-    text: [
+    lines: [
       `Tu código para entrar en ennea es ${code}.`,
       'Caduca en 10 minutos.',
       'Si no lo has pedido tú, puedes ignorar este correo.',
-    ].join('\n\n'),
-  };
+    ],
+  }),
+  en: (code) => ({
+    subject: `${code} is your ennea code`,
+    lines: [
+      `Your code to sign in to ennea is ${code}.`,
+      'It expires in 10 minutes.',
+      'If you did not ask for it, you can ignore this email.',
+    ],
+  }),
+};
+
+export function codeLetter(to: string, code: string, language: Language): Mail {
+  const { subject, lines } = CODE_LETTERS[language](code);
+  return { to, subject, text: lines.join('\n\n') };
 }
 
 export function reportLetter(complaint: Complaint): Mail {

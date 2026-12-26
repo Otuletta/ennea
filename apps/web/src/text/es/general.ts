@@ -10,7 +10,7 @@ import type {
   SignInWay,
 } from '@sudoku/model';
 
-import { count, list } from './lists';
+import { count, list, numeral } from './formats';
 
 export const LEVELS: Record<Level, string> = {
   beginner: 'Principiante',
@@ -93,6 +93,7 @@ export const COPY_LABELS = {
 };
 
 export const text = {
+  description: 'Sudokus graduados por lo que cuesta resolverlos.',
   newGame: 'Nueva partida',
   losesProgress: 'La partida actual se perderá.',
   mistakeLimit: 'Límite de fallos',
@@ -208,7 +209,7 @@ export const text = {
   noFriends: 'Aún no tienes amigos',
   onlineNow: (friends: number) => `${friends} en línea`,
   nameless: 'Sin nombre',
-  personStatus: ({ bond, isOnline }: Person) => {
+  personStatus: ({ bond, isOnline }: Person): string => {
     if (bond === 'asks') return 'Solicitud';
     if (bond === 'asked') return 'Pendiente';
     return isOnline ? 'En línea' : 'Desconectado';
@@ -240,6 +241,7 @@ export const text = {
 
   account: 'Cuenta',
   signIn: 'Entrar en tu cuenta',
+  entrance: 'Entrar',
   hello: 'Hola',
   chooseName: '¿Qué nombre quieres que se vea?',
   whoSeesName: 'Lo verán tus amigos y quien juegue contigo. Puedes cambiarlo cuando quieras.',
@@ -356,7 +358,7 @@ export const text = {
   fewPoints: (points: number) => `${numeral(points)} pts`,
   total: ({ total, time }: Score) =>
     `${count(total, 'punto', 'puntos')}${time > 0 ? `, ${numeral(time)} por el tiempo` : ''}`,
-  pointsUnit: (points: number) => (points === 1 ? 'punto' : 'puntos'),
+  pointsUnit: (points: number): string => (points === 1 ? 'punto' : 'puntos'),
   blocks: (blocks: number) => count(blocks, 'bloque', 'bloques'),
   lead: (points: number) => {
     if (points === 0) return 'Igualados';
@@ -421,22 +423,3 @@ export const text = {
   digit: (digit: number, left: number) =>
     left === 0 ? `${digit}, completo` : `${digit}, ${left === 1 ? 'falta' : 'faltan'} ${left}`,
 };
-
-const numerals = new Intl.NumberFormat('es');
-
-export function numeral(value: number): string {
-  return numerals.format(value);
-}
-
-export function clock(seconds: number): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  const rest = pad(seconds % 60);
-  return hours > 0 ? `${hours}:${pad(minutes)}:${rest}` : `${minutes}:${rest}`;
-}
-
-export function duration(milliseconds: number): string {
-  const seconds = Math.round(milliseconds / 1000);
-  return seconds < 60 ? `${seconds} s` : clock(seconds);
-}

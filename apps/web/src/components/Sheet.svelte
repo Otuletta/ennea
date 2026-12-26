@@ -4,7 +4,7 @@
 
   import Horizon from '../layout/Horizon.svelte';
   import { layout } from '../layout/layout.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import RoundButton from './RoundButton.svelte';
   import { rise } from './transitions';
 

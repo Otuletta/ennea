@@ -6,6 +6,7 @@
   import Avatar from '../../components/Avatar.svelte';
   import Dropdown from '../../components/Dropdown.svelte';
   import Icon from '../../components/Icon.svelte';
+  import LanguageButton from '../../components/LanguageButton.svelte';
   import LimitPicker from '../../components/LimitPicker.svelte';
   import Logo from '../../components/Logo.svelte';
   import PrivacyLink from '../../components/PrivacyLink.svelte';
@@ -20,8 +21,7 @@
   import Relief from '../../relief/Relief.svelte';
   import { discardGame, startGame, unfinishedGame } from '../../solo/current-game.svelte';
   import { chosenLevel, chosenLimit } from '../../solo/preferences.svelte';
-  import { courseText } from '../../text/course';
-  import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
+  import { LEVELS, LEVEL_DETAILS, courseText, text } from '../../text';
   import LevelPicker from './LevelPicker.svelte';
   import PlayButton from './PlayButton.svelte';
   import ResumePill from './ResumePill.svelte';
@@ -130,6 +130,7 @@
       {@render ways()}
     {/if}
     <AccountButton />
+    <LanguageButton />
     <ThemeButton />
   </div>
 

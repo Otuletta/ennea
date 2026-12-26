@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Stall } from '../../engine';
-  import { duration, text } from '../../text/es';
+  import { duration, text } from '../../text';
 
   let { stall }: { stall: Stall } = $props();
 </script>

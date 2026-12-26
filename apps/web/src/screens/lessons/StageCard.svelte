@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Technique } from '@sudoku/model';
 
-  import { courseText } from '../../text/course';
+  import { courseText } from '../../text';
 
   let { lesson }: { lesson: Technique } = $props();
 </script>

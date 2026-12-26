@@ -3,7 +3,7 @@
 
   import { account } from '../account/account.svelte';
   import { identity } from '../room/identity.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
 </script>
 
 <label>

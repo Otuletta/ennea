@@ -1,18 +1,18 @@
 <script lang="ts">
   import type { Mode } from '@sudoku/model';
 
-  import { MODES, MODE_DETAILS, text } from '../text/es';
+  import { MODES, MODE_DETAILS, text } from '../text';
   import Choices from './Choices.svelte';
 
-  const ITEMS = Object.entries(MODES).map(([id, title]) => ({ id: id as Mode, title }));
-
   let { first = 'race', onpick }: { first?: Mode; onpick: (mode: Mode) => void } = $props();
+
+  const items = $derived(Object.entries(MODES).map(([id, title]) => ({ id: id as Mode, title })));
 </script>
 
 <Choices
-  items={ITEMS}
+  {items}
   label={text.modes}
-  first={ITEMS.findIndex(({ id }) => id === first)}
+  first={items.findIndex(({ id }) => id === first)}
   dense
   onpick={({ id }) => onpick(id)}
 >

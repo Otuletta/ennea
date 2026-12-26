@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import { dissolve, land } from '../../components/transitions';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { onresume }: { onresume: () => void } = $props();
 </script>

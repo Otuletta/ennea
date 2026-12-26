@@ -5,7 +5,7 @@
   import Icon from '../../../components/Icon.svelte';
   import type { IconName } from '../../../components/icons';
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
 
   interface Choice {
     icon: IconName;

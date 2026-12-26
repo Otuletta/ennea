@@ -1,9 +1,11 @@
 import type { Run } from '@sudoku/model';
 
-import type { Level } from '../engine';
-import { LEVELS, clock, text } from './es';
+import type { Level } from '../../engine';
+import { timeOf } from '../formats';
+import { count } from './formats';
+import { LEVELS, text } from './general';
 
-const casillas = (cells: number) => `${cells} ${cells === 1 ? 'casilla' : 'casillas'}`;
+const casillas = (cells: number) => count(cells, 'casilla', 'casillas');
 
 export const challengeText = {
   challenge: 'Retar',
@@ -42,7 +44,3 @@ export const challengeText = {
   beaten: (margin: number, name: string | null) =>
     `${name ?? 'La partida grabada'} tardó ${timeOf(margin)} menos.`,
 };
-
-export function timeOf(milliseconds: number): string {
-  return clock(Math.floor(milliseconds / 1000));
-}

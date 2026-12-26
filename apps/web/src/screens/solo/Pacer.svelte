@@ -2,8 +2,7 @@
   import type { RacedGame } from '../../challenge/raced-game.svelte';
   import MiniBoard from '../../components/MiniBoard.svelte';
   import { CELLS } from '../../play/cells';
-  import { challengeText } from '../../text/challenge';
-  import { text } from '../../text/es';
+  import { challengeText, text } from '../../text';
 
   const TINT = 'var(--tint-0)';
 

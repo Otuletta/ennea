@@ -1,8 +1,7 @@
 <script lang="ts">
   import Scoreboard, { type ScoreboardRow } from '../../components/Scoreboard.svelte';
   import type { Week } from '../../friends/week.svelte';
-  import { numeral, text } from '../../text/es';
-  import { weekText } from '../../text/week';
+  import { numeral, text, weekText } from '../../text';
 
   let { week }: { week: Week } = $props();
 

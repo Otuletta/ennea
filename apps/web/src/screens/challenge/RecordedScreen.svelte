@@ -2,7 +2,7 @@
   import { recordedGame } from '../../challenge/recorded';
   import Pill from '../../components/Pill.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import SoloScreen from '../solo/SoloScreen.svelte';
 
   const game = recordedGame();

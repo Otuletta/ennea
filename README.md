@@ -146,13 +146,19 @@ Nobody needs one to play, alone or online. An account keeps the name, the result
 
 There are three ways in: Google, Apple and a six digit code sent by email. There are no passwords. The app only offers the ways whose keys are set, and accounts that share a verified email are the same account. Whoever enters for the first time chooses the name that others will see. Players can delete their account, and their results and friends go with it.
 
-Accounts keep as little as possible: the server throws away the keys and the picture that come from Google or Apple, and stores neither the address nor the browser of a session. The [privacy page](apps/web/src/text/privacy.ts) at `/privacidad` tells players what is kept, so it has to change whenever that does.
+Accounts keep as little as possible: the server throws away the keys and the picture that come from Google or Apple, and stores neither the address nor the browser of a session. The privacy page at `/privacy`, written in [English](apps/web/src/text/en/privacy.ts) and [Spanish](apps/web/src/text/es/privacy.ts), tells players what is kept, so both have to change whenever that does.
 
 Every account has a friend number of nine digits and a link that carries it. Whoever gets either can send a request, which has to be accepted. Friends see each other's name and whether they are online, never an email, and can invite each other to a room. An invitation lasts 10 minutes and shows up on whatever screen the friend is on, except inside another room.
 
 Friends also share a weekly table, from Monday to Sunday at midnight UTC. It adds up the points of every online match and of every game won alone, and the winner of the last week stays on top until the next one ends.
 
 [Better Auth](https://better-auth.com) handles the sessions.
+
+## Languages
+
+The game speaks English and Spanish. It starts in the first of the two that the browser asks for, or in English, and a button changes it at once, without interrupting a game. Addresses are translated too, and a link in either language opens the same screen. The email with the code to sign in comes in the language of whoever asks for it.
+
+Every text lives in [`apps/web/src/text`](apps/web/src/text), with a folder for each language, and the type checker refuses a language with something missing. To add one, put its code in [`language.ts`](packages/model/src/language.ts), then write its folder, its addresses in the [router](apps/web/src/navigation/router.svelte.ts), its name in the [button](apps/web/src/components/LanguageButton.svelte) and its [letter](apps/server/src/mail/letters.ts).
 
 ## Running it
 

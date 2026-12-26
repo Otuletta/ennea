@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
 
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { milliseconds, thawed }: { milliseconds: number; thawed: number } = $props();
 

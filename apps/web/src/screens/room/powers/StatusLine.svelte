@@ -2,7 +2,7 @@
   import Icon from '../../../components/Icon.svelte';
   import type { IconName } from '../../../components/icons';
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import { BOOSTS, powersText as text } from '../../../text/powers';
+  import { BOOSTS, powersText as text } from '../../../text';
 
   let { arsenal }: { arsenal: Arsenal } = $props();
 

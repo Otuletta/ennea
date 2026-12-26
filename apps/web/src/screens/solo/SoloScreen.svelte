@@ -24,9 +24,7 @@
   import { Replay } from '../../replay/replay.svelte';
   import { soloCommand } from '../../solo/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { challengeText } from '../../text/challenge';
-  import { dailyText } from '../../text/daily';
-  import { text } from '../../text/es';
+  import { challengeText, dailyText, text } from '../../text';
   import { transition } from '../../theme/transition';
   import HintPills from './HintPills.svelte';
   import Pacer from './Pacer.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { columnOf, rowOf } from '../play/cells';
   import type { Spark, Sparks } from '../play/sparks.svelte';
-  import { techniqueName } from '../text/lessons';
+  import { techniqueName } from '../text';
 
   const LIFETIME: Record<Spark['kind'], number> = { glint: 1_100, award: 1_400, ping: 2_000 };
   const NOTABLE = 30;

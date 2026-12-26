@@ -5,8 +5,7 @@
   import type { Moment } from '../../replay/moments';
   import type { Replay } from '../../replay/replay.svelte';
   import type { Solved } from '../../replay/track';
-  import { clock, duration, text } from '../../text/es';
-  import { explain, techniqueName } from '../../text/lessons';
+  import { clock, duration, explain, techniqueName, text } from '../../text';
   import MomentList from './MomentList.svelte';
 
   interface Props {

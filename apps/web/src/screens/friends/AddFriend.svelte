@@ -5,7 +5,7 @@
   import CodeSlots from '../../components/CodeSlots.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import type { FriendDesk } from './friend-desk.svelte';
 
   let { desk }: { desk: FriendDesk } = $props();

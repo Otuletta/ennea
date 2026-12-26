@@ -1,5 +1,5 @@
 import type { Room } from '../../../room/room.svelte';
-import { text } from '../../../text/es';
+import { text } from '../../../text';
 
 export function chatEntry({ isChatty, talk }: Room) {
   if (!isChatty) return { icon: 'smile', name: text.reactions, label: text.reactions } as const;

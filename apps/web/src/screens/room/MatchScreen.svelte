@@ -17,7 +17,7 @@
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
   import { TRAITS } from '../../room/modes';
-  import { LEVELS, MODES, clock, text } from '../../text/es';
+  import { LEVELS, MODES, clock, text } from '../../text';
   import ChatButton from './chat/ChatButton.svelte';
   import { chatEntry } from './chat/entry';
   import { describeOutcome } from './outcome';

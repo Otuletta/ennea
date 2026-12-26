@@ -1,7 +1,7 @@
 <script lang="ts">
   import { layout } from '../layout/layout.svelte';
   import { router } from '../navigation/router.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import Actions from './Actions.svelte';
   import Logo from './Logo.svelte';
   import Pill from './Pill.svelte';

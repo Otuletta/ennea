@@ -1,20 +1,24 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+
   import Badge from './Badge.svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
 
   interface Props {
-    icon: IconName;
+    icon?: IconName;
     label: string;
     badge?: number;
     onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
+    children?: Snippet;
   }
 
-  let { icon, label, badge = 0, onclick }: Props = $props();
+  let { icon, label, badge = 0, onclick, children }: Props = $props();
 </script>
 
 <button aria-label={label} title={label} {onclick}>
-  <Icon name={icon} size={22} />
+  {#if icon}<Icon name={icon} size={22} />{/if}
+  {@render children?.()}
   {#if badge > 0}<Badge amount={badge} />{/if}
 </button>
 

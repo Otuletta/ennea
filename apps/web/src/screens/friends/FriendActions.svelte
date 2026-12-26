@@ -4,8 +4,7 @@
   import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
   import { layout } from '../../layout/layout.svelte';
-  import { text } from '../../text/es';
-  import { weekText } from '../../text/week';
+  import { text, weekText } from '../../text';
   import type { FriendDesk } from './friend-desk.svelte';
 
   interface Props {

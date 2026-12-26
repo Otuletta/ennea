@@ -11,7 +11,7 @@
   import { nearest } from '../../room/nearest';
   import type { Room } from '../../room/room.svelte';
   import { OWN_TINT } from '../../room/teams';
-  import { numeral, text } from '../../text/es';
+  import { numeral, text } from '../../text';
   import BlockMap from './BlockMap.svelte';
   import Ailment from './powers/Ailment.svelte';
   import Ranking from './Ranking.svelte';

@@ -16,8 +16,7 @@
   import { router } from '../../navigation/router.svelte';
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
-  import { text } from '../../text/es';
-  import { weekText } from '../../text/week';
+  import { text, weekText } from '../../text';
   import AccountGate from './AccountGate.svelte';
   import AddFriend from './AddFriend.svelte';
   import FriendActions from './FriendActions.svelte';

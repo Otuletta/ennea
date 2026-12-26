@@ -1,7 +1,7 @@
 <script lang="ts">
   import { account } from '../account/account.svelte';
   import { router } from '../navigation/router.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import RoundButton from './RoundButton.svelte';
 </script>
 

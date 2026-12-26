@@ -4,7 +4,7 @@
   import CodeField from '../../components/CodeField.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
   import { rise } from '../../components/transitions';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { failed, onanswer }: { failed: boolean; onanswer: (code: string) => void } = $props();
 

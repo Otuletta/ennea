@@ -1,6 +1,13 @@
-import { CHALLENGE_CODE_LENGTH, CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
+import {
+  CHALLENGE_CODE_LENGTH,
+  CODE_LENGTH,
+  FRIEND_NUMBER_LENGTH,
+  LANGUAGES,
+  type Language,
+} from '@sudoku/model';
 
 import { isoOf, playableDay } from '../daily/calendar';
+import { language } from '../text/language.svelte';
 import { transition } from '../theme/transition';
 
 type Place =
@@ -23,25 +30,43 @@ export type Route =
   | { screen: 'friends'; number?: string }
   | { screen: 'room' | 'challenge'; code: string };
 
-const PATHS: Record<Place, string> = {
-  home: '/',
-  solo: '/solo',
-  daily: '/diario',
-  calendar: '/diario/calendario',
-  course: '/aprender',
-  online: '/online',
-  search: '/online/buscar',
-  recorded: '/online/grabada',
-  friends: '/amigos',
-  account: '/cuenta',
-  privacy: '/privacidad',
+const PATHS: Record<Language, Record<Place, string>> = {
+  es: {
+    home: '/',
+    solo: '/solo',
+    daily: '/diario',
+    calendar: '/diario/calendario',
+    course: '/aprender',
+    online: '/online',
+    search: '/online/buscar',
+    recorded: '/online/grabada',
+    friends: '/amigos',
+    account: '/cuenta',
+    privacy: '/privacidad',
+  },
+  en: {
+    home: '/',
+    solo: '/solo',
+    daily: '/daily',
+    calendar: '/daily/calendar',
+    course: '/learn',
+    online: '/online',
+    search: '/online/search',
+    recorded: '/online/recorded',
+    friends: '/friends',
+    account: '/account',
+    privacy: '/privacy',
+  },
 };
+const CHALLENGE: Record<Language, string> = { es: '/reto', en: '/challenge' };
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
-const FRIEND_PATH = new RegExp(`^${PATHS.friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`);
-const DAY_PATH = new RegExp(`^${PATHS.daily}/(\\d{4}-\\d{2}-\\d{2})$`);
-const LESSON_PATH = new RegExp(`^${PATHS.course}/([1-9]\\d?)$`);
-const CHALLENGE_PATH = new RegExp(`^/reto/([1-9]{${CHALLENGE_CODE_LENGTH}})$`);
+const DEEP_PATHS = LANGUAGES.map((language) => ({
+  friend: new RegExp(`^${PATHS[language].friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`),
+  day: new RegExp(`^${PATHS[language].daily}/(\\d{4}-\\d{2}-\\d{2})$`),
+  lesson: new RegExp(`^${PATHS[language].course}/([1-9]\\d?)$`),
+  challenge: new RegExp(`^${CHALLENGE[language]}/([1-9]{${CHALLENGE_CODE_LENGTH}})$`),
+}));
 
 const RETURN_KEY = 'sudoku.return';
 
@@ -76,6 +101,10 @@ class Router {
     sessionStorage.removeItem(RETURN_KEY);
   }
 
+  translate(): void {
+    history.replaceState(null, '', pathOf(parse(location.pathname)));
+  }
+
   sync(): void {
     this.#show(parse(location.pathname));
   }
@@ -88,25 +117,33 @@ class Router {
 function parse(path: string): Route {
   const code = ROOM_PATH.exec(path)?.[1];
   if (code) return { screen: 'room', code };
-  const challenge = CHALLENGE_PATH.exec(path)?.[1];
+  const places = Object.keys(PATHS.es) as Place[];
+  const place = places.find((place) =>
+    LANGUAGES.some((language) => PATHS[language][place] === path),
+  );
+  if (place) return { screen: place };
+  return DEEP_PATHS.map((paths) => parseDeep(path, paths)).find(Boolean) ?? { screen: 'home' };
+}
+
+function parseDeep(path: string, paths: (typeof DEEP_PATHS)[number]): Route | null {
+  const challenge = paths.challenge.exec(path)?.[1];
   if (challenge) return { screen: 'challenge', code: challenge };
-  const number = FRIEND_PATH.exec(path)?.[1];
+  const number = paths.friend.exec(path)?.[1];
   if (number) return { screen: 'friends', number };
-  const day = playableDay(DAY_PATH.exec(path)?.[1] ?? '');
+  const day = playableDay(paths.day.exec(path)?.[1] ?? '');
   if (day !== null) return { screen: 'daily', day };
-  const stage = LESSON_PATH.exec(path)?.[1];
-  if (stage) return { screen: 'lesson', stage: Number(stage) };
-  const places = Object.keys(PATHS) as Place[];
-  return { screen: places.find((place) => PATHS[place] === path) ?? 'home' };
+  const stage = paths.lesson.exec(path)?.[1];
+  return stage ? { screen: 'lesson', stage: Number(stage) } : null;
 }
 
 export function pathOf(route: Route): string {
+  const paths = PATHS[language.current];
   if (route.screen === 'room') return `/${route.code}`;
-  if (route.screen === 'challenge') return `/reto/${route.code}`;
-  if (route.screen === 'lesson') return `${PATHS.course}/${route.stage}`;
-  if (route.screen === 'friends' && route.number) return `${PATHS.friends}/${route.number}`;
-  if (route.screen === 'daily' && route.day) return `${PATHS.daily}/${isoOf(route.day)}`;
-  return PATHS[route.screen];
+  if (route.screen === 'challenge') return `${CHALLENGE[language.current]}/${route.code}`;
+  if (route.screen === 'lesson') return `${paths.course}/${route.stage}`;
+  if (route.screen === 'friends' && route.number) return `${paths.friends}/${route.number}`;
+  if (route.screen === 'daily' && route.day) return `${paths.daily}/${isoOf(route.day)}`;
+  return paths[route.screen];
 }
 
 export function addressOf(route: Route): string {

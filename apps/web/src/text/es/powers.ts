@@ -1,11 +1,7 @@
 import type { Boost, Hazard } from '@sudoku/model';
 
-import { count } from './lists';
-
-export interface Description {
-  name: string;
-  detail: string;
-}
+import type { Description } from '../shapes';
+import { count } from './formats';
 
 export const HAZARDS: Record<Hazard, Description> = {
   burn: { name: 'Quemadura', detail: 'Pierdes un número cada 4 s. Acierta uno y se apaga.' },

@@ -39,6 +39,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: VIEWPORT } },
   ],
   use: {
+    locale: 'es-ES',
     baseURL: `http://localhost:${PORT}`,
     actionTimeout: 4_000,
     trace: { mode: 'retain-on-failure', screenshots: false },

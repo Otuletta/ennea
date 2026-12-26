@@ -13,8 +13,7 @@
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { COPY_LABELS, LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
-  import { powersText } from '../../text/powers';
+  import { COPY_LABELS, LEVELS, MODES, MODE_DETAILS, powersText, text } from '../../text';
   import ChatButton from './chat/ChatButton.svelte';
   import CopyCode from './CopyCode.svelte';
   import InviteList from './InviteList.svelte';

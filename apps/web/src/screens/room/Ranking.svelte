@@ -18,7 +18,7 @@
   import { cubicOut } from 'svelte/easing';
 
   import type { Arsenal } from '../../room/arsenal.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import Ailment from './powers/Ailment.svelte';
 
   interface Props {

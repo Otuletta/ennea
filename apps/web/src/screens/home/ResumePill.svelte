@@ -2,7 +2,7 @@
   import Icon from '../../components/Icon.svelte';
   import { dissolve, rise } from '../../components/transitions';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { LEVELS, clock, text } from '../../text/es';
+  import { LEVELS, clock, text } from '../../text';
 
   interface Props {
     game: SoloGame;

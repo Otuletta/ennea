@@ -5,7 +5,7 @@
   import Pill from '../../components/Pill.svelte';
   import type { LessonGame } from '../../lessons/lesson-game.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { courseText, stageOf } from '../../text/course';
+  import { courseText, stageOf } from '../../text';
 
   let { game }: { game: LessonGame } = $props();
 

@@ -3,7 +3,7 @@
   import Pill from '../../components/Pill.svelte';
   import { rise } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { advice }: { advice: string } = $props();
 </script>

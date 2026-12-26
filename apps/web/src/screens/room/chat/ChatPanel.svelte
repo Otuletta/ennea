@@ -4,7 +4,7 @@
   import { layout } from '../../../layout/layout.svelte';
   import { viewport } from '../../../layout/viewport.svelte';
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
   import RoomPanel from '../RoomPanel.svelte';
   import ChatForm from './ChatForm.svelte';
   import Conversation from './Conversation.svelte';

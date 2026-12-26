@@ -7,14 +7,10 @@
   import type { CodeEntry } from '../../components/code-entry.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
-  const ITEMS = [
-    { id: 'search', title: text.findMatch, detail: text.searchDetail },
-    { id: 'create', title: text.createRoom, detail: text.createDetail },
-    { id: 'join', title: text.haveCode, detail: '' },
-  ] as const;
-  const CODE_ROW = ITEMS.findIndex(({ id }) => id === 'join');
+  const WAYS = ['search', 'create', 'join'] as const;
+  const CODE_ROW = WAYS.indexOf('join');
 
   interface Props {
     entry: CodeEntry;
@@ -24,10 +20,17 @@
 
   let { entry, onsearch, oncreate }: Props = $props();
 
+  const details = $derived({
+    search: { title: text.findMatch, detail: text.searchDetail },
+    create: { title: text.createRoom, detail: text.createDetail },
+    join: { title: text.haveCode, detail: '' },
+  });
+  const items = $derived(WAYS.map((id) => ({ id, ...details[id] })));
+
   let current = $state(0);
   let field = $state<CodeField>();
 
-  function pick(id: (typeof ITEMS)[number]['id']) {
+  function pick(id: (typeof WAYS)[number]) {
     if (id === 'search') onsearch();
     else if (id === 'create') oncreate();
     else if (layout.isPhone) entry.isOpen = true;
@@ -50,7 +53,7 @@
     <CodeSlots code={entry.code} />
   </div>
 {:else}
-  <Choices items={ITEMS} label={text.waysToPlay} stacked bind:current onpick={({ id }) => pick(id)}>
+  <Choices {items} label={text.waysToPlay} stacked bind:current onpick={({ id }) => pick(id)}>
     {#snippet detail({ id, detail })}
       {#if id === 'join'}
         <span class="code"><CodeSlots code={entry.code} /></span>

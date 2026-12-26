@@ -7,10 +7,7 @@
   import { DailyGame } from '../../daily/daily-game.svelte';
   import { dailyRecord } from '../../daily/record.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { challengeText } from '../../text/challenge';
-  import { dailyText } from '../../text/daily';
-  import { text } from '../../text/es';
-  import { explain } from '../../text/lessons';
+  import { challengeText, dailyText, explain, text } from '../../text';
 
   let { game, children }: { game: SoloGame; children?: Snippet } = $props();
 

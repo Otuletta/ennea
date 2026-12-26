@@ -2,7 +2,7 @@
   import Icon from '../../components/Icon.svelte';
   import { daysOf } from '../../daily/calendar';
   import { dailyRecord } from '../../daily/record.svelte';
-  import { dailyText } from '../../text/daily';
+  import { dailyText } from '../../text';
 
   let { month }: { month: number } = $props();
 

@@ -4,7 +4,7 @@
 
   import Icon from '../../components/Icon.svelte';
   import { learntLessons } from '../../lessons/learnt.svelte';
-  import { courseText } from '../../text/course';
+  import { courseText } from '../../text';
 
   const COLUMNS = 5;
   const ROWS = Math.ceil((LESSONS.length + 1) / COLUMNS);

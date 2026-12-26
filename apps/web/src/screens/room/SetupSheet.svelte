@@ -4,8 +4,7 @@
   import Sheet from '../../components/Sheet.svelte';
   import Switch from '../../components/Switch.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { LEVELS, text } from '../../text/es';
-  import { powersText } from '../../text/powers';
+  import { LEVELS, powersText, text } from '../../text';
 
   let { room, onclose }: { room: Room; onclose: () => void } = $props();
 </script>

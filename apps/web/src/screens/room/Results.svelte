@@ -18,7 +18,7 @@
   import type { Room } from '../../room/room.svelte';
   import { TRAITS } from '../../room/modes';
   import { OWN_TINT } from '../../room/teams';
-  import { LEVELS, MODES, clock, numeral, text } from '../../text/es';
+  import { LEVELS, MODES, clock, numeral, text } from '../../text';
   import Moments from '../review/Moments.svelte';
   import Stuck from '../review/Stuck.svelte';
   import Timeline from '../review/Timeline.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../../../components/Icon.svelte';
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import { powersText as text } from '../../../text/powers';
+  import { powersText as text } from '../../../text';
 
   interface Props {
     arsenal: Arsenal;

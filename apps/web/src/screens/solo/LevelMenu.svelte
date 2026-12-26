@@ -6,13 +6,13 @@
   import { layout } from '../../layout/layout.svelte';
   import { startGame } from '../../solo/current-game.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { LEVELS, text } from '../../text/es';
+  import { LEVELS, text } from '../../text';
 
   let { game }: { game: SoloGame } = $props();
 
   let open = $state(false);
 
-  const levels = Object.entries(LEVELS) as [Level, string][];
+  const levels = $derived(Object.entries(LEVELS) as [Level, string][]);
   const current = $derived(LEVELS[game.view.level]);
 
   function choose(level: Level) {

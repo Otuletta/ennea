@@ -11,6 +11,7 @@ import {
   type WeekView,
 } from '@sudoku/model';
 
+import { speak } from './language';
 import { Member } from './member';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { solve } from './solver';
@@ -61,8 +62,9 @@ const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell]
 const STALL = 9_000;
 const LONG = 59_000;
 
+test.describe.configure({ timeout: 240_000 });
+
 test('the home screen fits every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await page.goto('/');
   await expectToFit(page, 'levels');
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
@@ -72,7 +74,6 @@ test('the home screen fits every window', async ({ page }) => {
 });
 
 test('the home screen fits every window with an unfinished game', async ({ page, table }) => {
-  test.setTimeout(60_000);
   await table.open(savedGame(MEDIUM));
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeVisible();
@@ -80,7 +81,6 @@ test('the home screen fits every window with an unfinished game', async ({ page,
 });
 
 test('the home screen fits every window with a long streak', async ({ page }) => {
-  test.setTimeout(60_000);
   await keepStreak(page, 365);
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.goto('/');
@@ -90,7 +90,6 @@ test('the home screen fits every window with a long streak', async ({ page }) =>
 });
 
 test('the online screens fit every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await page.goto('/online');
   await expectToFit(page, 'online');
   await page.getByRole('button', { name: /^Buscar partida/ }).click();
@@ -98,7 +97,6 @@ test('the online screens fit every window', async ({ page }) => {
 });
 
 test('the calendar fits every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await keepStreak(page, 365);
   await page.goto('/diario/calendario');
   await expect(page.getByText(/^Llevas 365 días seguidos/)).toBeVisible();
@@ -108,7 +106,6 @@ test('the calendar fits every window', async ({ page }) => {
 });
 
 test('the learning path fits every window', async ({ page }) => {
-  test.setTimeout(90_000);
   await page.addInitScript((learnt) => {
     localStorage.setItem('sudoku.lessons', learnt);
   }, JSON.stringify(LESSONS));
@@ -131,7 +128,6 @@ test('a lesson fits every window when it ends', async ({ page }) => {
 });
 
 test('a challenge fits every window', async ({ page }) => {
-  test.setTimeout(120_000);
   const host = 'Maximiliano Fernández';
   const { puzzle, rules } = savedGame(MEDIUM);
   const pace = open.map((cell, index) => ({ at: (index + 1) * 6_000, cell }));
@@ -155,7 +151,6 @@ test('a challenge fits every window', async ({ page }) => {
 });
 
 test('the friends fit every window', async ({ page }) => {
-  test.setTimeout(120_000);
   await page.goto('/amigos');
   await expectToFit(page, 'friends without an account');
   await Member.signIn(page, 'Ana');
@@ -176,7 +171,6 @@ test('the friends fit every window', async ({ page }) => {
 });
 
 test('the week fits every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await mockFriends(page, NAMES, []);
   const table = [...NAMES, 'Maximiliano Fernández'].map((name, index) => ({
     id: name,
@@ -195,7 +189,6 @@ test('the week fits every window', async ({ page }) => {
 });
 
 test('an invitation fits every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await mockFriends(page, ['Leo'], [{ room: '111111', host: 'Maximiliano Fernández' }]);
   await page.goto('/');
   const notice = page.getByRole('alert');
@@ -215,7 +208,6 @@ test('an invitation fits every window', async ({ page }) => {
 });
 
 test('the account screens fit every window', async ({ page }) => {
-  test.setTimeout(60_000);
   await page.route('**/api/auth/email-otp/*', (route) => route.fulfill({ json: {} }));
   await page.route('**/api/account', (route) =>
     route.fulfill({ json: { ways: ['google', 'apple', 'email'], profile: null } }),
@@ -250,7 +242,6 @@ test('a game with a long hint fits every window', async ({ page, table }) => {
 });
 
 test('a won game fits every window', async ({ page, table }) => {
-  test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('sudoku.best', '{"medium":29999}'));
   await table.open(savedGame(MEDIUM, open.slice(2)));
   const [first, last] = open as [number, number];
@@ -265,7 +256,6 @@ test('a won game fits every window', async ({ page, table }) => {
 });
 
 test('the daily sudoku fits every window from start to finish', async ({ page, table }) => {
-  test.setTimeout(60_000);
   await page.goto('/diario');
   await expectToFit(page, 'daily');
   const board = await table.digits();
@@ -288,7 +278,6 @@ test('the sheet with the limit of mistakes fits every phone', async ({ page }) =
 });
 
 test('the chat fits every phone', async ({ party }) => {
-  test.setTimeout(60_000);
   const [ana, leo] = await party.gather('race', 'easy', ['Ana', 'Leo']);
   await expectSheetToFit(ana!.page, 'empty chat', 'Chat');
   await leo!.press('Chat');
@@ -316,7 +305,6 @@ const ROOMS = [
 
 for (const [mode, size] of ROOMS) {
   test(`a ${mode} room fits every window from start to finish`, async ({ party }) => {
-    test.setTimeout(90_000);
     const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size), {
       powers: true,
     });
@@ -332,7 +320,6 @@ for (const [mode, size] of ROOMS) {
 
 for (const mode of ['race', 'conquest', 'lines', 'coop'] as const) {
   test(`a ${mode} room of sixteen fits every window from start to finish`, async ({ party }) => {
-    test.setTimeout(90_000);
     const host = await party.open(mode, 'beginner', 'Ana', { powers: true });
     await party.fill(host, CROWD);
     await expectToFit(host.page, `full ${mode} lobby`);
@@ -353,7 +340,6 @@ for (const [mode, rivals] of [
   ['coop', 15],
 ] as const) {
   test(`a ${mode} match full of powers fits every window`, async ({ party }) => {
-    test.setTimeout(90_000);
     const host = await party.open(mode, 'beginner', 'Ana', { powers: true });
     await party.fill(host, CROWD.slice(0, rivals));
     const { page } = host;
@@ -371,7 +357,6 @@ for (const [mode, rivals] of [
 }
 
 test('the powers and whom to aim at fit every phone', async ({ party }) => {
-  test.setTimeout(60_000);
   const host = await party.open('race', 'beginner', 'Ana', { powers: true });
   await party.fill(host, CROWD);
   const { page } = host;
@@ -389,7 +374,6 @@ test('the powers and whom to aim at fit every phone', async ({ party }) => {
 });
 
 test('the players and what can be done with them fit every phone', async ({ party }) => {
-  test.setTimeout(90_000);
   const host = await party.open('race', 'beginner', 'Ana');
   await party.fill(host, CROWD);
   const { page } = host;
@@ -401,7 +385,6 @@ test('the players and what can be done with them fit every phone', async ({ part
 
 for (const mode of ['coop', 'survival'] as const) {
   test(`crowded ${mode} results full of moments fit every window`, async ({ party }) => {
-    test.setTimeout(90_000);
     const guests = await party.gather(mode, 'hard', NAMES);
     const { page } = guests[0]!;
     const puzzle = await party.start(guests);
@@ -415,7 +398,6 @@ for (const mode of ['coop', 'survival'] as const) {
 }
 
 test('a review full of moments fits every window', async ({ page, table }) => {
-  test.setTimeout(60_000);
   await page.clock.install();
   await table.open(savedGame(MEDIUM));
   for (const [index, cell] of open.entries()) {
@@ -480,8 +462,12 @@ async function expectToFit(
       await page.setViewportSize({ width, height });
       await expect(page.locator('html')).toHaveAttribute('data-layout', layout);
       await page.waitForTimeout(index === 0 ? 900 : 120);
-      await stillness(page);
-      expect.soft(await misplaced(page), `${screen} at ${width}×${height}`).toEqual([]);
+      for (const language of ['en', 'es'] as const) {
+        await speak(page, language);
+        await stillness(page);
+        const place = `${screen} at ${width}×${height} in ${language}`;
+        expect.soft(await misplaced(page), place).toEqual([]);
+      }
     }
   }
 }

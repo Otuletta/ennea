@@ -31,6 +31,7 @@ const PATIENCE = 12_000;
 export class World {
   readonly database: Database;
   readonly codes = new Map<string, string>();
+  readonly letters = new Map<string, Mail>();
   readonly reports: Mail[] = [];
   readonly settings: AccountSettings = {
     secret: 'a secret that only the tests know about',
@@ -42,8 +43,9 @@ export class World {
   };
   deliver: SendMail = async (mail) => {
     const [code] = mail.subject.match(/^\d{6}/) ?? [];
-    if (code) this.codes.set(mail.to, code);
-    else this.reports.push(mail);
+    if (!code) return void this.reports.push(mail);
+    this.codes.set(mail.to, code);
+    this.letters.set(mail.to, mail);
   };
   readonly #servers: Server[] = [];
   readonly #guests: Guest[] = [];

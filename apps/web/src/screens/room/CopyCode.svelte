@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import { Sharing } from '../../components/sharing.svelte';
-  import { COPY_LABELS, text } from '../../text/es';
+  import { COPY_LABELS, text } from '../../text';
 
   let { code }: { code: string } = $props();
 

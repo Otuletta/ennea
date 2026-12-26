@@ -15,8 +15,7 @@
   import { router } from '../../navigation/router.svelte';
   import { runKey } from '../../play/keyboard';
   import { sessionCommand } from '../../play/session-keyboard';
-  import { courseText } from '../../text/course';
-  import { text } from '../../text/es';
+  import { courseText, text } from '../../text';
   import HintPills from '../solo/HintPills.svelte';
   import SoloTools from '../solo/SoloTools.svelte';
   import LessonActions from './LessonActions.svelte';

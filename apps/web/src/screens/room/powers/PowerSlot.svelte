@@ -5,7 +5,7 @@
   import { layout } from '../../../layout/layout.svelte';
   import { SHORTCUTS } from '../../../play/keyboard';
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import { powersText as text } from '../../../text/powers';
+  import { powersText as text } from '../../../text';
 
   interface Props {
     arsenal: Arsenal;

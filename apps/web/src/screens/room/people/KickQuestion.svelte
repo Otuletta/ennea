@@ -4,7 +4,7 @@
   import Actions from '../../../components/Actions.svelte';
   import Pill from '../../../components/Pill.svelte';
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
 
   let { room, person }: { room: Room; person: Player } = $props();
 

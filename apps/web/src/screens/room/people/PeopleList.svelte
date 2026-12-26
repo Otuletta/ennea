@@ -3,7 +3,7 @@
 
   import Icon from '../../../components/Icon.svelte';
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
 
   let { room }: { room: Room } = $props();
 

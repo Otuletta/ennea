@@ -2,6 +2,7 @@ export type * from './account';
 export type * from './board';
 export * from './course';
 export type * from './friends';
+export * from './language';
 export type * from './powers';
 export type * from './recording';
 export type * from './room';

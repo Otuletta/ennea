@@ -28,3 +28,4 @@ export const COURSE: { level: Level; techniques: Technique[] }[] = [
 ];
 
 export const LESSONS: Technique[] = COURSE.flatMap(({ techniques }) => techniques);
+export const EXERCISES = 3;

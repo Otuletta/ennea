@@ -4,7 +4,7 @@
   import Icon from '../../../components/Icon.svelte';
   import type { IconName } from '../../../components/icons';
   import { rise } from '../../../components/transitions';
-  import { BOOSTS, HAZARDS, RESCUE, powersText as text } from '../../../text/powers';
+  import { BOOSTS, HAZARDS, RESCUE, powersText as text } from '../../../text';
 
   interface Props {
     deck: Deck;

@@ -44,6 +44,17 @@ describe('signing in by email', () => {
     expect(await elsewhere.json()).toMatchObject({ profile });
   });
 
+  test('the letter speaks the language of the browser', async () => {
+    const languages = { 'es-MX,es;q=0.9,en;q=0.8': 'es', 'en-US,es;q=0.5': 'en', 'ja-JP': 'en' };
+    const subjects = { es: 'es tu código de ennea', en: 'is your ennea code' } as const;
+    for (const [index, [spoken, language]] of Object.entries(languages).entries()) {
+      const email = `letter${index}@example.com`;
+      await new Member(north, spoken).askForCode(email);
+      const { subject } = world.letters.get(email)!;
+      expect(subject, spoken).toContain(subjects[language as keyof typeof subjects]);
+    }
+  });
+
   test('coming back keeps the same account and name', async () => {
     const first = await Member.byEmail(world, north, 'back@example.com', 'Leo');
     await first.call('results', [soloWin(300)]);

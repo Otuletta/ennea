@@ -2,7 +2,7 @@
   import type { Level } from '@sudoku/model';
 
   import { layout } from '../../layout/layout.svelte';
-  import { LEVELS, LEVEL_DETAILS, text } from '../../text/es';
+  import { LEVELS, LEVEL_DETAILS, text } from '../../text';
 
   interface Props {
     level: Level;

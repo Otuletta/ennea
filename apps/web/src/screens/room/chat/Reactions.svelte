@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Reaction } from '@sudoku/model';
 
-  import { REACTIONS, text } from '../../../text/es';
+  import { REACTIONS, text } from '../../../text';
   import ReactionFace from './ReactionFace.svelte';
 
   let { onpick }: { onpick: (reaction: Reaction) => void } = $props();

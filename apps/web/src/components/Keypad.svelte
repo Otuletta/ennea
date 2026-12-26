@@ -12,7 +12,7 @@
 <script lang="ts">
   import { prefersReducedMotion, Spring } from 'svelte/motion';
 
-  import { text } from '../text/es';
+  import { text } from '../text';
   import DigitFace from './DigitFace.svelte';
   import { dissolve, land } from './transitions';
 

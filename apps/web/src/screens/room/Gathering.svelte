@@ -10,8 +10,7 @@
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { router } from '../../navigation/router.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { challengeText } from '../../text/challenge';
-  import { LEVELS, MODES, clock, text } from '../../text/es';
+  import { LEVELS, MODES, challengeText, clock, text } from '../../text';
   import Seats from './Seats.svelte';
 
   const TICK = 200;

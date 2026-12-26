@@ -4,8 +4,7 @@
   import Pill from '../../components/Pill.svelte';
   import type { Hint } from '../../engine';
   import type { SessionGame } from '../../play/session-game.svelte';
-  import { text } from '../../text/es';
-  import { explain } from '../../text/lessons';
+  import { explain, text } from '../../text';
 
   interface Props {
     game: SessionGame;

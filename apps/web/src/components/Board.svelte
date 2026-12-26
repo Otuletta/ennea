@@ -4,7 +4,7 @@
 
   import { ROWS, columnOf, rowOf } from '../play/cells';
   import type { Play } from '../play/play.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import Digits from './Digits.svelte';
   import HintMarks from './HintMarks.svelte';
   import Waves from './Waves.svelte';

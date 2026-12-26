@@ -7,7 +7,7 @@
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { addressOf } from '../../navigation/router.svelte';
-  import { COPY_LABELS, text } from '../../text/es';
+  import { COPY_LABELS, text } from '../../text';
 
   const link = new Sharing();
 

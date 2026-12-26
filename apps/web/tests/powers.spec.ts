@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import type { Boost, ContestView, HandView, RoomEvent, Trouble } from '@sudoku/model';
 
-import { BOOSTS, HAZARDS } from '../src/text/powers';
+import { BOOSTS, HAZARDS } from '../src/text/es';
 import type { Guest, Party } from './party';
 import { expect, test } from './support';
 import { Wire } from './wire';

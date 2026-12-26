@@ -3,8 +3,7 @@
 
   import Message from '../../components/Message.svelte';
   import type { LessonGame } from '../../lessons/lesson-game.svelte';
-  import { courseText } from '../../text/course';
-  import { explain } from '../../text/lessons';
+  import { courseText, explain } from '../../text';
 
   let { game, children }: { game: LessonGame; children?: Snippet } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Arsenal } from '../../../room/arsenal.svelte';
   import type { Room } from '../../../room/room.svelte';
-  import { powersText as text } from '../../../text/powers';
+  import { powersText as text } from '../../../text';
   import RoomPanel from '../RoomPanel.svelte';
   import DeckList from './DeckList.svelte';
   import TargetList from './TargetList.svelte';

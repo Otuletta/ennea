@@ -3,7 +3,7 @@
   import { layout } from '../../layout/layout.svelte';
   import { SHORTCUTS } from '../../play/keyboard';
   import type { SessionGame } from '../../play/session-game.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { game }: { game: SessionGame } = $props();
 

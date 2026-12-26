@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Reaction } from '@sudoku/model';
 
-  import { REACTIONS } from '../../../text/es';
+  import { REACTIONS } from '../../../text';
 
   let { reaction }: { reaction: Reaction } = $props();
 

@@ -4,7 +4,13 @@ import { betterAuth } from 'better-auth';
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 
-import { CODE_LENGTH, type Profile, type SignInWay } from '@sudoku/model';
+import {
+  CODE_LENGTH,
+  preferredLanguage,
+  type Language,
+  type Profile,
+  type SignInWay,
+} from '@sudoku/model';
 
 import { tidyName } from '../checks';
 import { randomCode } from '../codes';
@@ -107,13 +113,18 @@ export function createAuth(
         expiresIn: CODE_LIFE,
         storeOTP: 'hashed',
         generateOTP: () => randomCode(CODE_LENGTH),
-        sendVerificationOTP: async ({ email, otp }) => {
+        sendVerificationOTP: async ({ email, otp }, context) => {
           if (!sendMail) throw new Error('Signing in by email is not set up');
-          keepAlive(sendMail(codeLetter(email, otp)).catch((error) => console.error(error)));
+          const letter = codeLetter(email, otp, languageOf(context?.headers));
+          keepAlive(sendMail(letter).catch((error) => console.error(error)));
         },
       }),
     ],
   });
+}
+
+function languageOf(headers?: Headers): Language {
+  return preferredLanguage(headers?.get('accept-language')?.split(',') ?? []);
 }
 
 function named<User extends { name?: string }>(user: User): User & { isNamed?: boolean } {

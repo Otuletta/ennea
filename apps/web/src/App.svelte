@@ -19,7 +19,8 @@
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
   import { currentGame } from './solo/current-game.svelte';
-  import { text } from './text/es';
+  import { text } from './text';
+  import { language } from './text/language.svelte';
 
   const route = $derived(router.current);
   const room = $derived(route.screen === 'room' ? route.code : null);
@@ -29,9 +30,16 @@
     document.documentElement.dataset.layout = layout.name;
   });
 
+  $effect.pre(() => {
+    document.documentElement.lang = language.current;
+  });
+
   $effect(() => {
     document.title = route.screen === 'privacy' ? `${text.privacy} · ${text.title}` : text.title;
+    document.querySelector('meta[name=description]')?.setAttribute('content', text.description);
   });
+
+  $effect(() => router.translate());
 
   $effect(() => {
     if (isMember) return friends.follow(room);

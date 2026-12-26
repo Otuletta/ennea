@@ -1,7 +1,7 @@
 <script lang="ts">
   import Pill from '../../components/Pill.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { room }: { room: Room } = $props();
 

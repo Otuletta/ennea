@@ -10,7 +10,7 @@
   import Pill from '../../../components/Pill.svelte';
   import { viewport } from '../../../layout/viewport.svelte';
   import type { People } from '../../../room/people.svelte';
-  import { REPORTS, text } from '../../../text/es';
+  import { REPORTS, text } from '../../../text';
 
   let { people, person }: { people: People; person: Player } = $props();
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { layout } from '../layout/layout.svelte';
-  import { COPY_LABELS } from '../text/es';
+  import { COPY_LABELS } from '../text';
   import Icon from './Icon.svelte';
   import Pill from './Pill.svelte';
   import { Sharing } from './sharing.svelte';

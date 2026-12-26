@@ -11,8 +11,7 @@
   import SharePill from '../../components/SharePill.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { addressOf, router } from '../../navigation/router.svelte';
-  import { challengeText, timeOf } from '../../text/challenge';
-  import { text } from '../../text/es';
+  import { challengeText, text, timeOf } from '../../text';
 
   interface Props {
     challenge: Challenge;

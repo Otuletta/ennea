@@ -2,14 +2,15 @@
   import type { Level, Mode, RecordView } from '@sudoku/model';
 
   import { rise } from '../../components/transitions';
-  import { MODES, clock, text } from '../../text/es';
-
-  const MODE_TITLES = Object.entries({ solo: text.alone, ...MODES }) as [Mode | 'solo', string][];
+  import { MODES, clock, text } from '../../text';
 
   let { records, level }: { records: RecordView[] | null; level: Level } = $props();
 
+  const modes = $derived(
+    Object.entries({ solo: text.alone, ...MODES }) as [Mode | 'solo', string][],
+  );
   const rows = $derived(
-    MODE_TITLES.map(([mode, title]) => ({
+    modes.map(([mode, title]) => ({
       mode,
       title,
       record: records?.find((record) => record.mode === mode && record.level === level),

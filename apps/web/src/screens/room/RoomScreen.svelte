@@ -13,7 +13,7 @@
   import type { Match } from '../../room/match.svelte';
   import { search } from '../../room/search.svelte';
   import { Room } from '../../room/room.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import { transition } from '../../theme/transition';
   import Bubbles from './chat/Bubbles.svelte';
   import ChatPanel from './chat/ChatPanel.svelte';

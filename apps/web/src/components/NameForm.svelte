@@ -12,7 +12,7 @@
   import { rise } from './transitions';
   import { layout } from '../layout/layout.svelte';
   import { router } from '../navigation/router.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
 
   let { title, onenter }: { title: string; onenter: (name: string) => void } = $props();
 

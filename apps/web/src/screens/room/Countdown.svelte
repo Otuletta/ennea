@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   import { dissolve, land } from '../../components/transitions';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { milliseconds, children }: { milliseconds: number; children?: Snippet } = $props();
 

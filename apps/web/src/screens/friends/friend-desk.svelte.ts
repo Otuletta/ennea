@@ -4,8 +4,7 @@ import { CodeEntry } from '../../components/code-entry.svelte';
 import { friends } from '../../friends/friends.svelte';
 import { Week } from '../../friends/week.svelte';
 import { RequestFailed } from '../../network/request';
-import { text } from '../../text/es';
-import { weekText } from '../../text/week';
+import { text, weekText } from '../../text';
 
 const NOT_FOUND = 404;
 

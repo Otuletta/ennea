@@ -4,7 +4,7 @@
   import { hasSystemKey } from '../../play/keyboard';
   import type { Replay } from '../../replay/replay.svelte';
   import { stepsOf, type Track } from '../../replay/track';
-  import { clock, text } from '../../text/es';
+  import { clock, text } from '../../text';
 
   const WIDTH = 520;
   const HEIGHT = 78;

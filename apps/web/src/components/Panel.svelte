@@ -88,7 +88,7 @@
   }
 
   .long {
-    font-size: calc(84 * var(--u));
+    font-size: calc(min(84, 610 / var(--longest)) * var(--u));
   }
 
   .slot {

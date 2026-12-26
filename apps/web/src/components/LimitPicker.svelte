@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MISTAKE_LIMITS, chosenLimit } from '../solo/preferences.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
 
   let { vertical = false }: { vertical?: boolean } = $props();
 </script>

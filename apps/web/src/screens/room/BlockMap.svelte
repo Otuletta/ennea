@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Match } from '../../room/match.svelte';
   import type { Teams } from '../../room/teams';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { match, teams }: { match: Match; teams: Teams } = $props();
 

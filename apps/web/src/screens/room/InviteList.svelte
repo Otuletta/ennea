@@ -5,7 +5,7 @@
   import Pill from '../../components/Pill.svelte';
   import { rise } from '../../components/transitions';
   import { friends } from '../../friends/friends.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { code, onfail }: { code: string; onfail: () => void } = $props();
 

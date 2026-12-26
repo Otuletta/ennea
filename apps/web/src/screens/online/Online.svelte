@@ -19,7 +19,7 @@
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
   import { search } from '../../room/search.svelte';
-  import { LEVELS, text } from '../../text/es';
+  import { LEVELS, text } from '../../text';
   import WaysIn from './WaysIn.svelte';
 
   let { isSearching }: { isSearching: boolean } = $props();

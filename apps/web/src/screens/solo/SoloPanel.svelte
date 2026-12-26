@@ -8,9 +8,7 @@
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { challengeText } from '../../text/challenge';
-  import { dailyText } from '../../text/daily';
-  import { clock, text } from '../../text/es';
+  import { challengeText, clock, dailyText, text } from '../../text';
   import HintPills from './HintPills.svelte';
   import LevelMenu from './LevelMenu.svelte';
   import SoloNotice from './SoloNotice.svelte';

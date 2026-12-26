@@ -6,7 +6,7 @@
   import Icon from '../../../components/Icon.svelte';
   import { land } from '../../../components/transitions';
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import { AILMENTS } from '../../../text/powers';
+  import { AILMENTS } from '../../../text';
 
   interface Props {
     arsenal: Arsenal | null;

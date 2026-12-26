@@ -6,7 +6,7 @@
   import { account } from '../../account/account.svelte';
   import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import Entrance from './Entrance.svelte';
   import Question from './Question.svelte';
 

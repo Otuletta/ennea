@@ -1,5 +1,5 @@
 import type { Level } from '../engine';
-import { LEVELS } from '../text/es';
+import { LEVELS } from '../text';
 
 export type MistakeLimit = number | null;
 

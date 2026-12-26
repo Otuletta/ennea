@@ -3,7 +3,7 @@
   import { layout } from '../../layout/layout.svelte';
   import type { Match } from '../../room/match.svelte';
   import type { Teams } from '../../room/teams';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
   import Ailment from './powers/Ailment.svelte';
 
   let { match, teams, given }: { match: Match; teams: Teams; given: readonly number[] } = $props();

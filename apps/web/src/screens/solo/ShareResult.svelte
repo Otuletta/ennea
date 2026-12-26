@@ -2,8 +2,7 @@
   import SharePill from '../../components/SharePill.svelte';
   import type { DailyGame } from '../../daily/daily-game.svelte';
   import { addressOf } from '../../navigation/router.svelte';
-  import { dailyResult } from '../../text/daily';
-  import { text } from '../../text/es';
+  import { dailyResult, text } from '../../text';
 
   let { game }: { game: DailyGame } = $props();
 

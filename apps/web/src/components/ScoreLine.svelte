@@ -4,7 +4,7 @@
   import { prefersReducedMotion, Tween } from 'svelte/motion';
 
   import type { Score } from '../engine';
-  import { numeral, text } from '../text/es';
+  import { numeral, text } from '../text';
   import { land } from './transitions';
 
   interface Props {

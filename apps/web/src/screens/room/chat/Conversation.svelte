@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Room } from '../../../room/room.svelte';
-  import { text } from '../../../text/es';
+  import { text } from '../../../text';
   import ReactionFace from './ReactionFace.svelte';
 
   let { room }: { room: Room } = $props();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { text } from '../text/es';
+  import { text } from '../text';
   import { theme } from '../theme/theme.svelte';
   import RoundButton from './RoundButton.svelte';
 

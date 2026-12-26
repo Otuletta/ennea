@@ -7,7 +7,7 @@
   import Notice from '../../components/Notice.svelte';
   import Pill from '../../components/Pill.svelte';
   import { identity } from '../../room/identity.svelte';
-  import { challengeText } from '../../text/challenge';
+  import { challengeText } from '../../text';
   import { transition } from '../../theme/transition';
   import SoloScreen from '../solo/SoloScreen.svelte';
   import Standings from './Standings.svelte';

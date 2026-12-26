@@ -11,7 +11,7 @@
   import type { Level } from '../../engine';
   import { layout } from '../../layout/layout.svelte';
   import type { Replay } from '../../replay/replay.svelte';
-  import { LEVELS, clock, text } from '../../text/es';
+  import { LEVELS, clock, text } from '../../text';
   import Moments from '../review/Moments.svelte';
   import Stuck from '../review/Stuck.svelte';
   import Timeline from '../review/Timeline.svelte';

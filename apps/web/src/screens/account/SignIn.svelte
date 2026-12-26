@@ -9,7 +9,7 @@
   import PrivacyLink from '../../components/PrivacyLink.svelte';
   import { router } from '../../navigation/router.svelte';
   import { RequestFailed } from '../../network/request';
-  import { WAYS, codeProblem, text } from '../../text/es';
+  import { WAYS, codeProblem, text } from '../../text';
   import CodeForm from './CodeForm.svelte';
   import Entrance from './Entrance.svelte';
   import Question from './Question.svelte';

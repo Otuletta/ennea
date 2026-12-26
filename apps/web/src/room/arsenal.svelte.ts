@@ -13,7 +13,7 @@ import type {
 import type { IconName } from '../components/icons';
 import { Cues, type Lost } from '../effects/cues';
 import { CELLS, blockOf } from '../play/cells';
-import { BOOSTS, HAZARDS, RESCUE, powersText as text, type Description } from '../text/powers';
+import { BOOSTS, HAZARDS, RESCUE, powersText as text, type Description } from '../text';
 import type { MatchLink } from './match.svelte';
 
 export interface News {

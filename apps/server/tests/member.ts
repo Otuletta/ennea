@@ -11,10 +11,12 @@ import type { World } from './support';
 
 export class Member {
   readonly #host: string;
+  readonly #language: string;
   readonly #cookies = new Map<string, string>();
 
-  constructor(host: string) {
+  constructor(host: string, language = 'es') {
     this.#host = host;
+    this.#language = language;
   }
 
   static async byEmail(world: World, host: string, email: string, name = 'Ana'): Promise<Member> {
@@ -32,7 +34,12 @@ export class Member {
   async call(path: string, body?: unknown, origin = `http://${this.#host}`): Promise<Response> {
     const response = await fetch(`http://${this.#host}/api/${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', origin, cookie: this.cookie },
+      headers: {
+        'content-type': 'application/json',
+        'accept-language': this.#language,
+        origin,
+        cookie: this.cookie,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: 'manual',
     });

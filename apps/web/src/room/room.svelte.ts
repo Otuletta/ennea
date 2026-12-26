@@ -15,7 +15,7 @@ import {
   type TeamId,
 } from '@sudoku/model';
 
-import { text } from '../text/es';
+import { text } from '../text';
 import { socketUrl } from './api';
 import { Connection } from './connection';
 import { forgetSeat, identity, seatIn, type Seat } from './identity.svelte';

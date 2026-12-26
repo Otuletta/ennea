@@ -6,7 +6,7 @@
   import Sheet from '../../components/Sheet.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   interface Props {
     title: string;

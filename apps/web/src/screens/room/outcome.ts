@@ -2,7 +2,7 @@ import type { Standing } from '@sudoku/model';
 
 import type { Match } from '../../room/match.svelte';
 import type { Room } from '../../room/room.svelte';
-import { text } from '../../text/es';
+import { text } from '../../text';
 
 export function describeOutcome(room: Room, match: Match, standings: Standing[]): string {
   if (room.mode === 'coop') return match.remaining === 0 ? text.coopVictory : text.coopAbandoned;

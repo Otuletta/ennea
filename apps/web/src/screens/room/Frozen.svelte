@@ -1,6 +1,6 @@
 <script lang="ts">
   import { rise } from '../../components/transitions';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { milliseconds }: { milliseconds: number } = $props();
 </script>

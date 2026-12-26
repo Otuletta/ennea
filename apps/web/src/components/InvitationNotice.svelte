@@ -3,7 +3,7 @@
 
   import { friends } from '../friends/friends.svelte';
   import { router } from '../navigation/router.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import Icon from './Icon.svelte';
   import { rise } from './transitions';
 

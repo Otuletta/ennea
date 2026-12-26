@@ -1,8 +1,7 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { LEVELS, MODES, text } from '../../text/es';
-  import { powersText } from '../../text/powers';
+  import { LEVELS, MODES, powersText, text } from '../../text';
 
   interface Props {
     room: Room;

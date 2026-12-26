@@ -4,7 +4,7 @@
   import Icon from '../../components/Icon.svelte';
   import { dissolve, land } from '../../components/transitions';
   import type { Room } from '../../room/room.svelte';
-  import { text } from '../../text/es';
+  import { text } from '../../text';
 
   let { room, oninvite }: { room: Room; oninvite?: () => void } = $props();
 

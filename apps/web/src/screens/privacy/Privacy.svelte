@@ -1,12 +1,12 @@
 <script lang="ts">
   import { CONTACT } from '@sudoku/model';
 
+  import LanguageButton from '../../components/LanguageButton.svelte';
   import Logo from '../../components/Logo.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { text } from '../../text/es';
-  import { PRIVACY } from '../../text/privacy';
+  import { PRIVACY, text } from '../../text';
 </script>
 
 <main>
@@ -14,6 +14,7 @@
 
   <div class="corner">
     <RoundButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
+    <LanguageButton />
     <ThemeButton />
   </div>
 

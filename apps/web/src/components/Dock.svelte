@@ -4,7 +4,7 @@
 
   import { DIGITS } from '../play/cells';
   import type { Play } from '../play/play.svelte';
-  import { text } from '../text/es';
+  import { text } from '../text';
   import DigitFace from './DigitFace.svelte';
 
   const FIRST_CHIP = 45;
