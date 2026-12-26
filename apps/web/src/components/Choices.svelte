@@ -1,8 +1,11 @@
 <script lang="ts" generics="Item extends { id: string; title: string }">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { prefersReducedMotion, Spring } from 'svelte/motion';
+  import { MediaQuery } from 'svelte/reactivity';
 
   import { rise } from './transitions';
+
+  const isLow = new MediaQuery('max-height: 340px');
 
   interface Props {
     items: readonly Item[];
@@ -32,21 +35,40 @@
 
   let list: HTMLElement;
 
-  const lens = new Spring(current, { stiffness: 0.16, damping: 0.7 });
+  const columns = $derived(dense && isLow.current ? 2 : 1);
+  const rows = $derived(Math.ceil(items.length / columns));
+
+  const lens = new Spring(
+    untrack(() => placeOf(current)),
+    { stiffness: 0.16, damping: 0.7 },
+  );
   const shape = $derived.by(() => {
-    const row = 100 / items.length;
-    const pull = Math.min(Math.abs(lens.target - lens.current) * 0.12, 0.3);
-    const top = Math.max(0, (lens.current - pull / 2) * row);
-    const bottom = Math.max(0, 100 - (lens.current + 1 + pull / 2) * row);
+    const [width, height] = [100 / columns, 100 / rows];
+    const { row, column } = lens.current;
+    const pull = Math.min(Math.abs(lens.target.row - row) * 0.12, 0.3);
+    const top = Math.max(0, (row - pull / 2) * height);
+    const bottom = Math.max(0, 100 - (row + 1 + pull / 2) * height);
+    const left = column * width;
+    const right = 100 - (column + 1) * width;
     const side = large ? '0px' : 'calc(10 * var(--u))';
-    const margin = large ? '0px' : `min(${side}, calc(9cqh / ${items.length}))`;
+    const margin = large ? '0px' : `min(${side}, calc(9cqh / ${rows}))`;
     const corner = `calc(${large ? 66 : 30} * var(--u))`;
-    return `inset(calc(${top}% + ${margin}) ${side} calc(${bottom}% + ${margin}) round ${corner})`;
+    const edges = [
+      `calc(${top}% + ${margin})`,
+      `calc(${right}% + ${side})`,
+      `calc(${bottom}% + ${margin})`,
+      `calc(${left}% + ${side})`,
+    ];
+    return `inset(${edges.join(' ')} round ${corner})`;
   });
 
   $effect(() => {
-    lens.set(current, { instant: prefersReducedMotion.current });
+    lens.set(placeOf(current), { instant: prefersReducedMotion.current });
   });
+
+  function placeOf(index: number) {
+    return { row: index % rows, column: Math.floor(index / rows) };
+  }
 
   function moveFocus(event: KeyboardEvent) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -67,7 +89,7 @@
   bind:this={list}
   role="group"
   aria-label={label}
-  style:--count={items.length}
+  style:--rows={rows}
 >
   {#each items as item, index (item.id)}
     <button
@@ -93,12 +115,13 @@
   .lens {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .row {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -158,7 +181,7 @@
     }
 
     .title {
-      font-size: min(calc(38 * var(--u)), calc(42cqh / var(--count)));
+      font-size: min(calc(38 * var(--u)), calc(42cqh / var(--rows)));
     }
 
     .detail {
@@ -192,7 +215,7 @@
     }
   }
 
-  @media (max-height: 320px) {
+  @media (max-height: 340px) {
     .dense .detail {
       display: none;
     }
