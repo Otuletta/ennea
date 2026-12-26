@@ -105,7 +105,7 @@ class Account {
     let isUpToDate = false;
     while (this.profile && !isUpToDate) {
       const days = dailyRecord.pending.slice(0, DAYS_PER_REQUEST);
-      dailyRecord.adopt(await shareDays(days), days);
+      dailyRecord.adopt(await shareDays(dailyRecord.sort(days)), days);
       isUpToDate = dailyRecord.pending.length === 0;
     }
   }

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { account } from './account/account.svelte';
   import InvitationNotice from './components/InvitationNotice.svelte';
-  import { dailyGame } from './daily/daily-game.svelte';
   import { friends } from './friends/friends.svelte';
   import Horizon from './layout/Horizon.svelte';
   import { layout } from './layout/layout.svelte';
@@ -9,6 +8,8 @@
   import AccountScreen from './screens/account/AccountScreen.svelte';
   import ChallengeScreen from './screens/challenge/ChallengeScreen.svelte';
   import RecordedScreen from './screens/challenge/RecordedScreen.svelte';
+  import CalendarScreen from './screens/daily/CalendarScreen.svelte';
+  import DailyScreen from './screens/daily/DailyScreen.svelte';
   import Friends from './screens/friends/Friends.svelte';
   import Home from './screens/home/Home.svelte';
   import Online from './screens/online/Online.svelte';
@@ -41,7 +42,9 @@
 {#if route.screen === 'solo'}
   <SoloScreen game={currentGame()} />
 {:else if route.screen === 'daily'}
-  <SoloScreen game={dailyGame()} />
+  {#key route.day}<DailyScreen day={route.day} />{/key}
+{:else if route.screen === 'calendar'}
+  <CalendarScreen />
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
 {:else if route.screen === 'challenge'}

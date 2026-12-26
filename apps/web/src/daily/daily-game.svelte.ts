@@ -5,28 +5,44 @@ import { SoloGame } from '../solo/solo-game.svelte';
 import { today } from './calendar';
 import { dailyRecord } from './record.svelte';
 
-const KEY = 'sudoku.daily.game';
+const PREFIX = 'sudoku.daily.game.';
 
 export class DailyGame extends SoloGame {
   readonly day: number;
-  readonly streak = $derived.by(() => dailyRecord.streakOn(this.day));
+  readonly isLate: boolean;
+  readonly streak = $derived.by(() => dailyRecord.streakOn(this.day).length);
 
-  constructor(day: number) {
-    const shelf = new Shelf(KEY, day);
-    super(shelf.resume() ?? Session.daily(day), shelf);
+  constructor(day: number, session: Session, shelf: Shelf) {
+    super(session, shelf);
     this.day = day;
+    this.isLate = day < today();
   }
 
   protected override finish(won: boolean, elapsed: number): void {
-    if (won) dailyRecord.add(this.day);
+    if (won) dailyRecord.add(this.day, this.isLate);
     super.finish(won, elapsed);
   }
 }
 
 let current: DailyGame | null = null;
 
-export function dailyGame(): DailyGame {
-  const day = today();
+export function dailyGame(day = today()): DailyGame | null {
   if (current?.day === day) return current;
-  return (current = lasting(() => new DailyGame(day)));
+  forgetSolvedBefore(today());
+  const shelf = new Shelf(PREFIX + day);
+  const saved = shelf.resume();
+  if (!saved && dailyRecord.has(day)) return null;
+  current = lasting(() => new DailyGame(day, saved ?? Session.daily(day), shelf));
+  return current;
+}
+
+export function hasDailyGame(day: number): boolean {
+  return current?.day === day || localStorage.getItem(PREFIX + day) !== null;
+}
+
+function forgetSolvedBefore(day: number): void {
+  for (const key of Object.keys(localStorage)) {
+    const kept = key.startsWith(PREFIX) ? Number(key.slice(PREFIX.length)) : day;
+    if (kept < day && dailyRecord.has(kept)) localStorage.removeItem(key);
+  }
 }

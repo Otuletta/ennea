@@ -25,6 +25,7 @@
   import { soloCommand } from '../../solo/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { challengeText } from '../../text/challenge';
+  import { dailyText } from '../../text/daily';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
   import HintPills from './HintPills.svelte';
@@ -156,6 +157,10 @@
             {/if}
             <Pill large main={isWon} onclick={() => game.start(game.view.level)}>
               {text.playAnother}
+            </Pill>
+          {:else if isWon && daily.isLate}
+            <Pill large main onclick={() => router.go({ screen: 'calendar' })}>
+              {dailyText.calendar}
             </Pill>
           {:else if isWon}
             <ShareResult game={daily} />

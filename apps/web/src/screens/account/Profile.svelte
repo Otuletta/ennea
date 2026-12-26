@@ -24,7 +24,7 @@
   let isBusy = $state(false);
   let failed = $state(false);
 
-  const streak = $derived(dailyRecord.streakOn(today()));
+  const streak = $derived(dailyRecord.streakOn(today()).length);
   const level = $derived(picked ?? favourite(records ?? []));
 
   $effect(() => {

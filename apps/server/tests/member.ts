@@ -1,4 +1,4 @@
-import type { AccountView, FriendAction, FriendsView, RecordView } from '@sudoku/model';
+import type { AccountView, FriendAction, FriendsView, RecordView, SolvedDays } from '@sudoku/model';
 
 import type { World } from './support';
 
@@ -54,8 +54,8 @@ export class Member {
     return (await this.call('friends', action)).json() as Promise<FriendsView>;
   }
 
-  async solve(days: number[]): Promise<number[]> {
-    return (await this.call('daily', days)).json() as Promise<number[]>;
+  async solve(onTime: number[], late: number[] = []): Promise<SolvedDays> {
+    return (await this.call('daily', { onTime, late })).json() as Promise<SolvedDays>;
   }
 
   async records(): Promise<RecordView[]> {

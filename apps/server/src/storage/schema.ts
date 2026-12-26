@@ -70,6 +70,7 @@ const STATEMENTS = [
     day int NOT NULL,
     PRIMARY KEY (member, day)
   )`,
+  'ALTER TABLE dailies ADD COLUMN IF NOT EXISTS on_time boolean NOT NULL DEFAULT true',
   `CREATE TABLE IF NOT EXISTS rooms (
     code text PRIMARY KEY,
     pool text,

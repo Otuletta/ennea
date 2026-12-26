@@ -1,40 +1,66 @@
+import type { SolvedDays } from '@sudoku/model';
+
+import { daysOf } from './calendar';
+import { streakOn, type Streak } from './streak';
+
 const KEY = 'sudoku.daily.record';
+const LATE_KEY = 'sudoku.daily.late';
 const PENDING_KEY = 'sudoku.daily.pending';
 
+export type DayState = 'solved' | 'late' | 'open';
+
 class DailyRecord {
-  #solved = $state.raw<ReadonlySet<number>>(new Set(read(KEY)));
+  #onTime = $state.raw<ReadonlySet<number>>(new Set(read(KEY)));
+  #late = $state.raw<ReadonlySet<number>>(new Set(read(LATE_KEY)));
 
   get pending(): number[] {
     return read(PENDING_KEY) ?? read(KEY) ?? [];
   }
 
   has(day: number): boolean {
-    return this.#solved.has(day);
+    return this.#onTime.has(day) || this.#late.has(day);
   }
 
-  streakOn(day: number): number {
-    let last = this.has(day) ? day : day - 1;
-    let streak = 0;
-    while (this.has(last)) {
-      streak += 1;
-      last -= 1;
-    }
-    return streak;
+  stateOf(day: number): DayState {
+    if (this.#onTime.has(day)) return 'solved';
+    return this.#late.has(day) ? 'late' : 'open';
   }
 
-  add(day: number): void {
+  solvedIn(month: number): number {
+    return daysOf(month).filter((day) => this.has(day)).length;
+  }
+
+  streakOn(day: number): Streak {
+    return streakOn(day, this.#onTime);
+  }
+
+  sort(days: number[]): SolvedDays {
+    const onTime = new Set(read(KEY) ?? this.#onTime);
+    return {
+      onTime: days.filter((day) => onTime.has(day)),
+      late: days.filter((day) => !onTime.has(day)),
+    };
+  }
+
+  add(day: number, isLate: boolean): void {
     const pending = [...this.pending, day];
-    this.#keep([...(read(KEY) ?? this.#solved), day], pending);
+    const onTime = [...(read(KEY) ?? this.#onTime)];
+    const late = [...(read(LATE_KEY) ?? this.#late)];
+    (isLate ? late : onTime).push(day);
+    this.#keep({ onTime, late }, pending);
   }
 
-  adopt(days: number[], sent: number[]): void {
+  adopt(solved: SolvedDays, sent: number[]): void {
     const pending = this.pending.filter((day) => !sent.includes(day));
-    this.#keep([...days, ...pending], pending);
+    const { onTime, late } = this.sort(pending);
+    this.#keep({ onTime: [...solved.onTime, ...onTime], late: [...solved.late, ...late] }, pending);
   }
 
-  #keep(solved: number[], pending: number[]): void {
-    this.#solved = new Set(solved);
-    write(KEY, this.#solved);
+  #keep({ onTime, late }: SolvedDays, pending: number[]): void {
+    this.#onTime = new Set(onTime);
+    this.#late = new Set(late);
+    write(KEY, this.#onTime);
+    write(LATE_KEY, this.#late);
     write(PENDING_KEY, new Set(pending));
   }
 }

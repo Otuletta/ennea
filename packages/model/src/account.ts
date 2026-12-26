@@ -30,3 +30,8 @@ export interface RecordView {
   best: number | null;
   points: number | null;
 }
+
+export interface SolvedDays {
+  onTime: number[];
+  late: number[];
+}

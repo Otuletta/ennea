@@ -1,4 +1,4 @@
-import type { AccountView, RecordView, SoloResult } from '@sudoku/model';
+import type { AccountView, RecordView, SolvedDays, SoloResult } from '@sudoku/model';
 
 import { request } from '../network/request';
 
@@ -16,7 +16,7 @@ export async function sendResults(results: SoloResult[]): Promise<void> {
   await request('results', results);
 }
 
-export function shareDays(days: number[]): Promise<number[]> {
+export function shareDays(days: SolvedDays): Promise<SolvedDays> {
   return request('daily', days);
 }
 

@@ -169,3 +169,93 @@ test('a new one waits on the home screen after midnight', async ({ page }) => {
   await page.clock.runFor('03:00');
   await expect(page.getByRole('button', { name: 'Sudoku del día', exact: true })).toBeVisible();
 });
+
+const dayIn2026 = (month: number, day: number) => Date.UTC(2026, month - 1, day) / DAY;
+
+const daysOf = (month: number, days: number[]) => days.map((day) => dayIn2026(month, day));
+
+async function openCalendar(page: Page, solved: number[]): Promise<void> {
+  await page.clock.install({ time: new Date(2026, 11, 18, 12) });
+  await page.addInitScript((kept) => {
+    localStorage['sudoku.daily.record'] ??= kept;
+  }, JSON.stringify(solved));
+  await page.goto('/diario/calendario');
+}
+
+test('one missed day a month does not break the streak', async ({ page }) => {
+  await openCalendar(page, daysOf(12, [10, 11, 12, 13, 14, 16, 17]));
+  await expect(page.getByText(/^Llevas 7 días seguidos\./)).toBeVisible();
+  await expect(
+    page.getByText(/El comodín de este mes ya salvó tu racha el día 15\./),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '15 de diciembre, salvado por el comodín' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await expect(daily(page, ', racha de 7 días')).toBeVisible();
+});
+
+test('a second missed day in the same month starts the streak again', async ({ page }) => {
+  await openCalendar(page, daysOf(12, [9, 10, 12, 13, 14, 16, 17]));
+  await expect(page.getByText(/^Llevas 2 días seguidos\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: '15 de diciembre, sin resolver' })).toBeVisible();
+});
+
+test('two missed days in a row are not forgiven', async ({ page }) => {
+  await openCalendar(page, daysOf(12, [10, 11, 12, 13, 16, 17]));
+  await expect(page.getByText(/^Llevas 2 días seguidos\./)).toBeVisible();
+  await expect(page.getByText(/Tienes un comodín al mes/)).toBeVisible();
+});
+
+test('a past day can be played for the medal but not for the streak', async ({ table }) => {
+  test.setTimeout(40_000);
+  const { page } = table;
+  const november = Array.from({ length: 30 }, (_, index) => index + 1).filter((day) => day !== 29);
+  await openCalendar(page, [...daysOf(11, november), ...daysOf(12, [17])]);
+  await page.getByRole('button', { name: 'Mes anterior' }).click();
+  await expect(page.getByText('29 de 30 días')).toBeVisible();
+  await page.getByRole('button', { name: '29 de noviembre, salvado por el comodín' }).click();
+  await page.getByRole('button', { name: 'Jugar el 29 de noviembre' }).click();
+  await expect(page).toHaveURL('/diario/2026-11-29');
+  await expect(table.cell(0)).toBeAttached();
+
+  const board = await table.digits();
+  const solution = solve(board);
+  const cells = board.flatMap((digit, cell) => (digit === 0 ? [cell] : []));
+  await table.place(cells[0]!, solution[cells[0]!]!);
+  await page.getByRole('button', { name: /^29 de noviembre/ }).click();
+  await page.getByRole('button', { name: 'Mes anterior' }).click();
+  await page.getByRole('button', { name: '29 de noviembre, salvado por el comodín' }).click();
+  await page.getByRole('button', { name: 'Seguir el 29 de noviembre' }).click();
+  for (const cell of cells.slice(1)) await table.place(cell, solution[cell]!);
+  await expect(page.getByText(/Has ganado la medalla de noviembre\.$/)).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL('/diario/calendario');
+  await page.getByRole('button', { name: 'Mes anterior' }).click();
+  await expect(page.getByText('Todos los días resueltos')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '29 de noviembre, resuelto más tarde' }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Juega cada día y haz una racha\./)).toBeVisible();
+});
+
+test('days that have not come yet cannot be played', async ({ page }) => {
+  await openCalendar(page, []);
+  await expect(page.getByRole('button', { name: '19 de diciembre, sin resolver' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
+  await page.goto('/diario/2026-12-19');
+  await expect(page.getByRole('button', { name: 'Sudoku del día', exact: true })).toBeVisible();
+});
+
+test('once solved the daily leads to the calendar and its game can be seen again', async ({
+  table,
+}) => {
+  const { page } = table;
+  await finish(table);
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.getByRole('button', { name: 'Sudoku del día, resuelto' }).click();
+  await expect(page).toHaveURL('/diario/calendario');
+  await page.getByRole('button', { name: 'Ver el de hoy' }).click();
+  await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeVisible();
+});

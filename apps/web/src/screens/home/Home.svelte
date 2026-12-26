@@ -33,7 +33,7 @@
   let day = $state(today());
 
   const isDailyDone = $derived(dailyRecord.has(day));
-  const streak = $derived(dailyRecord.streakOn(day));
+  const streak = $derived(dailyRecord.streakOn(day).length);
   const online = $derived(friends.accepted.filter(({ isOnline }) => isOnline));
 
   $effect(() => {
@@ -66,7 +66,8 @@
   }
 
   function playDaily() {
-    dailyGame().resume();
+    if (isDailyDone) return router.go({ screen: 'calendar' });
+    dailyGame()?.resume();
     router.go({ screen: 'daily' });
   }
 

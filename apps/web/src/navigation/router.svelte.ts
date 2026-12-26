@@ -1,12 +1,23 @@
 import { CHALLENGE_CODE_LENGTH, CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
 
+import { isoOf, playableDay } from '../daily/calendar';
 import { transition } from '../theme/transition';
 
 type Place =
-  'home' | 'solo' | 'daily' | 'online' | 'search' | 'recorded' | 'friends' | 'account' | 'privacy';
+  | 'home'
+  | 'solo'
+  | 'daily'
+  | 'calendar'
+  | 'online'
+  | 'search'
+  | 'recorded'
+  | 'friends'
+  | 'account'
+  | 'privacy';
 
 export type Route =
-  | { screen: Exclude<Place, 'friends'> }
+  | { screen: Exclude<Place, 'daily' | 'friends'> }
+  | { screen: 'daily'; day?: number }
   | { screen: 'friends'; number?: string }
   | { screen: 'room' | 'challenge'; code: string };
 
@@ -14,6 +25,7 @@ const PATHS: Record<Place, string> = {
   home: '/',
   solo: '/solo',
   daily: '/diario',
+  calendar: '/diario/calendario',
   online: '/online',
   search: '/online/buscar',
   recorded: '/online/grabada',
@@ -24,7 +36,7 @@ const PATHS: Record<Place, string> = {
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 const FRIEND_PATH = new RegExp(`^${PATHS.friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`);
-
+const DAY_PATH = new RegExp(`^${PATHS.daily}/(\\d{4}-\\d{2}-\\d{2})$`);
 const CHALLENGE_PATH = new RegExp(`^/reto/([1-9]{${CHALLENGE_CODE_LENGTH}})$`);
 
 const RETURN_KEY = 'sudoku.return';
@@ -76,6 +88,8 @@ function parse(path: string): Route {
   if (challenge) return { screen: 'challenge', code: challenge };
   const number = FRIEND_PATH.exec(path)?.[1];
   if (number) return { screen: 'friends', number };
+  const day = playableDay(DAY_PATH.exec(path)?.[1] ?? '');
+  if (day !== null) return { screen: 'daily', day };
   const places = Object.keys(PATHS) as Place[];
   return { screen: places.find((place) => PATHS[place] === path) ?? 'home' };
 }
@@ -84,6 +98,7 @@ export function pathOf(route: Route): string {
   if (route.screen === 'room') return `/${route.code}`;
   if (route.screen === 'challenge') return `/reto/${route.code}`;
   if (route.screen === 'friends' && route.number) return `${PATHS.friends}/${route.number}`;
+  if (route.screen === 'daily' && route.day) return `${PATHS.daily}/${isoOf(route.day)}`;
   return PATHS[route.screen];
 }
 

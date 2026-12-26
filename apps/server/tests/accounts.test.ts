@@ -284,19 +284,35 @@ describe('the daily sudoku', () => {
     const phone = await Member.byEmail(world, north, 'daily@example.com');
     const computer = await Member.byEmail(world, south, 'daily@example.com');
     const other = await Member.byEmail(world, north, 'another@example.com');
-    expect(await phone.solve([20_814, 20_812])).toEqual([20_812, 20_814]);
-    expect(await computer.solve([20_813, 20_814, 20_813])).toEqual([20_812, 20_813, 20_814]);
-    expect(await phone.solve([])).toEqual([20_812, 20_813, 20_814]);
-    expect(await other.solve([])).toEqual([]);
+    expect((await phone.solve([20_814, 20_812])).onTime).toEqual([20_812, 20_814]);
+    const all = { onTime: [20_812, 20_813, 20_814], late: [] };
+    expect(await computer.solve([20_813, 20_814, 20_813])).toEqual(all);
+    expect(await phone.solve([])).toEqual(all);
+    expect(await other.solve([])).toEqual({ onTime: [], late: [] });
+  });
+
+  test('a day solved late stays apart unless it was also solved on time', async () => {
+    const ana = await Member.byEmail(world, north, 'late@example.com');
+    expect(await ana.solve([20_812], [20_810, 20_811])).toEqual({
+      onTime: [20_812],
+      late: [20_810, 20_811],
+    });
+    expect(await ana.solve([20_810], [20_812, 20_813])).toEqual({
+      onTime: [20_810, 20_812],
+      late: [20_811, 20_813],
+    });
   });
 
   test('nonsense and guests are turned away', async () => {
     const ana = await Member.byEmail(world, north, 'days@example.com');
     for (const days of [[1.5], [-1], ['20812'], [null], [1e12], { day: 20_812 }, null]) {
-      expect((await ana.call('daily', days)).status).toBe(400);
+      expect((await ana.call('daily', { onTime: days, late: [] })).status).toBe(400);
+      expect((await ana.call('daily', { onTime: [], late: days })).status).toBe(400);
     }
-    expect(await ana.solve([])).toEqual([]);
-    expect((await new Member(north).call('daily', [20_812])).status).toBe(401);
+    expect((await ana.call('daily', [20_812])).status).toBe(400);
+    expect(await ana.solve([])).toEqual({ onTime: [], late: [] });
+    const guest = new Member(north);
+    expect((await guest.call('daily', { onTime: [20_812], late: [] })).status).toBe(401);
   });
 });
 
