@@ -58,6 +58,7 @@
     }
 
     button {
+      min-width: max(42px, calc(50 * var(--u)));
       height: max(44px, calc(58 * var(--u)));
       font-size: max(16px, calc(23 * var(--u)));
     }
