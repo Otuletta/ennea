@@ -9,10 +9,11 @@
   import Sparks from '../../components/Sparks.svelte';
   import Status from '../../components/Status.svelte';
   import Table from '../../components/Table.svelte';
+  import { DailyGame } from '../../daily/daily-game.svelte';
   import { layout } from '../../layout/layout.svelte';
   import Loosening from '../../ropes/Loosening.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { challengeText, clock, text } from '../../text';
+  import { challengeText, clock, dailyText, text } from '../../text';
   import HintMessage from './HintMessage.svelte';
   import Pacer from './Pacer.svelte';
   import PauseVeil from './PauseVeil.svelte';
@@ -22,6 +23,7 @@
 
   const isPaused = $derived(game.phase === 'hidden');
   const raced = $derived(game instanceof RacedGame ? game : null);
+  const day = $derived(game instanceof DailyGame ? game.day : null);
   const open = $derived(game.board.filter(({ kind }) => kind !== 'given').length);
 </script>
 
@@ -65,6 +67,7 @@
   {/snippet}
 
   {#snippet status()}
+    {#if day !== null}<Status>{dailyText.dayName(day)}</Status>{/if}
     {#if raced && !layout.isStacked}<Status>{challengeText.lead(raced.lead)}</Status>{/if}
     <Status bad={game.view.mistakes > 0}>
       {text.mistakes(game.view.mistakes, game.view.rules.mistakeLimit)}
