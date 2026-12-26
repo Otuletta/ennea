@@ -22,7 +22,10 @@ import { Dailies } from '../src/accounts/dailies';
 import { Results } from '../src/accounts/results';
 import type { AccountSettings } from '../src/accounts/settings';
 import { Friends } from '../src/friends/friends';
+import type { Mail, SendMail } from '../src/mail/mail';
+import { Reports } from '../src/reports/reports';
 import { Rooms } from '../src/rooms/rooms';
+import { Social } from '../src/rooms/social';
 import { createServer } from '../src/server';
 import type { Database } from '../src/storage/database';
 import { Embedded } from '../src/storage/embedded';
@@ -35,13 +38,19 @@ const PATIENCE = 12_000;
 export class World {
   readonly database: Database;
   readonly codes = new Map<string, string>();
+  readonly reports: Mail[] = [];
   readonly settings: AccountSettings = {
     secret: 'a secret that only the tests know about',
     site: { address: 'http://127.0.0.1', hosts: ['127.0.0.1:*'] },
     hasLimits: false,
     google: { clientId: 'sudoku', clientSecret: 'test' },
     apple: null,
-    sendCode: async (email, code) => void this.codes.set(email, code),
+    sendMail: (mail) => this.deliver(mail),
+  };
+  deliver: SendMail = async (mail) => {
+    const [code] = mail.subject.match(/^\d{6}/) ?? [];
+    if (code) this.codes.set(mail.to, code);
+    else this.reports.push(mail);
   };
   readonly #servers: Server[] = [];
   readonly #guests: Guest[] = [];
@@ -61,10 +70,11 @@ export class World {
   async instance(life: number | null = null): Promise<string> {
     const keepAlive = (work: Promise<void>) => void this.#work.push(work);
     const results = new Results(this.database);
-    const rooms = new Rooms(new Ledger(this.database), results);
     const accounts = new Accounts(this.database, this.settings, keepAlive);
     const dailies = new Dailies(this.database);
     const friends = new Friends(this.database);
+    const social = new Social(friends, new Reports(this.database, (mail) => this.deliver(mail)));
+    const rooms = new Rooms(new Ledger(this.database), results, social);
     const services = { rooms, results, dailies, friends, accounts };
     const server = createServer(services, { timeLeft: () => life, keepAlive });
     this.#servers.push(server);

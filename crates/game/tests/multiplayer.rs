@@ -136,6 +136,58 @@ fn rooms_have_a_capacity() {
 }
 
 #[test]
+fn everyone_in_a_full_room_can_play_on_their_own() {
+    let players: Vec<_> = (0..u32::from(Room::CAPACITY)).map(PlayerId).collect();
+    let room = started(Mode::Race, &players);
+    assert_eq!(contest(&room, players[15]).teams.len(), players.len());
+}
+
+#[test]
+fn the_host_can_pass_the_role_to_somebody_present() {
+    let mut room = lobby(Mode::Race, &[ANA, LEO, MIA]);
+    let mut pass = |from, player| room.handle(from, Command::PassHost { player }, Millis::ZERO);
+    assert_eq!(pass(LEO, LEO), Err(Rejection::HostOnly));
+    assert_eq!(pass(ANA, ANA), Err(Rejection::NothingToChange));
+    assert_eq!(pass(ANA, PlayerId(9)), Err(Rejection::UnknownPlayer));
+
+    pass(ANA, MIA).unwrap();
+    assert_eq!(pass(ANA, LEO), Err(Rejection::HostOnly));
+    assert_eq!(room.roster().host, Some(MIA));
+
+    room.disconnect(LEO, Millis::ZERO).unwrap();
+    assert_eq!(
+        room.handle(MIA, Command::PassHost { player: LEO }, Millis::ZERO),
+        Err(Rejection::UnknownPlayer)
+    );
+}
+
+#[test]
+fn only_the_host_kicks() {
+    let mut room = lobby(Mode::Race, &[ANA, LEO, MIA]);
+    let mut kick = |from, player| room.handle(from, Command::Kick { player }, Millis::ZERO);
+    assert_eq!(kick(LEO, MIA), Err(Rejection::HostOnly));
+    assert_eq!(kick(ANA, ANA), Err(Rejection::NothingToChange));
+
+    kick(ANA, LEO).unwrap();
+    assert_eq!(kick(ANA, LEO), Err(Rejection::UnknownPlayer));
+    assert_eq!(room.roster().players.len(), 2);
+    assert_eq!(room.view(LEO), Err(Rejection::UnknownPlayer));
+}
+
+#[test]
+fn kicking_the_last_rival_ends_the_game() {
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    let update = room
+        .handle(ANA, Command::Kick { player: LEO }, KICKOFF)
+        .unwrap();
+    assert!(matches!(
+        update.messages.last().unwrap().event,
+        Event::Finished { .. }
+    ));
+    assert!(standings(&room)[1].forfeited);
+}
+
+#[test]
 fn games_start_only_when_everything_is_in_place() {
     let mut room = lobby(Mode::Race, &[ANA]);
     let start = |room: &mut Room, player| room.handle(player, Command::Start, Millis::ZERO);
@@ -832,7 +884,7 @@ fn survival_spares_everyone_when_nobody_is_behind() {
 fn strangers_leave_together_once_somebody_else_shows_up() {
     let mut room = gathering(Mode::Race, &[ANA]);
     assert_eq!(room.next_tick(), None);
-    assert_eq!(room.openings(), usize::from(Room::CAPACITY) - 1);
+    assert_eq!(room.openings(), 7);
     assert_eq!(room.roster().host, None);
 
     room.join(LEO, name("Leo"), Millis::ZERO).unwrap();
@@ -879,6 +931,8 @@ fn nobody_rules_a_gathering() {
         Command::Start,
         Command::SetReady { ready: true },
         Command::SwitchTeam { team: TeamId(1) },
+        Command::PassHost { player: LEO },
+        Command::Kick { player: LEO },
         Command::Configure {
             settings: Settings {
                 mode: Mode::Coop,
@@ -924,6 +978,8 @@ fn commands() -> impl Strategy<Value = Command> {
         3 => Just(Command::Start),
         1 => Just(Command::BackToLobby),
         1 => Just(Command::Leave),
+        1 => (1u32..5).prop_map(|player| Command::PassHost { player: PlayerId(player) }),
+        1 => (1u32..5).prop_map(|player| Command::Kick { player: PlayerId(player) }),
         1 => modes().prop_map(|mode| {
             Command::Configure { settings: Settings { mode, level: Level::Beginner } }
         }),

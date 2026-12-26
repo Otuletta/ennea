@@ -12,7 +12,9 @@ export const test = base.extend<{ table: Table; party: Party }>({
   },
   party: async ({ browser, baseURL }, use) => {
     const problems: string[] = [];
-    await use(new Party(browser, baseURL!, problems));
+    const party = new Party(browser, baseURL!, problems);
+    await use(party);
+    party.dismiss();
     expect(problems).toEqual([]);
   },
 });

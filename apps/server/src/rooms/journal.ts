@@ -50,7 +50,7 @@ export class Journal {
       const before = this.#replica.save();
       entry.at = Math.max(Date.now(), this.#replica.clock);
       const result = this.#draft(entry, before);
-      if (result.type === 'refused') return result;
+      if (result.type !== 'applied') return result;
       if (result.isFleeting) {
         this.#handlers.onEntry(entry, result);
         return result;

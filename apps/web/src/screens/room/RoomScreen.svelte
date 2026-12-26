@@ -20,6 +20,7 @@
   import MatchScreen from './MatchScreen.svelte';
   import NameForm from './NameForm.svelte';
   import Notice from './Notice.svelte';
+  import PeoplePanel from './people/PeoplePanel.svelte';
   import Results from './Results.svelte';
 
   type Shown =
@@ -33,6 +34,7 @@
 
   const SAVOUR = 2_400;
   const TALKATIVE = new Set<Shown['screen']>(['lobby', 'match', 'results']);
+  const POPULATED = new Set<Shown['screen']>([...TALKATIVE, 'gathering']);
 
   let { code }: { code: string } = $props();
 
@@ -103,7 +105,7 @@
 
   function openChat(event: KeyboardEvent) {
     if (!room || !canTalk || room.talk.isOpen) return;
-    if (event.code === 'KeyC' && !hasSystemKey(event)) runKey(event, () => room?.talk.open());
+    if (event.code === 'KeyC' && !hasSystemKey(event)) runKey(event, () => room?.toggleTalk());
   }
 
   function leave() {
@@ -128,6 +130,8 @@
 {:else}
   <Notice end={shown.screen === 'end' ? room.end : null} onretry={() => (room = new Room(code))} />
 {/if}
+
+{#if room?.people.view && POPULATED.has(shown.screen)}<PeoplePanel {room} />{/if}
 
 {#if room && canTalk}
   <Bubbles {room} />

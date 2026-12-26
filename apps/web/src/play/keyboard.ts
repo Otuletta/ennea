@@ -35,7 +35,7 @@ export const hasSystemKey = (event: KeyboardEvent) =>
 function isForControl({ target, code }: KeyboardEvent): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const pressesButton = code === 'Space' && target.closest('dialog, [role="dialog"]') !== null;
-  return target instanceof HTMLInputElement || pressesButton;
+  return target.matches('input, textarea') || pressesButton;
 }
 
 export function runKey(event: KeyboardEvent, command: Command | undefined): void {

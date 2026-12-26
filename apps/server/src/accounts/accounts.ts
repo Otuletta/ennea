@@ -7,6 +7,7 @@ import { emailOTP } from 'better-auth/plugins/email-otp';
 
 import { CODE_LENGTH, LONGEST_NAME, type Profile, type SignInWay } from '@sudoku/model';
 
+import { codeLetter } from '../mail/letters';
 import type { Database } from '../storage/database';
 import { APPLE, appleSecret } from './apple';
 import type { AccountSettings } from './settings';
@@ -28,9 +29,9 @@ export class Accounts {
   readonly #auth: ReturnType<typeof createAuth>;
 
   constructor(database: Database, settings: AccountSettings, keepAlive: KeepAlive) {
-    const { google, apple, sendCode } = settings;
+    const { google, apple, sendMail } = settings;
     const ways: SignInWay[] = ['google', 'apple', 'email'];
-    const keys = { google, apple, email: sendCode };
+    const keys = { google, apple, email: sendMail };
     this.ways = ways.filter((way) => keys[way] !== null);
     this.#auth = createAuth(database, settings, keepAlive);
     this.handle = toNodeHandler(this.#auth);
@@ -47,7 +48,7 @@ export class Accounts {
 
 export function createAuth(
   { dialect }: Database,
-  { secret, site, hasLimits, google, apple, sendCode }: AccountSettings,
+  { secret, site, hasLimits, google, apple, sendMail }: AccountSettings,
   keepAlive: KeepAlive,
 ) {
   const isSecure = site.address.startsWith('https:');
@@ -106,8 +107,8 @@ export function createAuth(
         storeOTP: 'hashed',
         generateOTP: () => Array.from({ length: CODE_LENGTH }, () => randomInt(1, 10)).join(''),
         sendVerificationOTP: async ({ email, otp }) => {
-          if (!sendCode) throw new Error('Signing in by email is not set up');
-          keepAlive(sendCode(email, otp).catch((error) => console.error(error)));
+          if (!sendMail) throw new Error('Signing in by email is not set up');
+          keepAlive(sendMail(codeLetter(email, otp)).catch((error) => console.error(error)));
         },
       }),
     ],

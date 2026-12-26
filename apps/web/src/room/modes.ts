@@ -7,7 +7,8 @@ interface Traits {
   mostTeams: number;
 }
 
-export const MOST_PLAYERS = 8;
+export const MOST_PLAYERS = 16;
+export const MOST_STRANGERS = 8;
 
 const traits = (changes: Partial<Traits> = {}): Traits => ({
   hasRivals: true,

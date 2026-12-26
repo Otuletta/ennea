@@ -8,4 +8,4 @@
   const { icon, label } = $derived(chatEntry(room));
 </script>
 
-<RoundButton {icon} {label} badge={room.talk.unread} onclick={() => room.talk.toggle()} />
+<RoundButton {icon} {label} badge={room.talk.unread} onclick={() => room.toggleTalk()} />

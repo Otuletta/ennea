@@ -108,6 +108,13 @@ const STATEMENTS = [
     PRIMARY KEY (guest, room)
   )`,
   'CREATE INDEX IF NOT EXISTS invitations_of_room ON invitations (room)',
+  `CREATE TABLE IF NOT EXISTS reports (
+    room text NOT NULL,
+    reporter int NOT NULL,
+    reported int NOT NULL,
+    sent_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (room, reporter, reported)
+  )`,
   'CREATE INDEX IF NOT EXISTS rooms_touched_at ON rooms (touched_at)',
   'CREATE INDEX IF NOT EXISTS rooms_with_openings ON rooms (pool, openings) WHERE openings > 0',
 ];

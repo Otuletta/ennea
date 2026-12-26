@@ -1,7 +1,5 @@
-export const CONTACT = 'play.ennea@gmail.com';
-
 export const PRIVACY = {
-  updated: 'Actualizada el 25 de diciembre de 2026',
+  updated: 'Actualizada el 26 de diciembre de 2026',
   summary:
     'ennea guarda lo justo para que puedas jugar. No tiene anuncios ni rastreadores, y no vende tus datos a nadie.',
   sections: [
@@ -36,9 +34,16 @@ export const PRIVACY = {
       ],
     },
     {
+      title: 'Si alguien denuncia a otra persona',
+      paragraphs: [
+        'Nos llega un correo con el motivo, lo que cuente quien denuncia, el nombre y el identificador de cuenta de ambos, si la tienen, el código de la sala y lo último que escribió en el chat la persona denunciada. A ella no se le avisa.',
+        'Leemos ese correo para decidir qué hacer. En la base de datos solo queda, durante un día, que hubo una denuncia en esa sala, para que nadie envíe la misma muchas veces.',
+      ],
+    },
+    {
       title: 'Quién nos ayuda',
       paragraphs: [
-        'Vercel aloja la web, Neon guarda la base de datos y Resend envía los códigos por correo. El servidor y la base de datos están en Estados Unidos.',
+        'Vercel aloja la web, Neon guarda la base de datos y Resend envía los correos: los códigos de entrada y las denuncias. El servidor y la base de datos están en Estados Unidos.',
         'Como en cualquier web, tu dirección IP llega al servidor. La apuntamos un tiempo, aparte de tu cuenta, para frenar a quien intenta entrar muchas veces seguidas.',
       ],
     },

@@ -5,7 +5,9 @@ import { Dailies } from './accounts/dailies';
 import { Results } from './accounts/results';
 import { providersFrom } from './accounts/settings';
 import { Friends } from './friends/friends';
+import { Reports } from './reports/reports';
 import { Rooms } from './rooms/rooms';
+import { Social } from './rooms/social';
 import { createServer } from './server';
 import { Ledger } from './storage/ledger';
 import { Postgres } from './storage/postgres';
@@ -22,8 +24,9 @@ const {
 const database = Postgres.fromEnvironment();
 attachDatabasePool(database.pool);
 
+const providers = providersFrom(process.env);
 const settings = AUTH_SECRET && {
-  ...providersFrom(process.env),
+  ...providers,
   secret: AUTH_SECRET,
   site: {
     address: `https://${VERCEL_PROJECT_PRODUCTION_URL}`,
@@ -37,13 +40,15 @@ const settings = AUTH_SECRET && {
   hasLimits: true,
 };
 const results = new Results(database);
+const friends = new Friends(database);
+const social = new Social(friends, new Reports(database, providers.sendMail));
 
 export default createServer(
   {
-    rooms: new Rooms(new Ledger(database), results),
+    rooms: new Rooms(new Ledger(database), results, social),
     results,
     dailies: new Dailies(database),
-    friends: new Friends(database),
+    friends,
     accounts: settings ? new Accounts(database, settings, waitUntil) : null,
   },
   {

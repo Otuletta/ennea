@@ -86,9 +86,11 @@ A wrong digit never lands on the board. It freezes the player for 5 seconds, and
 There are two ways in:
 
 - **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
-- **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode and the level inside, and up to 8 players can pair up before starting.
+- **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode and the level inside, and up to 16 players can pair up before starting.
 
 Friends in a room can write to each other, and everybody can send quick reactions. Strangers only get the reactions. After a match, another one starts with the same players as soon as all of them ask for a rematch.
+
+The host can hand the room over to another player, or kick somebody out for good. Anybody can add a player as a friend, if both have an account, or report them. A report is an email to the address in [`wire.ts`](packages/model/src/wire.ts), with the reason and the last lines that the player wrote in the chat. It needs the same keys as signing in by email.
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 
@@ -125,7 +127,7 @@ npm test
 npm run build
 ```
 
-On your computer, the codes to sign in by email are printed in the terminal instead of being sent, and everything the server stores is lost when it stops. To try the real providers or keep the data in Postgres, copy `.env.example` to `.env`, fill in the keys you have and start again. On Neon, `DATABASE_URL` is the pooled address and `DATABASE_URL_UNPOOLED` the direct one.
+On your computer, emails are not sent: the terminal prints their subject, code included, and the whole text stays in `sudoku-mailbox`, in the temporary folder. Everything the server stores is lost when it stops. To try the real providers or keep the data in Postgres, copy `.env.example` to `.env`, fill in the keys you have and start again. On Neon, `DATABASE_URL` is the pooled address and `DATABASE_URL_UNPOOLED` the direct one.
 
 Browser tests run in Chromium, Firefox and WebKit, the engine behind Safari. For a quicker pass, run `npm test --workspace @sudoku/web -- --project=chromium`.
 

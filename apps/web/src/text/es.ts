@@ -4,6 +4,7 @@ import type {
   Mode,
   Person,
   Reaction,
+  ReportReason,
   RecordView,
   Score,
   SignInWay,
@@ -54,6 +55,14 @@ export const REACTIONS: Record<Reaction, { face: string; name: string }> = {
   wow: { face: '😮', name: 'Asombro' },
   cry: { face: '😭', name: 'Llanto' },
   hurry: { face: '⏳', name: 'Date prisa' },
+};
+
+export const REPORTS: Record<ReportReason, string> = {
+  abuse: 'Insultos o acoso',
+  name: 'Nombre ofensivo',
+  spam: 'Molesta en el chat',
+  cheating: 'Hace trampas',
+  other: 'Otra cosa',
 };
 
 export const WAYS: Record<SignInWay, string> = {
@@ -170,7 +179,7 @@ export const text = {
   noAccounts: 'Las cuentas no están disponibles',
   onlineStaysOpen: 'Puedes jugar solo u online sin una.',
   createRoom: 'Crear sala',
-  createDetail: 'Eliges modo y nivel e invitas a quien quieras. Hasta 8.',
+  createDetail: 'Eliges modo y nivel e invitas a quien quieras. Hasta 16.',
   haveCode: 'Tengo un código',
   roomCode: 'Código de la sala',
   yourName: 'Tu nombre',
@@ -285,7 +294,7 @@ export const text = {
   level: 'Nivel',
   modeAndLevel: 'Modo y nivel',
   players: 'Jugadores',
-  hosting: 'Anfitrión',
+  hosting: 'Líder',
   isReady: 'Listo',
   offline: 'Sin conexión',
   joinTeam: (name: string) => `Ir con ${name}`,
@@ -299,6 +308,30 @@ export const text = {
     `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length > 3 ? names.length : list(names)}`,
   waitingForHost: (name: string) => `${name} empieza la partida.`,
   leaveRoom: 'Salir de la sala',
+
+  playersIn: (players: number) => count(players, 'jugador', 'jugadores'),
+  seeOptions: 'Opciones',
+  befriend: 'Agregar a amigos',
+  befriendWithAccount: 'Hace falta que entres en tu cuenta.',
+  playsAsGuest: 'Juega sin cuenta.',
+  acceptFriend: 'Aceptar como amigo',
+  friendAsked: 'Solicitud enviada',
+  areFriends: 'Ya está entre tus amigos',
+  passHost: 'Hacer líder',
+  leads: 'Ahora lleva la sala',
+  youLead: 'Ahora llevas tú la sala',
+  kick: 'Expulsar de la sala',
+  kickNow: 'Expulsar',
+  askKick: (name: string) => `¿Expulsar a ${name}?`,
+  kickIsFinal: 'Saldrá ahora mismo y no podrá volver a esta sala.',
+  report: 'Denunciar',
+  reportPerson: (name: string) => `Denunciar a ${name}`,
+  reportWhy: '¿Qué ha pasado?',
+  reportDetails: 'Cuéntanos más, si quieres',
+  sendReport: 'Enviar denuncia',
+  reportSent: 'Denuncia enviada',
+  reportThanks: 'Denuncia enviada. La leeremos y veremos qué hacer. Gracias por avisar.',
+  reportFailed: (contact: string) => `No se ha podido enviar. Escríbenos a ${contact}.`,
 
   chat: 'Chat',
   unreadChat: (lines: number) => `Chat, ${count(lines, 'mensaje nuevo', 'mensajes nuevos')}`,
@@ -363,11 +396,15 @@ export const text = {
   reconnecting: 'Sin conexión. Reintentando.',
   ends: {
     missing: { title: 'Esta sala no existe', body: 'Puede que haya caducado. Revisa el código.' },
-    full: { title: 'La sala está llena', body: 'Caben 8 jugadores.' },
+    full: { title: 'La sala está llena', body: 'Caben 16 jugadores.' },
     started: { title: 'Ya están jugando', body: 'Podrás entrar cuando terminen esta partida.' },
     replaced: {
       title: 'Sala abierta en otra pestaña',
       body: 'Sigue jugando allí, o vuelve a entrar desde aquí.',
+    },
+    kicked: {
+      title: 'Te han expulsado de la sala',
+      body: 'Puedes crear otra o entrar en una distinta.',
     },
     left: { title: 'Has salido de la sala', body: 'Puedes volver mientras siga abierta.' },
     failed: { title: 'Algo ha fallado', body: 'La sala ha cortado la conexión.' },

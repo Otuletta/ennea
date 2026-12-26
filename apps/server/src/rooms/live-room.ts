@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { CloseCode, type ClientMessage, type PlayerId } from '@sudoku/model';
+import { CloseCode, type ClientMessage, type PlayerId, type SocialMessage } from '@sudoku/model';
 
 import type { Results } from '../accounts/results';
 import type { Unsubscribe } from '../storage/database';
@@ -10,17 +10,22 @@ import type { Connection } from './connection';
 import { InvalidAction, Journal, RoomGone } from './journal';
 import { isFinish, resultsOf } from './outcome';
 import type { Action, Entry, Result } from './replica';
+import type { Social } from './social';
 
 const PULSE = 15_000;
 const HANDOVER = 1_000;
 const REACTION_REST = 200;
 const TRY_AGAIN_LATER = 1013;
 
+const isSocial = (message: ClientMessage): message is SocialMessage =>
+  message.type === 'meet' || message.type === 'befriend' || message.type === 'report';
+
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
 export interface Surroundings {
   ledger: Ledger;
   results: Results;
+  social: Social;
   onClose: (room: LiveRoom) => void;
 }
 
@@ -63,7 +68,11 @@ export class LiveRoom {
   attach(connection: Connection): boolean {
     if (this.#isClosed) return false;
     this.#connections.set(this.#addressOf(connection), connection);
-    connection.listen((message) => this.#attempt(() => this.#receive(connection, message)));
+    connection.listen((message) =>
+      isSocial(message)
+        ? this.#socialize(connection, message)
+        : this.#attempt(() => this.#receive(connection, message)),
+    );
     return true;
   }
 
@@ -110,9 +119,21 @@ export class LiveRoom {
       if (result.type === 'refused' && result.rejection) {
         connection.send({ type: 'rejected', rejection: result.rejection, now: Date.now() });
       }
+      if (result.type === 'banished') connection.close(CloseCode.kicked);
     } catch (error) {
       if (!(error instanceof InvalidAction)) throw error;
       connection.close(CloseCode.invalidMessage);
+    }
+  }
+
+  async #socialize(connection: Connection, message: SocialMessage): Promise<void> {
+    const { player } = connection;
+    if (player === null) return;
+    const { social } = this.#surroundings;
+    try {
+      connection.send(await social.answer(this.code, this.#journal.replica, player, message));
+    } catch (error) {
+      console.error(error);
     }
   }
 
@@ -156,7 +177,7 @@ export class LiveRoom {
   #settle(entry: Entry, result: Result): void {
     const { action } = entry;
     if (action.type === 'enter') this.#welcome(action.connection);
-    if (result.type === 'refused') return;
+    if (result.type !== 'applied') return;
 
     if (isFinish(result)) this.#record(entry.at);
     const now = Date.now();
@@ -205,13 +226,18 @@ export class LiveRoom {
     for (const [address, connection] of this.#connections) {
       if (connection.player === null || this.#retiring.has(connection)) continue;
       const seat = this.#journal.replica.seats.of(connection.player);
-      if (!seat) this.#dismiss(connection, CloseCode.left);
+      if (!seat) this.#dismiss(connection, this.#farewellFor(connection));
       else if (seat.connection === null) this.#dismiss(connection, TRY_AGAIN_LATER);
       else if (seat.connection !== address) {
         this.#retiring.add(connection);
         setTimeout(() => this.#dismiss(connection, CloseCode.seatTaken), HANDOVER);
       }
     }
+  }
+
+  #farewellFor({ player }: Connection): number {
+    const wasKicked = player !== null && this.#journal.replica.seats.isBanished(player);
+    return wasKicked ? CloseCode.kicked : CloseCode.left;
   }
 
   #dismiss(connection: Connection, code: number): void {
@@ -240,8 +266,7 @@ export class LiveRoom {
         const { player } = connection;
         return player === null ? null : { type: 'command', player, command: message.command };
       }
-      case 'chat':
-      case 'recap':
+      default:
         return null;
     }
   }

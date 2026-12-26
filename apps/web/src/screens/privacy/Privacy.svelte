@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { CONTACT } from '@sudoku/model';
+
   import Logo from '../../components/Logo.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
   import { router } from '../../navigation/router.svelte';
   import { text } from '../../text/es';
-  import { CONTACT, PRIVACY } from '../../text/privacy';
+  import { PRIVACY } from '../../text/privacy';
 </script>
 
 <main>

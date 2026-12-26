@@ -120,6 +120,7 @@
     --part: corner;
 
     position: absolute;
+    z-index: 2;
     top: calc(40 * var(--u));
     right: calc(64 * var(--u));
     display: flex;
@@ -241,7 +242,6 @@
     }
 
     .corner {
-      z-index: 2;
       top: var(--top);
       right: var(--right);
       gap: 0;

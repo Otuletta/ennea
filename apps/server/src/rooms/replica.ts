@@ -33,7 +33,8 @@ export interface Snapshot {
 
 export type Result =
   | { type: 'applied'; deliveries: Delivery[]; isFleeting: boolean }
-  | { type: 'refused'; rejection: RoomRejection | null };
+  | { type: 'refused'; rejection: RoomRejection | null }
+  | { type: 'banished' };
 
 interface Deadline {
   at: number;
@@ -41,6 +42,7 @@ interface Deadline {
 }
 
 const REFUSED: Result = { type: 'refused', rejection: null };
+const BANISHED: Result = { type: 'banished' };
 const UNNOTICED: Result = { type: 'applied', deliveries: [], isFleeting: false };
 
 export class Replica {
@@ -129,6 +131,7 @@ export class Replica {
   }
 
   #enter({ previous, name, ...arrival }: Action & { type: 'enter' }, at: number): Result {
+    if (this.#seats.isOutcast([arrival.token, previous], arrival.member)) return BANISHED;
     const player = this.#seats.find(arrival.token, previous);
     const result = resultOf(this.#room.join(player, name, at));
     if (result.type === 'applied') this.#seats.take(player, arrival);
@@ -145,7 +148,9 @@ export class Replica {
 
   #handle(player: PlayerId, command: Command, at: number): Result {
     const result = resultOf(this.#room.handle(player, command, at));
-    if (result.type === 'applied' && command.type === 'leave') this.#seats.release(player);
+    if (result.type !== 'applied') return result;
+    if (command.type === 'leave') this.#seats.release(player);
+    if (command.type === 'kick') this.#seats.banish(command.player);
     return result;
   }
 }

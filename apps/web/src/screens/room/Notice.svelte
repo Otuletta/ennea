@@ -13,7 +13,7 @@
   let { end, onretry }: { end: RoomEnd | null; onretry: () => void } = $props();
 
   const notice = $derived(end ? text.ends[end] : null);
-  const canRetry = $derived(end !== null && end !== 'missing');
+  const canRetry = $derived(end !== null && end !== 'missing' && end !== 'kicked');
 </script>
 
 <Scene>

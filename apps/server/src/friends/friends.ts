@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 
 import {
   FRIEND_NUMBER_LENGTH,
+  type Acquaintance,
   type FriendAction,
   type FriendsView,
   type Invitation,
@@ -32,6 +33,22 @@ export class Friends {
       this.#invitationsTo(member),
     ]);
     return { number, people, invitations };
+  }
+
+  async between(member: string, other: string): Promise<Acquaintance> {
+    if (member === other) return 'you';
+    const [bond] = await this.#database.query<{ as: Acquaintance }>(
+      `SELECT CASE
+         WHEN state = 'friends' THEN 'friend'
+         WHEN asker = $1 THEN 'asked'
+         WHEN state = 'asked' THEN 'asks'
+         ELSE 'stranger'
+       END AS "as"
+       FROM friendships
+       WHERE (asker = $1 AND asked = $2) OR (asker = $2 AND asked = $1)`,
+      [member, other],
+    );
+    return bond?.as ?? 'stranger';
   }
 
   async act(member: string, body: unknown): Promise<void> {
@@ -106,13 +123,17 @@ export class Friends {
       [number, member],
     );
     if (!other) throw new NotFound('Nobody has this number');
+    await this.askMember(member, other.member);
+  }
 
-    await this.#answer(member, other.member, 'friends');
+  async askMember(member: string, other: string): Promise<void> {
+    if (member === other) return;
+    await this.#answer(member, other, 'friends');
     await this.#database.query(
       `INSERT INTO friendships (asker, asked)
        SELECT $1, $2 WHERE (SELECT count(*) FROM friendships WHERE asker = $1) < $3
        ON CONFLICT DO NOTHING`,
-      [member, other.member, MOST_ASKED],
+      [member, other, MOST_ASKED],
     );
   }
 

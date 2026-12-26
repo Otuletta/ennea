@@ -394,9 +394,9 @@ describe.concurrent('nonsense', () => {
     expect((await fetch(`http://${north}/api/other`)).status).toBe(404);
   });
 
-  test('a ninth player does not fit', async () => {
+  test('a seventeenth player does not fit', async () => {
     const code = await world.open(north);
-    for (let seat = 0; seat < 8; seat += 1) await world.player(north, code, `P${seat}`);
+    for (let seat = 0; seat < 16; seat += 1) await world.player(north, code, `P${seat}`);
     const late = await world.guest(south, code);
     late.join('Late');
     await late.until(() => late.messages.length > 0);

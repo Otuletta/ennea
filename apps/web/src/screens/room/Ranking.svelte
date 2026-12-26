@@ -25,12 +25,14 @@
   let { rows, watched, onpick }: Props = $props();
 
   const COLUMNS = 4;
+  const LARGE_GROUP = 8;
 
   const isLong = $derived(rows.length > COLUMNS);
+  const isThrong = $derived(rows.length > LARGE_GROUP);
 </script>
 
 <ol
-  class={{ long: isLong }}
+  class={{ long: isLong, throng: isThrong }}
   style:--columns={Math.min(rows.length, COLUMNS)}
   aria-label={text.standings}
 >
@@ -144,6 +146,20 @@
     opacity: 0.5;
   }
 
+  .throng {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(18 * var(--u));
+
+    :is(.name, .score) {
+      font-size: max(13px, calc(18 * var(--u)));
+    }
+
+    small {
+      display: none;
+    }
+  }
+
   :global([data-layout='tall']) {
     ol {
       flex: 1;
@@ -161,6 +177,14 @@
       grid-auto-flow: column;
       gap: calc(5 * var(--u)) calc(28 * var(--u));
       line-height: 1.2;
+    }
+
+    .throng {
+      grid-template: repeat(4, auto) / none;
+      grid-auto-columns: 37%;
+      overflow: auto hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
     }
 
     small {
@@ -202,6 +226,17 @@
       line-height: 1.2;
     }
 
+    .throng {
+      grid-template: repeat(2, auto) / none;
+      grid-auto-columns: 23%;
+      grid-auto-flow: column;
+      margin-block: min(-12px, calc(-12 * var(--u)));
+      padding-block: max(12px, calc(12 * var(--u)));
+      overflow: auto hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+
     small {
       display: none;
     }
@@ -221,12 +256,22 @@
     .long {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .throng {
+      grid-template: repeat(4, auto) / none;
+      grid-auto-columns: 44%;
+    }
   }
 
   @media (max-height: 320px) and (min-width: 800px) {
     :global([data-layout~='turned']) .long {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       column-gap: calc(12 * var(--u));
+    }
+
+    :global([data-layout~='turned']) .throng {
+      grid-template: repeat(2, auto) / none;
+      grid-auto-columns: 23%;
     }
   }
 </style>

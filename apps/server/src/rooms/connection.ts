@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import { WebSocket, type RawData } from 'ws';
 
-import { CloseCode, type ClientMessage, type PlayerId, type ServerMessage } from '@sudoku/model';
+import {
+  CloseCode,
+  LONGEST_REPORT,
+  REPORT_REASONS,
+  type ClientMessage,
+  type PlayerId,
+  type ServerMessage,
+} from '@sudoku/model';
 
 const LONGEST_SILENCE = 45_000;
 const SERVICE_RESTART = 1012;
@@ -105,6 +112,16 @@ function isKnown(message: ClientMessage): boolean {
     case 'chat':
     case 'recap':
       return true;
+    case 'meet':
+    case 'befriend':
+      return Number.isInteger(message.player);
+    case 'report':
+      return (
+        Number.isInteger(message.player) &&
+        REPORT_REASONS.includes(message.reason) &&
+        typeof message.details === 'string' &&
+        message.details.length <= LONGEST_REPORT
+      );
     default:
       return false;
   }

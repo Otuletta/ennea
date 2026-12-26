@@ -15,21 +15,30 @@ export interface Arrival {
   member: string | null;
 }
 
+interface Outcast {
+  player: PlayerId;
+  token: string;
+  member: string | null;
+}
+
 export interface SavedSeats {
   next: PlayerId;
   taken: Seat[];
   members: Record<PlayerId, string>;
+  outcasts?: Outcast[];
 }
 
 export class Seats {
   #next: PlayerId;
   #taken: Seat[];
   #members: Record<PlayerId, string>;
+  #outcasts: Outcast[];
 
-  constructor({ next, taken, members }: SavedSeats = { next: 1, taken: [], members: {} }) {
-    this.#next = next;
-    this.#taken = taken;
-    this.#members = members;
+  constructor(saved: SavedSeats = { next: 1, taken: [], members: {} }) {
+    this.#next = saved.next;
+    this.#taken = saved.taken;
+    this.#members = saved.members;
+    this.#outcasts = saved.outcasts ?? [];
   }
 
   get taken(): readonly Readonly<Seat>[] {
@@ -68,12 +77,35 @@ export class Seats {
     this.#change(player, { leftAt: null });
   }
 
+  banish(player: PlayerId): void {
+    const seat = this.of(player);
+    if (!seat) return;
+    const outcast = { player, token: seat.token, member: this.memberAs(player) ?? null };
+    this.#outcasts = [...this.#outcasts, outcast];
+    this.release(player);
+  }
+
+  isBanished(player: PlayerId): boolean {
+    return this.#outcasts.some((outcast) => outcast.player === player);
+  }
+
+  isOutcast(tokens: (string | null)[], member: string | null): boolean {
+    return this.#outcasts.some(
+      (outcast) => tokens.includes(outcast.token) || (member !== null && member === outcast.member),
+    );
+  }
+
   release(player: PlayerId): void {
     this.#taken = this.#taken.filter((seat) => seat.player !== player);
   }
 
   save(): SavedSeats {
-    return { next: this.#next, taken: this.#taken, members: this.#members };
+    return {
+      next: this.#next,
+      taken: this.#taken,
+      members: this.#members,
+      outcasts: this.#outcasts,
+    };
   }
 
   #change(player: PlayerId, change: Partial<Seat>): void {

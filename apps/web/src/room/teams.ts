@@ -2,7 +2,7 @@ import type { Player, PlayerId, Roster, TeamId } from '@sudoku/model';
 
 import { list } from '../text/lists';
 
-const TINTS = 8;
+const TINTS = 16;
 
 export interface Side {
   team: TeamId;

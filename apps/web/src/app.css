@@ -54,6 +54,14 @@
   --tint-5: oklch(0.82 0.13 48);
   --tint-6: oklch(0.8 0.16 325);
   --tint-7: oklch(0.87 0.12 172);
+  --tint-8: oklch(0.7 0.18 8);
+  --tint-9: oklch(0.7 0.16 140);
+  --tint-10: oklch(0.67 0.17 285);
+  --tint-11: oklch(0.73 0.14 90);
+  --tint-12: oklch(0.67 0.15 252);
+  --tint-13: oklch(0.7 0.16 45);
+  --tint-14: oklch(0.68 0.21 332);
+  --tint-15: oklch(0.71 0.11 188);
 }
 
 :root[data-theme='light'] {
@@ -108,6 +116,14 @@
   --tint-5: oklch(0.54 0.15 45);
   --tint-6: oklch(0.5 0.2 325);
   --tint-7: oklch(0.55 0.11 172);
+  --tint-8: oklch(0.4 0.15 10);
+  --tint-9: oklch(0.38 0.1 140);
+  --tint-10: oklch(0.36 0.17 285);
+  --tint-11: oklch(0.4 0.08 85);
+  --tint-12: oklch(0.36 0.13 255);
+  --tint-13: oklch(0.42 0.11 45);
+  --tint-14: oklch(0.38 0.16 330);
+  --tint-15: oklch(0.4 0.07 190);
 }
 
 :root[data-layout='tall'] {

@@ -24,6 +24,7 @@
   import Timeline from '../review/Timeline.svelte';
   import { describeOutcome } from './outcome';
   import ChatButton from './chat/ChatButton.svelte';
+  import PeopleButton from './people/PeopleButton.svelte';
   import Ranking from './Ranking.svelte';
   import { playerTracks, teamTracks } from './recap-tracks';
   import Rematch from './Rematch.svelte';
@@ -207,8 +208,9 @@
 
   {#snippet corner()}
     <ChatButton {room} />
+    <PeopleButton {room} />
     <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
-    <ThemeButton />
+    {#if !layout.isPhone}<ThemeButton />{/if}
   {/snippet}
 </Scene>
 

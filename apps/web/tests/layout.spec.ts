@@ -213,6 +213,10 @@ test('the chat fits every phone', async ({ party }) => {
 });
 
 const NAMES = ['Ana', 'Leo', 'Mar', 'Noa', 'Iker', 'Vera', 'Hugo', 'Sol'];
+const CROWD = [
+  ...['Alejandro Magno', 'Bea', 'Leo', 'Mar', 'Noa', 'Iker', 'Vera', 'Hugo', 'Sol'],
+  ...['Carmen', 'Dani', 'Eva', 'Fran', 'Gael', 'Inés'],
+];
 const ROOMS = [
   ['race', 3],
   ['duel', 2],
@@ -235,6 +239,31 @@ for (const [mode, size] of ROOMS) {
     await expectToFit(page, `${mode} results`);
   });
 }
+
+for (const mode of ['race', 'conquest', 'lines', 'coop'] as const) {
+  test(`a ${mode} room of sixteen fits every window from start to finish`, async ({ party }) => {
+    test.setTimeout(90_000);
+    const host = await party.open(mode, 'beginner', 'Ana');
+    await party.fill(host, CROWD);
+    await expectToFit(host.page, `full ${mode} lobby`);
+    const puzzle = await party.start([host]);
+    await expectToFit(host.page, `full ${mode} match`);
+    await puzzle.finish(host);
+    await expect(host.page.getByRole('slider')).toBeVisible();
+    await expectToFit(host.page, `full ${mode} results`);
+  });
+}
+
+test('the players and what can be done with them fit every phone', async ({ party }) => {
+  test.setTimeout(90_000);
+  const host = await party.open('race', 'beginner', 'Ana');
+  await party.fill(host, CROWD);
+  const { page } = host;
+  await expectSheetToFit(page, 'player', /^Alejandro Magno/);
+  await expectSheetToFit(page, 'report', /^Alejandro Magno/, ['Denunciar']);
+  await expectSheetToFit(page, 'kick', /^Alejandro Magno/, ['Expulsar de la sala']);
+  await expectSheetToFit(page, 'players', /^Alejandro Magno/, ['Denunciar', 'Volver']);
+});
 
 for (const mode of ['coop', 'survival'] as const) {
   test(`crowded ${mode} results full of moments fit every window`, async ({ party }) => {
@@ -311,11 +340,17 @@ async function expectToFit(
   }
 }
 
-async function expectSheetToFit(page: Page, sheet: string, opener: string | RegExp): Promise<void> {
+async function expectSheetToFit(
+  page: Page,
+  sheet: string,
+  opener: string | RegExp,
+  steps: string[] = [],
+): Promise<void> {
   for (const layout of ['phone upright', 'phone turned'] as const) {
     const sizes = LAYOUTS[layout];
     await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
     await page.getByRole('button', { name: opener }).click();
+    for (const name of steps) await page.getByRole('dialog').getByRole('button', { name }).click();
     await expectToFit(page, sheet, { [layout]: sizes });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -404,6 +439,7 @@ function misplaced(page: Page): Promise<string[]> {
         const box = isControl && !onlyContents ? part : contents;
         const { left, top, right, bottom } = box.getBoundingClientRect();
         const clip = { left, top, right, bottom };
+        if (isControl) clip.right = Math.min(right, part.getBoundingClientRect().right);
         for (let frame = part; frame !== scope; frame = frame.parentElement!) {
           if (getComputedStyle(frame).overflowX === 'visible') continue;
           const edge = frame.getBoundingClientRect();

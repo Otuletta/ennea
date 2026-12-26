@@ -1,4 +1,5 @@
 export type Bond = 'friend' | 'asks' | 'asked';
+export type Acquaintance = Bond | 'stranger' | 'guest' | 'you';
 
 export interface Person {
   id: string;

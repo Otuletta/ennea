@@ -107,6 +107,8 @@ export type Command =
   | { type: 'react'; reaction: Reaction }
   | { type: 'rematch'; wanted: boolean }
   | { type: 'backToLobby' }
+  | { type: 'passHost'; player: PlayerId }
+  | { type: 'kick'; player: PlayerId }
   | { type: 'leave' };
 
 export type RoomEvent =

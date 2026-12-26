@@ -4,6 +4,8 @@
 
   import Horizon from '../layout/Horizon.svelte';
   import { layout } from '../layout/layout.svelte';
+  import { text } from '../text/es';
+  import RoundButton from './RoundButton.svelte';
   import { rise } from './transitions';
 
   const CLOSING_DRAG = 90;
@@ -11,11 +13,12 @@
   interface Props {
     title: string;
     warning?: string;
+    onback?: () => void;
     onclose: () => void;
     children: Snippet;
   }
 
-  let { title, warning, onclose, children }: Props = $props();
+  let { title, warning, onback, onclose, children }: Props = $props();
 
   let grabbedAt = $state<number | null>(null);
   let drag = $state(0);
@@ -28,6 +31,7 @@
   }
 
   function grab(event: PointerEvent & { currentTarget: HTMLElement }) {
+    if ((event.target as Element).closest('button')) return;
     grabbedAt = event.clientY;
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -64,12 +68,14 @@
     transition:rise={{ duration: 420, distance: 640 }}
   >
     <header
+      class={{ nested: onback }}
       role="presentation"
       onpointerdown={grab}
       onpointermove={pull}
       onpointerup={release}
       onpointercancel={release}
     >
+      {#if onback}<RoundButton icon="back" label={text.back} onclick={onback} />{/if}
       <h2 id="sheet-title">{title}</h2>
       {#if warning}<p>{warning}</p>{/if}
     </header>
@@ -132,6 +138,12 @@
     touch-action: none;
   }
 
+  .nested {
+    display: flex;
+    align-items: center;
+    padding-left: calc(6 * var(--u));
+  }
+
   header::before {
     content: '';
     position: absolute;
@@ -173,6 +185,12 @@
       align-items: baseline;
       justify-content: space-between;
       padding: calc(24 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u));
+    }
+
+    .nested {
+      align-items: center;
+      justify-content: start;
+      padding-left: calc(6 * var(--u));
     }
 
     h2 {

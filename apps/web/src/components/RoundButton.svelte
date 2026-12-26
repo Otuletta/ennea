@@ -21,6 +21,7 @@
   button {
     position: relative;
     display: grid;
+    flex: none;
     place-items: center;
     width: max(40px, calc(54 * var(--u)));
     height: max(40px, calc(54 * var(--u)));

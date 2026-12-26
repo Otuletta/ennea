@@ -3,11 +3,13 @@ import {
   type Access,
   type Command,
   type Mode,
+  type Player,
   type PlayerId,
   type Recap,
   type RoomEvent,
   type RoomRejection,
   type RoomView,
+  type Roster,
   type ServerMessage,
   type Settings,
   type TeamId,
@@ -18,19 +20,23 @@ import { socketUrl } from './api';
 import { Connection } from './connection';
 import { forgetSeat, identity, seatIn, type Seat } from './identity.svelte';
 import { Match, type MatchLink } from './match.svelte';
-import { MOST_PLAYERS, TRAITS } from './modes';
+import { MOST_PLAYERS, MOST_STRANGERS, TRAITS } from './modes';
+import { People } from './people.svelte';
 import { ServerClock } from './server-clock';
 import { Talk } from './talk.svelte';
 import { Teams } from './teams';
 
-export type RoomEnd = 'missing' | 'full' | 'started' | 'replaced' | 'left' | 'failed';
+export type RoomEnd = 'missing' | 'full' | 'started' | 'replaced' | 'kicked' | 'left' | 'failed';
 
 const ENDS: Record<number, RoomEnd> = {
   [CloseCode.left]: 'left',
+  [CloseCode.kicked]: 'kicked',
   [CloseCode.roomNotFound]: 'missing',
   [CloseCode.seatTaken]: 'replaced',
   [CloseCode.invalidMessage]: 'failed',
 };
+
+const STILL_SEATED = new Set<RoomEnd>(['replaced', 'started', 'kicked']);
 
 const REFUSED_ENTRY: Partial<Record<RoomRejection['reason'], RoomEnd>> = {
   roomFull: 'full',
@@ -40,6 +46,7 @@ const REFUSED_ENTRY: Partial<Record<RoomRejection['reason'], RoomEnd>> = {
 export class Room implements MatchLink {
   readonly code: string;
   readonly talk: Talk;
+  readonly people: People;
   readonly #seat: Seat;
   readonly #clock = new ServerClock();
   readonly #connection: Connection;
@@ -91,8 +98,16 @@ export class Room implements MatchLink {
     !TRAITS[this.settings.mode].hasRivals || new Set(this.#online.map(({ team }) => team)).size > 1,
   );
   readonly departsAt = $derived(this.#view?.roster.departsAt ?? null);
-  readonly seats = $derived(
-    this.access === 'world' && this.settings.mode === 'duel' ? 2 : MOST_PLAYERS,
+  readonly seats = $derived.by(() => {
+    if (this.access === 'invited') return MOST_PLAYERS;
+    return this.settings.mode === 'duel' ? 2 : MOST_STRANGERS;
+  });
+  readonly present = $derived(this.players.filter(({ presence }) => presence !== 'gone'));
+  readonly #canPair = $derived(
+    this.stage === 'lobby' &&
+      this.access === 'invited' &&
+      TRAITS[this.settings.mode].hasRivals &&
+      this.players.length > 2,
   );
   readonly freeTeam = $derived.by(() => {
     const taken = new Set(this.players.map(({ team }) => team));
@@ -107,6 +122,7 @@ export class Room implements MatchLink {
       (message) => this.#connection.send(message),
       (player) => player === this.#you,
     );
+    this.people = new People((message) => this.#connection.send(message));
     this.#connection = new Connection(socketUrl(code), {
       greeting: () => ({ type: 'join', name: identity.name, ...this.#seat }),
       onMessage: (message) => this.#receive(message),
@@ -141,8 +157,45 @@ export class Room implements MatchLink {
     this.send({ type: 'switchTeam', team });
   }
 
+  canJoin({ team }: Player): boolean {
+    return this.#canPair && team !== this.me?.team;
+  }
+
+  get canGoAlone(): boolean {
+    return this.#canPair && this.teams.mates.length > 0 && this.freeTeam !== undefined;
+  }
+
   goAlone(): void {
     if (this.freeTeam !== undefined) this.joinTeam(this.freeTeam);
+  }
+
+  tintOf({ id, team }: Player): string | undefined {
+    const areSides = TRAITS[this.settings.mode].hasRivals;
+    return areSides ? this.teams.of(team)?.tint : this.teams.tintOfPlayer(id);
+  }
+
+  passHost(player: PlayerId): void {
+    this.send({ type: 'passHost', player });
+  }
+
+  kick(player: PlayerId): void {
+    this.send({ type: 'kick', player });
+  }
+
+  toggleTalk(): void {
+    this.people.close();
+    this.talk.toggle();
+  }
+
+  openPerson(player: PlayerId): void {
+    this.talk.close();
+    this.people.look(player);
+  }
+
+  togglePeople(): void {
+    this.talk.close();
+    if (this.people.view) this.people.close();
+    else this.people.list();
   }
 
   toggleReady(): void {
@@ -167,6 +220,7 @@ export class Room implements MatchLink {
     this.#wanted = null;
     this.#clock.forget();
     this.talk.lose();
+    this.people.lose();
   }
 
   #receive(message: ServerMessage): void {
@@ -189,6 +243,12 @@ export class Room implements MatchLink {
       case 'chat':
         this.talk.load(message.lines);
         break;
+      case 'met':
+        this.people.learnBond(message.player, message.as);
+        break;
+      case 'reported':
+        this.people.learnReport(message.player, message.isSent);
+        break;
     }
   }
 
@@ -198,11 +258,11 @@ export class Room implements MatchLink {
       return;
     }
     if (this.#view && view.version < this.#view.version) return;
-    const wanted = this.#view?.roster.rematch ?? view.roster.rematch;
+    const before = this.#view?.roster ?? view.roster;
     this.#view = view;
     if (isSame(view.roster.settings, this.#wanted)) this.#wanted = null;
     this.#listen(events, view.said);
-    this.#announceRematch(view.roster.rematch.filter((player) => !wanted.includes(player)));
+    this.#announceChanges(before, view.roster);
     const isReturning = this.#isReturning;
     this.#isReturning = false;
     const { stage } = view;
@@ -237,10 +297,14 @@ export class Room implements MatchLink {
     this.talk.catchUp(said);
   }
 
-  #announceRematch(players: PlayerId[]): void {
-    for (const player of players) {
-      if (player === this.#you) continue;
+  #announceChanges(before: Roster, { rematch, host }: Roster): void {
+    for (const player of rematch) {
+      if (player === this.#you || before.rematch.includes(player)) continue;
       this.talk.announce(player, this.teams.nameOf(player), text.wantsRematch);
+    }
+    if (host !== null && before.host !== null && host !== before.host) {
+      const isYou = host === this.#you;
+      this.talk.announce(host, this.teams.nameOf(host), isYou ? text.youLead : text.leads);
     }
   }
 
@@ -258,7 +322,7 @@ export class Room implements MatchLink {
   #finish(end: RoomEnd): void {
     this.end = end;
     this.close();
-    if (end !== 'replaced' && end !== 'started') forgetSeat(this.code);
+    if (!STILL_SEATED.has(end)) forgetSeat(this.code);
   }
 }
 

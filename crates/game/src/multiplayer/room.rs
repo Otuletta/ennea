@@ -18,6 +18,7 @@ const COUNTDOWN: Millis = Millis::from_secs(3);
 const LONGEST_WAIT: Millis = Millis::from_secs(10);
 const LAST_CALL: Millis = Millis::from_secs(2);
 const FEWEST_STRANGERS: usize = 2;
+const MOST_STRANGERS: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type", content = "contest")]
@@ -48,7 +49,7 @@ pub struct Room {
 type Outcome = Result<Vec<Message>, Rejection>;
 
 impl Room {
-    pub const CAPACITY: u8 = 8;
+    pub const CAPACITY: u8 = 16;
 
     pub fn new(settings: Settings, access: Access, seed: u64) -> Self {
         Self {
@@ -152,6 +153,8 @@ impl Room {
             Command::React { reaction } => Self::react(id, reaction),
             Command::Rematch { wanted } => self.want_rematch(id, wanted, now)?,
             Command::BackToLobby => self.back_to_lobby(id)?,
+            Command::PassHost { player } => self.pass_host(id, player)?,
+            Command::Kick { player } => self.kick(id, player, now)?,
             Command::Leave => self.leave(id, now),
         };
         Ok(self.publish(messages))
@@ -487,6 +490,27 @@ impl Room {
         Ok(vec![self.roster_changed()])
     }
 
+    fn pass_host(&mut self, id: PlayerId, heir: PlayerId) -> Outcome {
+        self.require_host(id)?;
+        if heir == id {
+            return Err(Rejection::NothingToChange);
+        }
+        if !self.online().any(|player| player.id == heir) {
+            return Err(Rejection::UnknownPlayer);
+        }
+        self.host = Some(heir);
+        Ok(vec![self.roster_changed()])
+    }
+
+    fn kick(&mut self, id: PlayerId, kicked: PlayerId, now: Millis) -> Outcome {
+        self.require_host(id)?;
+        if kicked == id {
+            return Err(Rejection::NothingToChange);
+        }
+        self.member(kicked)?;
+        Ok(self.leave(kicked, now))
+    }
+
     fn leave(&mut self, id: PlayerId, now: Millis) -> Vec<Message> {
         if self.stage == Stage::Lobby {
             self.players.remove(&id);
@@ -581,7 +605,8 @@ impl Room {
     fn seats(&self) -> usize {
         match (self.access, self.settings.mode) {
             (Access::World, Mode::Duel) => FEWEST_STRANGERS,
-            _ => usize::from(Self::CAPACITY),
+            (Access::World, _) => MOST_STRANGERS,
+            (Access::Invited, _) => usize::from(Self::CAPACITY),
         }
     }
 

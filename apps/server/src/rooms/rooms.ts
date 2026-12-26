@@ -8,17 +8,20 @@ import type { Ledger, Opening } from '../storage/ledger';
 import type { Connection } from './connection';
 import { LiveRoom } from './live-room';
 import { Replica } from './replica';
+import type { Social } from './social';
 
 const TRY_AGAIN_LATER = 1013;
 
 export class Rooms {
   readonly #ledger: Ledger;
   readonly #results: Results;
+  readonly #social: Social;
   readonly #live = new Map<string, Promise<LiveRoom | null>>();
 
-  constructor(ledger: Ledger, results: Results) {
+  constructor(ledger: Ledger, results: Results, social: Social) {
     this.#ledger = ledger;
     this.#results = results;
+    this.#social = social;
   }
 
   async open(request: RoomRequest): Promise<string> {
@@ -69,6 +72,7 @@ export class Rooms {
     const opening: Promise<LiveRoom | null> = LiveRoom.open(code, {
       ledger: this.#ledger,
       results: this.#results,
+      social: this.#social,
       onClose: forget,
     });
     this.#live.set(code, opening);

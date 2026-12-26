@@ -1,5 +1,6 @@
+import type { SendMail } from '../mail/mail';
+import { resend } from '../mail/resend';
 import type { AppleKeys } from './apple';
-import { resend, type SendCode } from './mail';
 
 export interface GoogleKeys {
   clientId: string;
@@ -17,7 +18,7 @@ export interface AccountSettings {
   hasLimits: boolean;
   google: GoogleKeys | null;
   apple: AppleKeys | null;
-  sendCode: SendCode | null;
+  sendMail: SendMail | null;
 }
 
 type Environment = Record<string, string | undefined>;
@@ -26,7 +27,7 @@ export function providersFrom(environment: Environment) {
   return {
     google: googleFrom(environment),
     apple: appleFrom(environment),
-    sendCode: mailFrom(environment),
+    sendMail: mailFrom(environment),
   };
 }
 
@@ -50,6 +51,6 @@ function appleFrom({
   };
 }
 
-function mailFrom({ RESEND_API_KEY, MAIL_FROM }: Environment): SendCode | null {
+function mailFrom({ RESEND_API_KEY, MAIL_FROM }: Environment): SendMail | null {
   return RESEND_API_KEY && MAIL_FROM ? resend(RESEND_API_KEY, MAIL_FROM) : null;
 }

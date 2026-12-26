@@ -3,6 +3,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import type { Level, Mode } from '@sudoku/model';
 
 import { LEVELS, MODES } from '../src/text/es';
+import { Extra } from './extra';
 import { solve } from './solver';
 import { Table } from './table';
 
@@ -17,12 +18,19 @@ export class Guest extends Table {
   async press(name: string | RegExp): Promise<void> {
     await this.page.getByRole('button', { name }).click();
   }
+
+  async choose(player: string, option: string): Promise<void> {
+    const seats = this.page.getByRole('list', { name: 'Jugadores' });
+    await seats.getByRole('button', { name: player }).click();
+    await this.page.getByRole('dialog').getByRole('button', { name: option }).click();
+  }
 }
 
 export class Party {
   readonly #browser: Browser;
   readonly #problems: string[];
   readonly #address: string;
+  readonly #extras: Extra[] = [];
 
   constructor(browser: Browser, address: string, problems: string[]) {
     this.#browser = browser;
@@ -38,8 +46,18 @@ export class Party {
     return new Guest(page, name);
   }
 
+  async open(mode: Mode, level: Level, name: string): Promise<Guest> {
+    const [host] = await this.gather(mode, level, [name]);
+    return host!;
+  }
+
   async gather(mode: Mode, level: Level, names: string[]): Promise<Guest[]> {
     const guests = await Promise.all(names.map((name) => this.guest(name)));
+    await this.meet(mode, level, guests);
+    return guests;
+  }
+
+  async meet(mode: Mode, level: Level, guests: Guest[]): Promise<void> {
     const [host, ...others] = guests as [Guest, ...Guest[]];
     await host.page.goto('/online');
     await host.press(/^Crear sala/);
@@ -51,13 +69,27 @@ export class Party {
     }
     for (const choice of [MODES[mode], LEVELS[level]]) {
       await host.page.getByRole('radio', { name: choice }).click();
-      await expect(others[0]!.page.getByRole('radio', { name: choice })).toBeChecked();
+      await expect(guests.at(-1)!.page.getByRole('radio', { name: choice })).toBeChecked();
     }
-    return guests;
+  }
+
+  async fill(host: Guest, names: string[]): Promise<Extra[]> {
+    const { host: address, pathname } = new URL(host.page.url());
+    const code = pathname.split('/').at(-1)!;
+    const extras: Extra[] = [];
+    for (const name of names) extras.push(await Extra.join(address, code, name));
+    this.#extras.push(...extras);
+    await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(names.at(-1)!);
+    return extras;
+  }
+
+  dismiss(): void {
+    this.#extras.forEach((extra) => extra.leave());
   }
 
   async start([host, ...others]: Guest[]): Promise<Puzzle> {
     for (const guest of others) await guest.press('Estoy listo');
+    for (const extra of this.#extras) extra.command({ type: 'setReady', ready: true });
     await host!.press('Empezar');
     await expect(host!.page.getByRole('group', { name: 'Números' })).toBeVisible();
     await expect(host!.page.getByRole('timer', { name: /^Empieza/ })).toBeHidden();

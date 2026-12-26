@@ -3,7 +3,6 @@
 
   import Icon from '../../components/Icon.svelte';
   import { dissolve, land } from '../../components/transitions';
-  import { TRAITS } from '../../room/modes';
   import type { Room } from '../../room/room.svelte';
   import { text } from '../../text/es';
 
@@ -18,24 +17,10 @@
       (_, index) => index,
     ),
   );
-  const canPair = $derived(
-    room.access === 'invited' && TRAITS[room.settings.mode].hasRivals && room.players.length > 2,
-  );
-  const isPaired = $derived(room.teams.mates.length > 0);
 
-  function tintOf(player: Player): string | undefined {
-    const { teams, settings } = room;
-    return TRAITS[settings.mode].hasRivals
-      ? teams.of(player.team)?.tint
-      : teams.tintOfPlayer(player.id);
-  }
-
-  function offerFor(player: Player): (() => void) | null {
-    if (!canPair) return null;
-    if (player === room.me) {
-      return isPaired && room.freeTeam !== undefined ? () => room.goAlone() : null;
-    }
-    return player.team === room.me?.team ? null : () => room.joinTeam(player.team);
+  function actionFor(player: Player): (() => void) | null {
+    if (player !== room.me) return () => room.openPerson(player.id);
+    return room.canGoAlone ? () => room.goAlone() : null;
   }
 
   function statusOf(player: Player): string {
@@ -47,29 +32,27 @@
 
 <ul class={['seats', { pair: room.seats === 2 }]} style:--side={side} aria-label={text.players}>
   {#each room.players as player (player.id)}
-    {const offer = $derived(offerFor(player))}
+    {const act = $derived(actionFor(player))}
     <li
       class={{
         lit: player.ready || player === room.host,
         offline: player.presence === 'offline',
       }}
-      style:--tint={tintOf(player)}
+      style:--tint={room.tintOf(player)}
       in:land|global
       out:dissolve
     >
       <svelte:element
-        this={offer ? 'button' : 'div'}
+        this={act ? 'button' : 'div'}
         class="seat"
-        role={offer ? undefined : 'presentation'}
-        onclick={offer}
+        role={act ? undefined : 'presentation'}
+        onclick={act}
       >
         <span class="initial" aria-hidden="true">{[...player.name][0]!.toUpperCase()}</span>
         <span class="name">{player.name}</span>
         <span class="status">{statusOf(player)}</span>
-        {#if offer}
-          <span class="offer">
-            {player === room.me ? text.goAlone : text.joinTeam(player.name)}
-          </span>
+        {#if act}
+          <span class="offer">{player === room.me ? text.goAlone : text.seeOptions}</span>
         {/if}
       </svelte:element>
     </li>
@@ -196,7 +179,7 @@
   }
 
   .initial {
-    font-size: calc(300 / var(--side) * var(--u));
+    font-size: calc((380 / var(--side) - 33) * var(--u));
     font-weight: 250;
     line-height: 1;
     letter-spacing: -0.03em;

@@ -361,7 +361,7 @@ describe('setting up', () => {
     expect(providersFrom({ GOOGLE_CLIENT_ID: 'half' })).toEqual({
       google: null,
       apple: null,
-      sendCode: null,
+      sendMail: null,
     });
   });
 });

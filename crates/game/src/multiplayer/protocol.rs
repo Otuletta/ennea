@@ -22,6 +22,8 @@ pub enum Command {
     React { reaction: Reaction },
     Rematch { wanted: bool },
     BackToLobby,
+    PassHost { player: PlayerId },
+    Kick { player: PlayerId },
     Leave,
 }
 

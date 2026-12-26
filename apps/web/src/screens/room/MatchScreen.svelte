@@ -26,6 +26,7 @@
   import Frost from './Frost.svelte';
   import Frozen from './Frozen.svelte';
   import MateLenses from './MateLenses.svelte';
+  import PeopleButton from './people/PeopleButton.svelte';
   import Rivals from './Rivals.svelte';
   import Thaw from './Thaw.svelte';
 
@@ -170,7 +171,7 @@
             label={chat.name}
             title={chat.label}
             badge={room.talk.unread}
-            onclick={() => room.talk.open()}
+            onclick={() => room.toggleTalk()}
           />
         {/if}
       </div>
@@ -179,8 +180,9 @@
 
   {#snippet corner()}
     {#if !layout.isUpright || isOut}<ChatButton {room} />{/if}
+    <PeopleButton {room} />
     <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
-    <ThemeButton />
+    {#if !layout.isPhone}<ThemeButton />{/if}
   {/snippet}
 </Scene>
 
