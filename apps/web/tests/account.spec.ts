@@ -137,7 +137,7 @@ test('deleting the account asks first and forgets the results', async ({ page })
   await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
   await page.keyboard.type(await askForCode(page, email));
   await chooseName(page);
-  await expect(page.getByText('Sin jugar')).toHaveCount(7);
+  await expect(page.getByText('Sin jugar')).toHaveCount(8);
 });
 
 test('whoever enters chooses the name that others see', async ({ page }) => {

@@ -22,6 +22,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         viewport: VIEWPORT,
         permissions: ['clipboard-read', 'clipboard-write'],
+        launchOptions: { args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] },
       },
     },
     {

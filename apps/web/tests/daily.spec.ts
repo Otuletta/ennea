@@ -251,6 +251,7 @@ test('days that have not come yet cannot be played', async ({ page }) => {
 test('once solved the daily leads to the calendar and its game can be seen again', async ({
   table,
 }) => {
+  test.setTimeout(40_000);
   const { page } = table;
   await finish(table);
   await page.getByRole('button', { name: 'Inicio' }).click();

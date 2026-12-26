@@ -10,6 +10,11 @@ test.describe.configure({ timeout: 45_000 });
 
 const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
 const last = open.at(-1)!;
+const OWN_MODE: Record<string, string> = {
+  chromium: 'Supervivencia',
+  firefox: 'Conquista',
+  webkit: 'Tres en raya',
+};
 
 const standings = (page: Page) =>
   page.getByRole('list', { name: 'Clasificación del reto' }).getByRole('listitem');
@@ -117,7 +122,7 @@ test('a link that leads nowhere says so', async ({ page }) => {
   await expect(page).toHaveURL('/');
 });
 
-test('when nobody shows up a recorded game can be raced', async ({ party }) => {
+test('when nobody shows up a recorded game can be raced', async ({ party }, { project }) => {
   const mar = await party.guest('Mar');
   await mar.page.goto('/');
   await Member.signIn(mar.page, 'Mar');
@@ -132,7 +137,7 @@ test('when nobody shows up a recorded game can be raced', async ({ party }) => {
   await ana.page.goto('/online');
   await ana.press(/^Buscar partida/);
   await ana.page.getByRole('radio', { name: 'Medio' }).click();
-  await ana.press(/^Supervivencia/);
+  await ana.press(new RegExp(`^${OWN_MODE[project.name]}`));
   const offer = ana.page.getByRole('button', { name: 'Jugar contra una grabada' });
   await expect(ana.page.getByRole('button', { name: 'Dejar de buscar' })).toBeVisible();
   await expect(offer).toBeHidden();
