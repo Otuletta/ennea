@@ -87,10 +87,10 @@ export class Party {
   }
 
   async fill(host: Guest, names: string[]): Promise<Extra[]> {
-    const { host: address, pathname } = new URL(host.page.url());
+    const { origin, pathname } = new URL(host.page.url());
     const code = pathname.split('/').at(-1)!;
     const extras: Extra[] = [];
-    for (const name of names) extras.push(await Extra.join(address, code, name));
+    for (const name of names) extras.push(await Extra.join(origin, code, name));
     this.#extras.push(...extras);
     await expect(host.page.getByRole('list', { name: 'Jugadores' })).toContainText(names.at(-1)!);
     return extras;

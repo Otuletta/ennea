@@ -13,8 +13,8 @@ export class Extra {
     this.#pulse = setInterval(() => socket.send('ping'), PULSE);
   }
 
-  static join(host: string, code: string, name: string): Promise<Extra> {
-    const socket = new WebSocket(`ws://${host}/api/rooms?code=${code}`);
+  static join(origin: string, code: string, name: string): Promise<Extra> {
+    const socket = new WebSocket(`${origin.replace(/^http/, 'ws')}/api/rooms?code=${code}`);
     const extra = new Extra(socket);
     return new Promise((resolve, reject) => {
       socket.onerror = () => reject(new Error(`${name} could not get in`));
