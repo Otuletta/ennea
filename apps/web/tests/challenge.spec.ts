@@ -124,7 +124,7 @@ test('a link that leads nowhere says so', async ({ page }) => {
   await expect(page).toHaveURL('/');
 });
 
-test('when nobody shows up a recorded game can be raced', async ({ party }, { project }) => {
+test('a recorded game can be raced instead of waiting', async ({ party }, { project }) => {
   const mar = await party.guest('Mar');
   await mar.page.goto('/');
   await Member.signIn(mar.page, 'Mar');
@@ -142,9 +142,10 @@ test('when nobody shows up a recorded game can be raced', async ({ party }, { pr
   await ana.press('Buscar partida');
   const offer = ana.page.getByRole('button', { name: 'Jugar contra una grabada' });
   await expect(ana.page.getByRole('button', { name: 'Dejar de buscar' })).toBeVisible();
-  await expect(offer).toBeHidden();
-  await expect(offer).toBeVisible({ timeout: 25_000 });
-  await expect(ana.page.getByText(/^Ahora mismo no hay nadie más buscando esto/)).toBeVisible();
+  await expect(offer).toBeVisible();
+  await expect(ana.page.getByText(/^Ahora mismo no hay nadie más buscando esto/)).toBeVisible({
+    timeout: 25_000,
+  });
   await offer.click();
 
   await expect(ana.page).toHaveURL('/online/grabada');

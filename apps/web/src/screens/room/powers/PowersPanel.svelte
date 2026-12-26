@@ -3,7 +3,7 @@
   import type { Room } from '../../../room/room.svelte';
   import { powersText as text } from '../../../text';
   import RoomPanel from '../RoomPanel.svelte';
-  import DeckList from './DeckList.svelte';
+  import DeckSummary from './DeckSummary.svelte';
   import TargetList from './TargetList.svelte';
 
   let { room, arsenal }: { room: Room; arsenal: Arsenal } = $props();
@@ -21,33 +21,6 @@
   {#if isAiming}
     <TargetList {arsenal} {isRescue} onpick={close} />
   {:else}
-    <div class="summary">
-      <DeckList deck={arsenal.deck} {isRescue} detailed />
-      <p>{text.rules}</p>
-    </div>
+    <DeckSummary deck={arsenal.deck} {isRescue} />
   {/if}
 </RoomPanel>
-
-<style>
-  .summary {
-    display: grid;
-    gap: calc(22 * var(--u));
-  }
-
-  p {
-    margin: 0;
-    font-size: max(13px, calc(18 * var(--u)));
-    line-height: 1.4;
-    color: var(--soft);
-    text-wrap: pretty;
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) .summary {
-    gap: calc(14 * var(--u));
-    padding: 0 calc(14 * var(--u));
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) p {
-    font-size: max(13px, calc(14.5 * var(--u)));
-  }
-</style>

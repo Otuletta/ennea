@@ -21,6 +21,7 @@ test('has its name and its icons', async ({ page, request }) => {
 test('starts a game of the chosen level and remembers it', async ({ page, table }) => {
   await page.goto('/');
   await expect(levelOf(page)).toHaveText('Medio');
+  await expect(page.getByText('Parejas, tríos y líneas')).toBeVisible();
   for (const next of ['Difícil', 'Experto']) {
     await page.getByRole('button', { name: 'Nivel siguiente' }).click();
     await expect(levelOf(page)).toHaveText(next);
@@ -85,7 +86,7 @@ test('the menu opens from the logo and closes with the keyboard', async ({ page 
   await page.goto('/');
   await page.getByRole('button', { name: 'Abrir el menú' }).click();
   const menu = page.getByRole('navigation', { name: 'Más formas de jugar' });
-  await expect(menu.getByRole('button')).toHaveCount(5);
+  await expect(menu.getByRole('button')).toHaveCount(6);
   await expect(page.getByRole('link', { name: 'Privacidad' })).toHaveAttribute(
     'href',
     '/privacidad',

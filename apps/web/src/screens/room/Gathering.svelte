@@ -34,8 +34,8 @@
   });
   const status = $derived.by(() => {
     if (untilStart !== null) return text.startsSoon(Math.ceil(untilStart / 1000));
-    if (recorded) return challengeText.recordingOffer;
-    return isLong ? text.nobodyYet : text.lookingFor;
+    if (!isLong) return text.lookingFor;
+    return recorded ? challengeText.recordingOffer : text.nobodyYet;
   });
 
   $effect(() => {
@@ -49,7 +49,6 @@
   });
 
   $effect(() => {
-    if (!isLong) return;
     fetchRecorded(room.settings.level).then(
       (race) => (recorded = race),
       () => undefined,
@@ -73,7 +72,7 @@
 
   {#snippet actions()}
     {#if recorded && isAlone}
-      <Pill main onclick={playRecorded}>{challengeText.playRecording}</Pill>
+      <Pill main={isLong} onclick={playRecorded}>{challengeText.playRecording}</Pill>
     {/if}
     <Pill onclick={onleave}>{text.cancel}</Pill>
   {/snippet}

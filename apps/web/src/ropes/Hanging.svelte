@@ -5,6 +5,7 @@
     color: number;
     isTied: boolean;
     detail?: string;
+    offer?: string;
     reach?: number;
     isAway?: boolean;
     label?: string;
@@ -49,7 +50,7 @@
 <div class="hanging" style:--foot={foot} bind:clientWidth={width} bind:clientHeight={height}>
   {#if width > 0}
     <ul aria-label={label}>
-      {#each ropes as { id, name, color, isTied, detail, isAway, label, onpick }, index (id)}
+      {#each ropes as { id, name, color, isTied, detail, offer, isAway, label, onpick }, index (id)}
         {const seat = $derived(plan.seats[index]!)}
         <li class={{ away: isAway }} transition:fade={{ duration: 300 }}>
           <div
@@ -74,7 +75,11 @@
             style:font-size="{plan.size}px"
           >
             <span class="name">{name}</span>
-            {#if detail !== undefined}<span class="detail">{detail}</span>{/if}
+            {#if offer}
+              <span class="offer">{offer}</span>
+            {:else if detail !== undefined}
+              <span class="detail">{detail}</span>
+            {/if}
           </svelte:element>
         </li>
       {/each}
@@ -151,6 +156,12 @@
   .detail {
     font-variant-numeric: tabular-nums;
     color: var(--soft);
+  }
+
+  .offer {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
 
   .bar {

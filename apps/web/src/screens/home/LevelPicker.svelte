@@ -32,9 +32,10 @@
 <svelte:window onkeydown={steer} />
 
 <div class="levels" role="group" aria-label={text.levels}>
-  <h1 aria-live="polite" title={LEVEL_DETAILS[level]} style:--letters={LEVELS[level].length}>
-    {LEVELS[level]}
-  </h1>
+  <div class="level" aria-live="polite" style:--letters={LEVELS[level].length}>
+    <h1>{LEVELS[level]}</h1>
+    <p>{LEVEL_DETAILS[level]}</p>
+  </div>
   <RoundButton icon="back" label={text.previousLevel} onclick={() => onstep(-1)} />
   <RoundButton icon="forward" label={text.nextLevel} onclick={() => onstep(1)} />
 </div>
@@ -47,13 +48,28 @@
     margin-left: calc(-15 * var(--u));
   }
 
-  h1 {
+  .level {
     grid-column: 1 / -1;
-    margin: 0 0 0 calc(11 * var(--u));
+    margin-left: calc(15 * var(--u));
+  }
+
+  h1,
+  p {
+    margin: 0;
+  }
+
+  h1 {
+    margin-left: calc(-4 * var(--u));
     font-size: calc(min(104, 1000 / var(--letters)) * var(--u));
     line-height: calc(104 * var(--u));
     letter-spacing: -0.03em;
     white-space: nowrap;
+  }
+
+  p {
+    margin-top: calc(12 * var(--u));
+    font-size: max(14px, calc(25 * var(--u)));
+    line-height: 1.35;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
@@ -70,11 +86,21 @@
       order: -1;
     }
 
+    .level {
+      margin: 0;
+      text-align: center;
+    }
+
     h1 {
       margin: 0;
       font-size: calc(min(50, 560 / var(--letters)) * var(--u));
       line-height: 1;
       letter-spacing: -0.02em;
+    }
+
+    p {
+      margin-top: calc(4 * var(--u));
+      font-size: max(13px, calc(16 * var(--u)));
     }
   }
 
@@ -84,9 +110,19 @@
       margin-left: calc(-12 * var(--u));
     }
 
+    .level {
+      margin-left: calc(12 * var(--u));
+    }
+
     h1 {
+      margin-left: calc(-1 * var(--u));
       font-size: calc(46 * var(--u));
       line-height: 1.04;
+    }
+
+    p {
+      margin-top: calc(2 * var(--u));
+      font-size: max(13px, calc(16 * var(--u)));
     }
   }
 </style>

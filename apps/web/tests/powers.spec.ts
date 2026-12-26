@@ -39,9 +39,9 @@ function handOf({ powers }: ContestView): HandView {
 
 test('whoever opens the room chooses whether there are powers', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'beginner', ['Ana', 'Leo'], { powers: true });
-  await expect(leo!.option('Poderes', 'Con poderes')).toBeDisabled();
+  await expect(leo!.option('Modo', 'Carrera')).toBeDisabled();
   await ana!.pick('Poderes', 'Sin poderes');
-  await expect(leo!.option('Poderes', 'Sin poderes')).toBeVisible();
+  await expect(leo!.option('Poderes', 'Sin poderes')).toBeDisabled();
   await ana!.pick('Poderes', 'Con poderes');
   await expect(leo!.option('Poderes', 'Con poderes')).toBeVisible();
 
@@ -54,6 +54,20 @@ test('whoever opens the room chooses whether there are powers', async ({ party }
   await expect(slotOf(leo!.page)).toHaveAccessibleName('Poder, 0 de 8 aciertos', {
     timeout: 14_000,
   });
+});
+
+test('everybody can read what the powers do before starting', async ({ party }) => {
+  const [ana, leo] = await party.gather('race', 'beginner', ['Ana', 'Leo'], { powers: true });
+  const details = [...Object.values(HAZARDS), ...Object.values(BOOSTS)].map(({ detail }) => detail);
+  await leo!.option('Poderes', 'Con poderes').click();
+  await ana!.option('Poderes', 'Con poderes').click();
+  await ana!.press('Ver los poderes');
+  for (const { page } of [ana!, leo!]) {
+    const guide = page.getByRole('dialog', { name: 'Poderes' });
+    await expect(guide.getByRole('listitem').locator('small')).toHaveText(details);
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeHidden();
+  }
 });
 
 test('a room without powers plays as always', async ({ party }) => {

@@ -2,8 +2,8 @@
   import type { Snippet } from 'svelte';
 
   import { layout } from '../layout/layout.svelte';
-  import Icon from './Icon.svelte';
   import Sheet from './Sheet.svelte';
+  import Trigger from './Trigger.svelte';
   import { rise } from './transitions';
 
   const MARGIN = 24;
@@ -29,12 +29,12 @@
   }: Props = $props();
 
   let dropdown: HTMLElement;
-  let trigger: HTMLButtonElement;
+  let trigger = $state<HTMLButtonElement>();
 
   const isSheet = $derived(layout.isPhone || layout.isTall);
 
   function keepInside(popover: HTMLElement) {
-    const room = innerHeight - MARGIN - trigger.getBoundingClientRect().bottom;
+    const room = innerHeight - MARGIN - trigger!.getBoundingClientRect().bottom;
     popover.style.marginTop = `${Math.min(0, room - popover.offsetHeight)}px`;
   }
 
@@ -47,7 +47,7 @@
     event.stopPropagation();
     if (event.key === 'Escape') {
       open = false;
-      trigger.focus();
+      trigger?.focus();
     } else if (!isSheet && event.key === 'ArrowDown') {
       event.preventDefault();
       dropdown.querySelector<HTMLElement>('.popover button')?.focus();
@@ -58,17 +58,14 @@
 <svelte:window onpointerdown={closeFromOutside} />
 
 <div class="dropdown" bind:this={dropdown} onkeydown={handleKey} role="presentation">
-  <button
-    class={['trigger', { open }]}
-    bind:this={trigger}
-    aria-expanded={open}
-    aria-label={label}
+  <Trigger
+    bind:element={trigger}
+    {shown}
+    {label}
     {disabled}
+    expanded={open}
     onclick={() => (open = !open)}
-  >
-    <span>{shown}</span>
-    {#if !disabled}<Icon name="chevron" size={25} />{/if}
-  </button>
+  />
 
   {#if open && isSheet}
     <Sheet {title} onclose={() => (open = false)}>{@render children()}</Sheet>
@@ -90,31 +87,6 @@
     max-width: 100%;
   }
 
-  .trigger {
-    display: flex;
-    align-items: center;
-    gap: calc(7 * var(--u));
-    min-width: 44px;
-    max-width: 100%;
-    min-height: max(44px, calc(46 * var(--u)));
-    font-size: var(--trigger-size, max(15px, calc(25 * var(--u))));
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .trigger > :global(svg) {
-    transition: rotate 0.3s var(--glide);
-  }
-
-  .open > :global(svg) {
-    rotate: 180deg;
-  }
-
   .popover {
     position: absolute;
     z-index: 3;
@@ -133,16 +105,5 @@
   .right {
     right: calc(-22 * var(--u));
     left: auto;
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) .trigger {
-    gap: calc(3 * var(--u));
-    font-size: var(--trigger-size, max(15px, calc(18 * var(--u))));
-
-    & > :global(svg) {
-      flex: none;
-      width: 1.3em;
-      height: 1.3em;
-    }
   }
 </style>

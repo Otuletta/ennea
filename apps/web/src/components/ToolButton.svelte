@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Shortcut } from '../play/keyboard';
+  import { tipOf, type Shortcut } from '../play/keyboard';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
 
@@ -30,10 +30,6 @@
     name,
     onclick,
   }: Props = $props();
-
-  const tip = $derived(
-    [title ?? label, shortcut && `(${shortcut.shown})`].filter(Boolean).join(' '),
-  );
 </script>
 
 <button
@@ -41,7 +37,7 @@
   aria-pressed={pressed}
   aria-label={name ?? label}
   aria-keyshortcuts={shortcut?.keys}
-  title={tip}
+  title={tipOf(title ?? label, shortcut)}
   data-anchor={anchor}
   style:--charge={charge}
   {disabled}

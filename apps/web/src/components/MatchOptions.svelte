@@ -3,6 +3,8 @@
 
   import { LEVELS, LEVEL_DETAILS, MODES, MODE_DETAILS, powersText, text } from '../text';
   import Picker from './Picker.svelte';
+  import Pill from './Pill.svelte';
+  import Trigger from './Trigger.svelte';
 
   interface Props {
     mode: Mode;
@@ -12,6 +14,7 @@
     disabled?: boolean;
     toRight?: boolean;
     onchange: (change: Partial<Settings>) => void;
+    onpowers?: () => void;
   }
 
   let {
@@ -22,6 +25,7 @@
     disabled = false,
     toRight = false,
     onchange,
+    onpowers,
   }: Props = $props();
 
   const modes = $derived(
@@ -61,7 +65,13 @@
     {toRight}
     onpick={(level) => onchange({ level })}
   />
-  {#if powers !== undefined}
+  {#if powers && disabled && onpowers}
+    <Trigger
+      shown={powersText.on}
+      label="{powersText.powers}: {powersText.on}"
+      onclick={onpowers}
+    />
+  {:else if powers !== undefined}
     <Picker
       label={powersText.powers}
       items={decks}
@@ -69,7 +79,23 @@
       {disabled}
       {toRight}
       onpick={(id) => onchange({ powers: id === 'on' })}
-    />
+    >
+      {#snippet foot(close)}
+        {#if onpowers}
+          <div class="about">
+            <Pill
+              slim
+              onclick={() => {
+                close();
+                onpowers();
+              }}
+            >
+              {powersText.about}
+            </Pill>
+          </div>
+        {/if}
+      {/snippet}
+    </Picker>
   {/if}
 </div>
 
@@ -82,6 +108,11 @@
 
   .right {
     align-items: flex-end;
+  }
+
+  .about {
+    display: grid;
+    margin-top: calc(10 * var(--u));
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .options {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import RoundButton from '../../../components/RoundButton.svelte';
+  import { SHORTCUTS } from '../../../play/keyboard';
   import type { Room } from '../../../room/room.svelte';
   import { chatEntry } from './entry';
 
@@ -8,4 +9,11 @@
   const { icon, label } = $derived(chatEntry(room));
 </script>
 
-<RoundButton {icon} {label} {filled} badge={room.talk.unread} onclick={() => room.toggleTalk()} />
+<RoundButton
+  {icon}
+  {label}
+  {filled}
+  badge={room.talk.unread}
+  shortcut={SHORTCUTS.chat}
+  onclick={() => room.toggleTalk()}
+/>

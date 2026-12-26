@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { account } from '../../account/account.svelte';
   import Icon from '../../components/Icon.svelte';
   import { currentDay } from '../../daily/current-day';
   import { dailyGame, hasDailyGame } from '../../daily/daily-game.svelte';
@@ -42,6 +43,9 @@
     {/if}
   </button>
   <button onclick={go({ screen: 'records' })}>{text.records}</button>
+  {#if account.isOffered}
+    <button onclick={go({ screen: 'account' })}>{text.account}</button>
+  {/if}
   <button onclick={go({ screen: 'settings' })}>{text.settings}</button>
 </nav>
 
@@ -116,7 +120,7 @@
       translate: none;
     }
 
-    button:first-child {
+    button:first-child:nth-last-child(odd) {
       grid-column: 1 / -1;
     }
 

@@ -105,7 +105,7 @@ export class Room implements MatchLink {
     return this.settings.mode === 'duel' ? 2 : MOST_STRANGERS;
   });
   readonly present = $derived(this.players.filter(({ presence }) => presence !== 'gone'));
-  readonly #canPair = $derived(
+  readonly canPair = $derived(
     this.stage === 'lobby' &&
       this.access === 'invited' &&
       TRAITS[this.settings.mode].hasRivals &&
@@ -160,11 +160,11 @@ export class Room implements MatchLink {
   }
 
   canJoin({ team }: Player): boolean {
-    return this.#canPair && team !== this.me?.team;
+    return this.canPair && team !== this.me?.team;
   }
 
   get canGoAlone(): boolean {
-    return this.#canPair && this.teams.mates.length > 0 && this.freeTeam !== undefined;
+    return this.canPair && this.teams.mates.length > 0 && this.freeTeam !== undefined;
   }
 
   goAlone(): void {

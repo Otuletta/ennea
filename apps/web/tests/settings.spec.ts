@@ -1,3 +1,4 @@
+import { openAccount } from './menu';
 import { solve } from './solver';
 import { expect, test } from './support';
 
@@ -20,6 +21,15 @@ test('the look, the language and the name stay as they were chosen', async ({ pa
   await page.getByRole('radio', { name: 'Español' }).click();
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('the account is reached from the menu and from the settings', async ({ page }) => {
+  await page.goto('/');
+  await openAccount(page);
+  await expect(page).toHaveURL('/cuenta');
+  await page.goto('/ajustes');
+  await page.getByRole('button', { name: 'Tu cuenta' }).click();
+  await expect(page).toHaveURL('/cuenta');
 });
 
 test('a new game starts with its notes and with the chosen limit', async ({ page, table }) => {

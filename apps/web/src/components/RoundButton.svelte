@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { tipOf, type Shortcut } from '../play/keyboard';
   import Badge from './Badge.svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
@@ -11,6 +12,7 @@
     badge?: number;
     filled?: boolean;
     disabled?: boolean;
+    shortcut?: Shortcut;
     onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
     children?: Snippet;
   }
@@ -21,12 +23,20 @@
     badge = 0,
     filled = false,
     disabled = false,
+    shortcut,
     onclick,
     children,
   }: Props = $props();
 </script>
 
-<button class={{ filled }} aria-label={label} title={label} {disabled} {onclick}>
+<button
+  class={{ filled }}
+  aria-label={label}
+  aria-keyshortcuts={shortcut?.keys}
+  title={tipOf(label, shortcut)}
+  {disabled}
+  {onclick}
+>
   {#if icon}<Icon name={icon} size={33} />{/if}
   {@render children?.()}
   {#if badge > 0}<Badge amount={badge} />{/if}

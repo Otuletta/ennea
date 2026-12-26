@@ -24,6 +24,7 @@
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
   import PeoplePanel from './people/PeoplePanel.svelte';
+  import PowersGuide from './powers/PowersGuide.svelte';
   import PowersPanel from './powers/PowersPanel.svelte';
   import Results from './Results.svelte';
 
@@ -44,7 +45,7 @@
   let room = $state.raw(untrack(() => (identity.name ? new Room(code) : null)));
   let savoured = $state(false);
   let isSearching = $state(false);
-  let isInviting = $state(false);
+  let lobbyView = $state<'invite' | 'guide' | null>(null);
   let isLeaving = $state(false);
 
   const finished = $derived(room?.match?.standings ? room.match : null);
@@ -71,7 +72,7 @@
     if (room.people.view) return 'people';
     if (room.talk.isOpen) return 'chat';
     if (room.powers && room.match?.arsenal) return 'powers';
-    return isInviting && shown.screen === 'lobby' ? 'invite' : null;
+    return shown.screen === 'lobby' ? lobbyView : null;
   });
 
   $effect(() => {
@@ -151,7 +152,9 @@
   {:else if room && view === 'powers'}
     <PowersPanel {room} arsenal={room.match!.arsenal!} />
   {:else if view === 'invite'}
-    <InvitePanel {code} onclose={() => (isInviting = false)} />
+    <InvitePanel {code} onclose={() => (lobbyView = null)} />
+  {:else if room && view === 'guide'}
+    <PowersGuide isRescue={room.mode === 'coop'} onclose={() => (lobbyView = null)} />
   {/if}
 {/snippet}
 
@@ -160,7 +163,13 @@
 {#if shown.screen === 'name' || !room}
   <NameForm title={search.settingsOf(code) ? text.findMatch : text.invited(code)} onenter={enter} />
 {:else if shown.screen === 'lobby'}
-  <Lobby {room} panel={inPlace} oninvite={() => (isInviting = true)} onleave={leave} />
+  <Lobby
+    {room}
+    panel={inPlace}
+    oninvite={() => (lobbyView = 'invite')}
+    onpowers={() => (lobbyView = 'guide')}
+    onleave={leave}
+  />
 {:else if shown.screen === 'gathering'}
   <Gathering {room} onleave={leave} />
 {:else if shown.screen === 'match'}

@@ -16,10 +16,11 @@
     room: Room;
     panel?: Snippet;
     oninvite: () => void;
+    onpowers: () => void;
     onleave: () => void;
   }
 
-  let { room, panel, oninvite, onleave }: Props = $props();
+  let { room, panel, oninvite, onpowers, onleave }: Props = $props();
 
   const obstacle = $derived.by(() => {
     if (room.unready.length > 0) return text.waitingFor(room.unready.map(({ name }) => name));
@@ -36,6 +37,7 @@
       color: room.colorOf(player),
       isTied: player.ready || player === room.host,
       detail: statusOf(player),
+      offer: offerFor(player),
       isAway: player.presence === 'offline',
       label: [player.name, statusOf(player), offerFor(player)].filter(Boolean).join(', '),
       onpick: actionFor(player),
@@ -47,8 +49,8 @@
     return room.canGoAlone ? () => room.goAlone() : undefined;
   }
 
-  function offerFor(player: Player): string {
-    return player === room.me && room.canGoAlone ? text.goAlone : '';
+  function offerFor(player: Player): string | undefined {
+    return player === room.me && room.canGoAlone ? text.goAlone : undefined;
   }
 
   function statusOf(player: Player): string {
@@ -80,9 +82,12 @@
         details={room.players.length > 2 ? { duel: text.duelInTeams } : undefined}
         disabled={!room.isHost}
         onchange={(change) => room.configure(change)}
+        {onpowers}
       />
       {#if isWaitingForHost}
         <p role="status">{text.waitingForHost(room.host!.name)}</p>
+      {:else if room.canPair}
+        <p>{text.pairAdvice}</p>
       {/if}
     </div>
   {/if}
@@ -161,5 +166,15 @@
   :global([data-layout~='turned']) .room {
     gap: 0;
     width: calc(300 * var(--u));
+
+    & p {
+      font-size: max(13px, calc(15.5 * var(--u)));
+    }
+  }
+
+  @media (max-height: 600px) and (orientation: portrait), (max-height: 320px) {
+    p {
+      display: none;
+    }
   }
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts" generics="Id extends string">
+  import type { Snippet } from 'svelte';
+
   import Choices, { type Choice } from './Choices.svelte';
   import Dropdown from './Dropdown.svelte';
 
@@ -9,9 +11,10 @@
     disabled?: boolean;
     toRight?: boolean;
     onpick: (id: Id) => void;
+    foot?: Snippet<[close: () => void]>;
   }
 
-  let { label, items, value, disabled, toRight, onpick }: Props = $props();
+  let { label, items, value, disabled, toRight, onpick, foot }: Props = $props();
 
   let open = $state(false);
 
@@ -25,4 +28,5 @@
 
 <Dropdown bind:open {shown} label="{label}: {shown}" title={label} {disabled} {toRight}>
   <Choices {items} {label} current={value} onpick={pick} />
+  {@render foot?.(() => (open = false))}
 </Dropdown>

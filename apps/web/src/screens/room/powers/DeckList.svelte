@@ -161,5 +161,9 @@
     .detailed strong {
       font-size: max(14px, calc(15.5 * var(--u)));
     }
+
+    small {
+      font-size: max(13px, calc(14 * var(--u)));
+    }
   }
 </style>

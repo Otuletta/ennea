@@ -99,6 +99,7 @@ test('in a sprint the clock runs down and whoever solved more cells wins', async
 
   await puzzle.finish(leo, puzzle.open.slice(0, 2));
   await puzzle.finish(ana, puzzle.open.slice(0, 1));
+  await expect(ana.cell(puzzle.open[0]!)).toHaveAccessibleName(/, \d$/);
   await expect(leo.page.getByText('Puesto 1 de 2')).toBeVisible();
   await expect(ana.page.getByText('Puesto 2 de 2')).toBeVisible();
 
@@ -256,7 +257,10 @@ test('two windows of the same browser are two players', async ({ party }) => {
 test('players can pair up and split again before starting', async ({ party }) => {
   const guests = await party.gather('conquest', 'easy', ['Ana', 'Leo', 'Mar']);
   const leo = guests[1]!;
+  await expect(leo.page.getByText('Toca a alguien para ir en su equipo.')).toBeVisible();
+  await expect(leo.page.getByText('Ir por libre')).toBeHidden();
   await leo.choose('Ana', 'Ir con Ana');
+  await expect(leo.page.getByText('Ir por libre')).toBeVisible();
   await expect(leo.page.getByRole('button', { name: /Ir por libre/ })).toBeVisible();
   const colors = await leo.page
     .getByRole('list', { name: 'Jugadores' })

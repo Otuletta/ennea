@@ -1,33 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { Edges } from './edges.svelte';
+
   let { children }: { children: Snippet } = $props();
 
-  let isLong = $state(false);
-  let hasAbove = $state(false);
-  let hasBelow = $state(false);
-
-  function follow(side: HTMLElement) {
-    const content = side.querySelector<HTMLElement>('.content')!;
-    const look = () => {
-      isLong = content.offsetHeight > side.clientHeight;
-      hasAbove = side.scrollTop > 1;
-      hasBelow = side.scrollTop + side.clientHeight < side.scrollHeight - 1;
-    };
-    const observer = new ResizeObserver(look);
-    observer.observe(side);
-    observer.observe(content);
-    side.addEventListener('scroll', look, { passive: true });
-    return () => {
-      observer.disconnect();
-      side.removeEventListener('scroll', look);
-    };
-  }
+  const edges = new Edges();
 </script>
 
 <div
-  class={['side', { long: isLong, above: isLong && hasAbove, below: isLong && hasBelow }]}
-  {@attach follow}
+  class={['side', { long: edges.isLong, above: edges.hasAbove, below: edges.hasBelow }]}
+  {@attach edges.follow}
 >
   <div class="content">{@render children()}</div>
 </div>

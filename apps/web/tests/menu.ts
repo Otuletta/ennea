@@ -6,6 +6,5 @@ export async function openMenu(page: Page): Promise<void> {
 
 export async function openAccount(page: Page): Promise<void> {
   await openMenu(page);
-  await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('button', { name: 'Tu cuenta' }).click();
 }
