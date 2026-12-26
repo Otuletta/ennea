@@ -1,18 +1,11 @@
 import type { Server } from 'node:http';
 import { networkInterfaces } from 'node:os';
 
-import { Accounts } from './accounts/accounts';
-import { Dailies } from './accounts/dailies';
-import { Results } from './accounts/results';
 import { providersFrom } from './accounts/settings';
-import { Friends } from './friends/friends';
 import { mailbox } from './mail/mailbox';
-import { Reports } from './reports/reports';
-import { Rooms } from './rooms/rooms';
-import { Social } from './rooms/social';
 import { createServer } from './server';
+import { createServices } from './services';
 import { Embedded } from './storage/embedded';
-import { Ledger } from './storage/ledger';
 import { Postgres } from './storage/postgres';
 import { migrate } from './storage/schema';
 
@@ -36,15 +29,10 @@ export async function createLocalServers(): Promise<Server[]> {
     site: { address: 'http://localhost', hosts: ownHosts() },
     hasLimits: false,
   };
-  return Array.from({ length: INSTANCES }, () => {
-    const results = new Results(database);
-    const dailies = new Dailies(database);
-    const friends = new Friends(database);
-    const social = new Social(friends, new Reports(database, settings.sendMail));
-    const rooms = new Rooms(new Ledger(database), results, social);
-    const accounts = new Accounts(database, settings, platform.keepAlive);
-    return createServer({ rooms, results, dailies, friends, accounts }, platform);
-  });
+  const setup = { settings, sendMail: settings.sendMail, keepAlive: platform.keepAlive };
+  return Array.from({ length: INSTANCES }, () =>
+    createServer(createServices(database, setup), platform),
+  );
 }
 
 function ownHosts(): string[] {

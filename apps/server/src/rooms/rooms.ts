@@ -1,8 +1,8 @@
-import { randomInt } from 'node:crypto';
-
 import { CODE_LENGTH, CloseCode, type RoomRequest } from '@sudoku/model';
 
 import type { Results } from '../accounts/results';
+import type { Recordings } from '../challenges/recordings';
+import { randomCode } from '../codes';
 import { InvalidRequest } from '../requests';
 import type { Ledger, Opening } from '../storage/ledger';
 import type { Connection } from './connection';
@@ -15,12 +15,14 @@ const TRY_AGAIN_LATER = 1013;
 export class Rooms {
   readonly #ledger: Ledger;
   readonly #results: Results;
+  readonly #recordings: Recordings;
   readonly #social: Social;
   readonly #live = new Map<string, Promise<LiveRoom | null>>();
 
-  constructor(ledger: Ledger, results: Results, social: Social) {
+  constructor(ledger: Ledger, results: Results, recordings: Recordings, social: Social) {
     this.#ledger = ledger;
     this.#results = results;
+    this.#recordings = recordings;
     this.#social = social;
   }
 
@@ -28,7 +30,7 @@ export class Rooms {
     const { snapshot, openings } = blankRoom(request);
     const { access, settings } = request;
     const pool = access === 'world' ? `${settings.mode}/${settings.level}` : null;
-    const draw = (): Opening => ({ code: randomCode(), pool, openings, snapshot });
+    const draw = (): Opening => ({ code: randomCode(CODE_LENGTH), pool, openings, snapshot });
 
     await this.#ledger.sweep();
     if (pool) return this.#ledger.match(pool, draw);
@@ -72,6 +74,7 @@ export class Rooms {
     const opening: Promise<LiveRoom | null> = LiveRoom.open(code, {
       ledger: this.#ledger,
       results: this.#results,
+      recordings: this.#recordings,
       social: this.#social,
       onClose: forget,
     });
@@ -88,8 +91,4 @@ function blankRoom(request: RoomRequest): ReturnType<typeof Replica.blank> {
   } catch (cause) {
     throw new InvalidRequest('The room cannot be opened', { cause });
   }
-}
-
-function randomCode(): string {
-  return Array.from({ length: CODE_LENGTH }, () => randomInt(1, 10)).join('');
 }

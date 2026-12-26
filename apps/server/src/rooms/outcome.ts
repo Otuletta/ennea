@@ -1,3 +1,5 @@
+import type { Recording } from '@sudoku/model';
+
 import type { Result as MemberResult } from '../accounts/results';
 import type { Replica, Result } from './replica';
 
@@ -33,6 +35,11 @@ export function resultsOf(code: string, replica: Replica, endedAt: number): Memb
       points: standing?.points ?? null,
     };
   });
+}
+
+export function recordingOf(replica: Replica): Recording | null {
+  const [view] = replica.seats.taken.flatMap(({ player }) => replica.view(player) ?? []);
+  return view?.roster.access === 'world' ? replica.recording() : null;
 }
 
 function hasFilledBoard(replica: Replica, player: number): boolean {

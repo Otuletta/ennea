@@ -2,16 +2,20 @@ import { FRIEND_NUMBER_LENGTH, type FriendAction, type Person } from '@sudoku/mo
 
 import { CodeEntry } from '../../components/code-entry.svelte';
 import { friends } from '../../friends/friends.svelte';
+import { Week } from '../../friends/week.svelte';
 import { RequestFailed } from '../../network/request';
 import { text } from '../../text/es';
+import { weekText } from '../../text/week';
 
 const NOT_FOUND = 404;
 
 export class FriendDesk {
   readonly entry = new CodeEntry(FRIEND_NUMBER_LENGTH);
+  readonly week = new Week();
   isAdding = $state(false);
   isBusy = $state(false);
   problem = $state('');
+  #isComparing = $state(false);
   #isRemoving = $state(false);
   #isFromLink = $state(false);
   #news = $state('');
@@ -20,12 +24,14 @@ export class FriendDesk {
   readonly person = $derived(friends.people.find(({ id }) => id === this.#chosen) ?? null);
   readonly step = $derived.by(() => {
     if (this.isAdding) return 'adding';
+    if (this.#isComparing) return 'week';
     if (!this.person) return 'list';
     return this.#isRemoving ? 'removing' : this.person.bond;
   });
   readonly message = $derived.by(() => {
     if (this.problem) return this.problem;
     if (this.isAdding) return this.#isFromLink ? text.fromLink : text.typeTheirs;
+    if (this.#isComparing) return this.#aboutWeek();
     if (!this.person) return this.#news;
     const name = nameOf(this.person);
     return this.#isRemoving ? text.askRemove(name) : text.aboutPerson(this.person, name);
@@ -44,6 +50,11 @@ export class FriendDesk {
     this.entry.code = number;
   }
 
+  compare(): void {
+    this.close();
+    this.#isComparing = true;
+  }
+
   back(): void {
     if (this.#isRemoving) this.#isRemoving = false;
     else this.close();
@@ -53,6 +64,7 @@ export class FriendDesk {
     this.entry.close();
     this.isAdding = false;
     this.problem = '';
+    this.#isComparing = false;
     this.#isRemoving = false;
     this.#news = '';
     this.#chosen = null;
@@ -91,6 +103,11 @@ export class FriendDesk {
 
   async remove({ id }: Person): Promise<void> {
     if (await this.#attempt({ type: 'remove', person: id })) this.close();
+  }
+
+  #aboutWeek(): string {
+    if (this.week.hasFailed) return text.notOpened;
+    return this.week.view ? weekText.advice(this.week.view, Date.now()) : '';
   }
 
   async #attempt(action: FriendAction): Promise<Person[] | null> {

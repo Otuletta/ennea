@@ -1,13 +1,14 @@
-import { CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
+import { CHALLENGE_CODE_LENGTH, CODE_LENGTH, FRIEND_NUMBER_LENGTH } from '@sudoku/model';
 
 import { transition } from '../theme/transition';
 
-type Place = 'home' | 'solo' | 'daily' | 'online' | 'search' | 'friends' | 'account' | 'privacy';
+type Place =
+  'home' | 'solo' | 'daily' | 'online' | 'search' | 'recorded' | 'friends' | 'account' | 'privacy';
 
 export type Route =
   | { screen: Exclude<Place, 'friends'> }
   | { screen: 'friends'; number?: string }
-  | { screen: 'room'; code: string };
+  | { screen: 'room' | 'challenge'; code: string };
 
 const PATHS: Record<Place, string> = {
   home: '/',
@@ -15,6 +16,7 @@ const PATHS: Record<Place, string> = {
   daily: '/diario',
   online: '/online',
   search: '/online/buscar',
+  recorded: '/online/grabada',
   friends: '/amigos',
   account: '/cuenta',
   privacy: '/privacidad',
@@ -22,6 +24,8 @@ const PATHS: Record<Place, string> = {
 
 const ROOM_PATH = new RegExp(`^/([1-9]{${CODE_LENGTH}})$`);
 const FRIEND_PATH = new RegExp(`^${PATHS.friends}/([1-9]{${FRIEND_NUMBER_LENGTH}})$`);
+
+const CHALLENGE_PATH = new RegExp(`^/reto/([1-9]{${CHALLENGE_CODE_LENGTH}})$`);
 
 const RETURN_KEY = 'sudoku.return';
 
@@ -68,6 +72,8 @@ class Router {
 function parse(path: string): Route {
   const code = ROOM_PATH.exec(path)?.[1];
   if (code) return { screen: 'room', code };
+  const challenge = CHALLENGE_PATH.exec(path)?.[1];
+  if (challenge) return { screen: 'challenge', code: challenge };
   const number = FRIEND_PATH.exec(path)?.[1];
   if (number) return { screen: 'friends', number };
   const places = Object.keys(PATHS) as Place[];
@@ -76,8 +82,13 @@ function parse(path: string): Route {
 
 export function pathOf(route: Route): string {
   if (route.screen === 'room') return `/${route.code}`;
+  if (route.screen === 'challenge') return `/reto/${route.code}`;
   if (route.screen === 'friends' && route.number) return `${PATHS.friends}/${route.number}`;
   return PATHS[route.screen];
+}
+
+export function addressOf(route: Route): string {
+  return new URL(pathOf(route), location.href).href;
 }
 
 export const router = new Router();

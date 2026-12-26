@@ -1,6 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 
-import type { ContestView, FriendsView, HandView, Invitation, Person } from '@sudoku/model';
+import type {
+  ContestView,
+  FriendsView,
+  HandView,
+  Invitation,
+  Person,
+  WeekView,
+} from '@sudoku/model';
 
 import { Member } from './member';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
@@ -88,6 +95,30 @@ test('the online screens fit every window', async ({ page }) => {
   await expectToFit(page, 'search');
 });
 
+test('a challenge fits every window', async ({ page }) => {
+  test.setTimeout(120_000);
+  const host = 'Maximiliano Fernández';
+  const { puzzle, rules } = savedGame(MEDIUM);
+  const pace = open.map((cell, index) => ({ at: (index + 1) * 6_000, cell }));
+  const race = { puzzle, rules, elapsed: open.length * 6_000, pace };
+  const runs = NAMES.map((name, index) => ({
+    name: index === 0 ? host : name,
+    isWon: index < 5,
+    isYours: false,
+    elapsed: race.elapsed * (index + 1),
+    solved: open.length - index,
+    mistakes: index % 3,
+    hints: index,
+  }));
+  await page.addInitScript(() => localStorage.setItem('sudoku.name', 'Ana'));
+  await page.route('**/api/challenges*', (route) => route.fulfill({ json: { host, race, runs } }));
+  await page.goto('/reto/111111111111');
+  await expectToFit(page, 'challenge');
+  await page.getByRole('button', { name: 'Aceptar el reto' }).click();
+  await expect(page.getByRole('region', { name: 'Rivales' })).toBeVisible();
+  await expectToFit(page, 'racing a game');
+});
+
 test('the friends fit every window', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/amigos');
@@ -107,6 +138,25 @@ test('the friends fit every window', async ({ page }) => {
   await page.getByRole('button', { name: 'Invitar a Leo' }).click();
   await page.getByRole('button', { name: 'Invitar amigos' }).click();
   await expectToFit(page, 'inviting');
+});
+
+test('the week fits every window', async ({ page }) => {
+  test.setTimeout(60_000);
+  await mockFriends(page, NAMES, []);
+  const table = [...NAMES, 'Maximiliano Fernández'].map((name, index) => ({
+    id: name,
+    name,
+    isYou: index === 3,
+    points: 123_456 - index * 1_000,
+    games: 40 - index,
+  }));
+  const last = { points: 123_456, winners: [{ name: 'Maximiliano Fernández', isYou: false }] };
+  const week: WeekView = { endsAt: Date.now() + 3 * 86_400_000, table, last };
+  await page.route('**/api/week', (route) => route.fulfill({ json: week }));
+  await page.goto('/amigos');
+  await page.getByRole('button', { name: 'Esta semana' }).click();
+  await expect(page.getByRole('list', { name: 'Tabla de la semana' })).toBeVisible();
+  await expectToFit(page, 'week');
 });
 
 test('an invitation fits every window', async ({ page }) => {

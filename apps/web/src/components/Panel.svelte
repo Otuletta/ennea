@@ -237,6 +237,10 @@
     }
   }
 
+  :global([data-layout~='upright']) .label {
+    max-width: calc(100% - 2 * var(--bar));
+  }
+
   :global([data-layout~='upright'] main:has(.corner > :nth-child(3))) .label {
     max-width: calc(100% - 3 * var(--bar));
     line-height: 1.2;

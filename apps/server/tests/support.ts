@@ -17,19 +17,12 @@ import type {
   ServerMessage,
 } from '@sudoku/model';
 
-import { Accounts } from '../src/accounts/accounts';
-import { Dailies } from '../src/accounts/dailies';
-import { Results } from '../src/accounts/results';
 import type { AccountSettings } from '../src/accounts/settings';
-import { Friends } from '../src/friends/friends';
 import type { Mail, SendMail } from '../src/mail/mail';
-import { Reports } from '../src/reports/reports';
-import { Rooms } from '../src/rooms/rooms';
-import { Social } from '../src/rooms/social';
 import { createServer } from '../src/server';
+import { createServices } from '../src/services';
 import type { Database } from '../src/storage/database';
 import { Embedded } from '../src/storage/embedded';
-import { Ledger } from '../src/storage/ledger';
 import { Postgres } from '../src/storage/postgres';
 import { migrate } from '../src/storage/schema';
 
@@ -69,13 +62,9 @@ export class World {
 
   async instance(life: number | null = null): Promise<string> {
     const keepAlive = (work: Promise<void>) => void this.#work.push(work);
-    const results = new Results(this.database);
-    const accounts = new Accounts(this.database, this.settings, keepAlive);
-    const dailies = new Dailies(this.database);
-    const friends = new Friends(this.database);
-    const social = new Social(friends, new Reports(this.database, (mail) => this.deliver(mail)));
-    const rooms = new Rooms(new Ledger(this.database), results, social);
-    const services = { rooms, results, dailies, friends, accounts };
+    const { settings, database } = this;
+    const sendMail: SendMail = (mail) => this.deliver(mail);
+    const services = createServices(database, { settings, sendMail, keepAlive });
     const server = createServer(services, { timeLeft: () => life, keepAlive });
     this.#servers.push(server);
     await once(server.listen(0, '127.0.0.1'), 'listening');
@@ -126,6 +115,8 @@ export class World {
     this.#servers.forEach((server) => server.close());
     await Promise.all(this.#work);
     await this.database.query('DELETE FROM rooms');
+    await this.database.query('DELETE FROM challenges');
+    await this.database.query('DELETE FROM recordings');
     await this.database.query('DELETE FROM users');
     await this.database.close();
   }

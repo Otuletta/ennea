@@ -7,6 +7,8 @@
   import { layout } from './layout/layout.svelte';
   import { router } from './navigation/router.svelte';
   import AccountScreen from './screens/account/AccountScreen.svelte';
+  import ChallengeScreen from './screens/challenge/ChallengeScreen.svelte';
+  import RecordedScreen from './screens/challenge/RecordedScreen.svelte';
   import Friends from './screens/friends/Friends.svelte';
   import Home from './screens/home/Home.svelte';
   import Online from './screens/online/Online.svelte';
@@ -42,6 +44,10 @@
   <SoloScreen game={dailyGame()} />
 {:else if route.screen === 'room'}
   {#key route.code}<RoomScreen code={route.code} />{/key}
+{:else if route.screen === 'challenge'}
+  {#key route.code}<ChallengeScreen code={route.code} />{/key}
+{:else if route.screen === 'recorded'}
+  <RecordedScreen />
 {:else if route.screen === 'online' || route.screen === 'search'}
   <Online isSearching={route.screen === 'search'} />
 {:else if route.screen === 'friends'}

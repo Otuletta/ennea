@@ -17,9 +17,9 @@ export class DailyGame extends SoloGame {
     this.day = day;
   }
 
-  protected override record(won: boolean, elapsed: number): void {
+  protected override finish(won: boolean, elapsed: number): void {
     if (won) dailyRecord.add(this.day);
-    super.record(won, elapsed);
+    super.finish(won, elapsed);
   }
 }
 

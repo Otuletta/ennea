@@ -40,6 +40,7 @@ export type ServerMessage =
 
 export const CODE_LENGTH = 6;
 export const FRIEND_NUMBER_LENGTH = 9;
+export const CHALLENGE_CODE_LENGTH = 12;
 export const LONGEST_NAME = 20;
 export const LONGEST_CHAT_TEXT = 160;
 export const LONGEST_REPORT = 300;

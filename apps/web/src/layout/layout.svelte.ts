@@ -14,6 +14,7 @@ class Layout {
   name = $state(currentLayout());
   readonly isPhone = $derived(this.name.startsWith('phone'));
   readonly isUpright = $derived(this.name === 'phone upright');
+  readonly isTall = $derived(this.name === 'tall');
   readonly isTurned = $derived(this.name === 'phone turned');
 
   constructor() {

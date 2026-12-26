@@ -829,6 +829,35 @@ fn a_sprint_without_a_difference_is_a_tie() {
 }
 
 #[test]
+fn a_race_leaves_a_recording_of_whoever_filled_the_board() {
+    let mut room = started(Mode::Race, &[ANA, LEO]);
+    answer(&mut room, ANA, KICKOFF);
+    assert_eq!(room.recording(), None);
+    finish(&mut room, LEO, KICKOFF);
+
+    let recording = room.recording().unwrap();
+    let best = &standings(&room)[0];
+    assert_eq!(
+        (recording.points, recording.pace.len()),
+        (best.points, best.solved)
+    );
+    assert_eq!(recording.pace.last().unwrap().at, recording.elapsed);
+    assert_eq!(recording.rules.mistake_limit, None);
+}
+
+#[test]
+fn only_a_race_that_somebody_finished_is_recorded() {
+    let mut abandoned = started(Mode::Race, &[ANA, LEO]);
+    abandoned.handle(LEO, Command::Leave, KICKOFF).unwrap();
+    assert!(is_finished(&abandoned));
+    assert_eq!(abandoned.recording(), None);
+
+    let mut shared = started(Mode::Conquest, &[ANA, LEO]);
+    finish(&mut shared, ANA, KICKOFF);
+    assert_eq!(shared.recording(), None);
+}
+
+#[test]
 fn strangers_leave_together_once_somebody_else_shows_up() {
     let mut room = gathering(Mode::Race, &[ANA]);
     assert_eq!(room.next_tick(), None);

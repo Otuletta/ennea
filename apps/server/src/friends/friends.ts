@@ -1,5 +1,3 @@
-import { randomInt } from 'node:crypto';
-
 import {
   FRIEND_NUMBER_LENGTH,
   type Acquaintance,
@@ -9,6 +7,7 @@ import {
   type Person,
 } from '@sudoku/model';
 
+import { randomCode } from '../codes';
 import { NotFound } from '../requests';
 import type { Database } from '../storage/database';
 import { readAction } from './action';
@@ -78,7 +77,7 @@ export class Friends {
       if (card) return card.number;
       await this.#database.query(
         'INSERT INTO cards (member, number) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-        [member, randomNumber()],
+        [member, randomCode(FRIEND_NUMBER_LENGTH)],
       );
     }
   }
@@ -179,8 +178,4 @@ export class Friends {
       room,
     ]);
   }
-}
-
-function randomNumber(): string {
-  return Array.from({ length: FRIEND_NUMBER_LENGTH }, () => randomInt(1, 10)).join('');
 }

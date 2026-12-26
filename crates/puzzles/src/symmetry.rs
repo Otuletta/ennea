@@ -1,4 +1,5 @@
 use rand::prelude::*;
+use rand_pcg::Pcg64Mcg;
 use sudoku_core::{Cell, Digit, Grid};
 
 #[derive(Debug, Clone)]
@@ -10,6 +11,10 @@ pub struct Symmetry {
 }
 
 impl Symmetry {
+    pub fn from_seed(seed: u64) -> Self {
+        Self::random(&mut Pcg64Mcg::seed_from_u64(seed))
+    }
+
     pub fn random(rng: &mut impl Rng) -> Self {
         let mut digits = Digit::all().collect::<Vec<_>>();
         digits.shuffle(rng);
@@ -32,7 +37,7 @@ impl Symmetry {
         image
     }
 
-    fn target(&self, cell: Cell) -> Option<Cell> {
+    pub fn target(&self, cell: Cell) -> Option<Cell> {
         let row = self.rows[usize::from(cell.row())];
         let column = self.columns[usize::from(cell.column())];
         if self.transposed {

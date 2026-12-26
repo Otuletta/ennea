@@ -10,7 +10,7 @@ use super::{
     Access, Audience, Command, Contest, Event, Message, Mode, Player, PlayerId, PlayerName,
     Presence, Recap, Rejection, Settings, TeamId, Update,
 };
-use crate::Millis;
+use crate::{Millis, Recording};
 
 const COUNTDOWN: Millis = Millis::from_secs(3);
 const COUNTDOWN_WITH_POWERS: Millis = Millis::from_secs(6);
@@ -225,6 +225,13 @@ impl Room {
             Stage::Finished(contest) => Ok(Recap::of(contest)),
             Stage::Playing(_) => Err(Rejection::StillPlaying),
             Stage::Lobby => Err(Rejection::NotPlaying),
+        }
+    }
+
+    pub fn recording(&self) -> Option<Recording> {
+        match &self.stage {
+            Stage::Finished(contest) if self.settings.mode == Mode::Race => contest.recording(),
+            _ => None,
         }
     }
 

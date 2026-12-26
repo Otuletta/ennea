@@ -1,12 +1,11 @@
 import type { Level, Mode, RecordView, SoloResult } from '@sudoku/model';
 
+import { isCount, isLevel, isUuid } from '../checks';
 import { InvalidRequest } from '../requests';
 import type { Database } from '../storage/database';
 
-const LEVELS: Level[] = ['beginner', 'easy', 'medium', 'hard', 'expert', 'master'];
 const LONGEST_GAME = 7 * 24 * 60 * 60;
 const MOST_POINTS = 50_000;
-const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export interface Result {
   id: string;
@@ -75,15 +74,10 @@ export class Results {
 function isSoloResult(value: unknown): value is SoloResult {
   const { id, level, won, seconds, points = 0 } = (value ?? {}) as Partial<SoloResult>;
   return (
-    typeof id === 'string' &&
-    ID.test(id) &&
-    LEVELS.includes(level as Level) &&
+    isUuid(id) &&
+    isLevel(level) &&
     typeof won === 'boolean' &&
     isCount(seconds, LONGEST_GAME) &&
     isCount(points, MOST_POINTS)
   );
-}
-
-function isCount(value: unknown, most: number): boolean {
-  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= most;
 }

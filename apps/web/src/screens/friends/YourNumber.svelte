@@ -6,13 +6,13 @@
   import { rise } from '../../components/transitions';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
-  import { pathOf } from '../../navigation/router.svelte';
+  import { addressOf } from '../../navigation/router.svelte';
   import { COPY_LABELS, text } from '../../text/es';
 
   const link = new Sharing();
 
   const number = $derived(friends.view?.number ?? '');
-  const url = $derived(new URL(pathOf({ screen: 'friends', number }), location.href).href);
+  const url = $derived(addressOf({ screen: 'friends', number }));
 </script>
 
 {#if number}

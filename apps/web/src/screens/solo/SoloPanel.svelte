@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { RacedGame } from '../../challenge/raced-game.svelte';
   import Panel from '../../components/Panel.svelte';
   import ScoreLine from '../../components/ScoreLine.svelte';
   import { rise } from '../../components/transitions';
   import { DailyGame } from '../../daily/daily-game.svelte';
   import { layout } from '../../layout/layout.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
+  import { challengeText } from '../../text/challenge';
   import { clock, text } from '../../text/es';
   import HintPills from './HintPills.svelte';
   import LevelMenu from './LevelMenu.svelte';
@@ -14,6 +16,7 @@
 
   const hint = $derived(game.hint);
   const isTold = $derived(!layout.isPhone && (hint !== null || game.isOver));
+  const raced = $derived(game instanceof RacedGame ? game : null);
   const isScored = $derived(hint === null || layout.isUpright);
   const isCounting = $derived(
     !isTold && game.phase !== 'solved' && !(layout.isTurned && hint !== null),
@@ -34,6 +37,8 @@
   {#snippet label()}
     {#if game instanceof DailyGame}
       <h1>{text.dailyLevel(game.view.level)}</h1>
+    {:else if raced}
+      <h1>{challengeText.against(raced.rival.name)}</h1>
     {:else}
       <LevelMenu {game} />
     {/if}
@@ -64,6 +69,9 @@
 <style>
   h1 {
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font: inherit;
   }
 

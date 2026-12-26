@@ -181,11 +181,11 @@ impl Session {
         Review::of(self)
     }
 
-    pub(super) fn progress(&self) -> &[Progress] {
+    pub(crate) fn progress(&self) -> &[Progress] {
         &self.progress
     }
 
-    pub(super) fn last_seen(&self) -> Millis {
+    pub(crate) fn last_seen(&self) -> Millis {
         self.journal
             .last()
             .map_or(self.started_at, |entry| entry.at)

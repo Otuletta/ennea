@@ -1,7 +1,13 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+
+  import { account } from '../../account/account.svelte';
+  import { Challenge } from '../../challenge/challenge.svelte';
+  import { RacedGame } from '../../challenge/raced-game.svelte';
   import Actions from '../../components/Actions.svelte';
   import Board from '../../components/Board.svelte';
   import Dock from '../../components/Dock.svelte';
+  import NameForm from '../../components/NameForm.svelte';
   import Pill from '../../components/Pill.svelte';
   import PlayKeypad from '../../components/PlayKeypad.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
@@ -13,12 +19,16 @@
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { runKey } from '../../play/keyboard';
+  import { identity } from '../../room/identity.svelte';
+  import { Opening } from '../../room/opening.svelte';
   import { Replay } from '../../replay/replay.svelte';
   import { soloCommand } from '../../solo/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
+  import { challengeText } from '../../text/challenge';
   import { text } from '../../text/es';
   import { transition } from '../../theme/transition';
   import HintPills from './HintPills.svelte';
+  import Pacer from './Pacer.svelte';
   import PauseVeil from './PauseVeil.svelte';
   import ShareResult from './ShareResult.svelte';
   import SoloNotice from './SoloNotice.svelte';
@@ -28,12 +38,17 @@
 
   const ROOM = { play: 212, ending: 250, hint: 300 };
 
-  let { game }: { game: SoloGame } = $props();
+  let { game, onward }: { game: SoloGame; onward?: Snippet } = $props();
+
+  const opening = new Opening('challenge');
 
   let replay = $state.raw<Replay | null>(null);
+  let isNaming = $state(false);
 
   const isPaused = $derived(game.phase === 'hidden');
   const daily = $derived(game instanceof DailyGame ? game : null);
+  const raced = $derived(game instanceof RacedGame ? game : null);
+  const isOnlyOnce = $derived(daily !== null || raced !== null);
   const isWon = $derived(game.phase === 'solved');
   const moment = $derived(game.isOver ? 'ending' : game.hint ? 'hint' : 'play');
 
@@ -60,6 +75,17 @@
     transition('screen', () => (replay = null));
   }
 
+  function challenge() {
+    if (identity.name) void opening.enter(() => Challenge.open(game.save()));
+    else transition('screen', () => (isNaming = true));
+  }
+
+  function enterName(name: string) {
+    account.rename(name);
+    transition('screen', () => (isNaming = false));
+    challenge();
+  }
+
   function playAnother() {
     replay?.stop();
     transition('screen', () => {
@@ -69,19 +95,34 @@
   }
 </script>
 
-<svelte:window onkeydown={(event) => !replay && runKey(event, soloCommand(event, game))} />
+<svelte:window
+  onkeydown={(event) => !replay && !isNaming && runKey(event, soloCommand(event, game))}
+/>
 <svelte:document onvisibilitychange={pauseWhenHidden} />
+
+{#snippet pacer()}
+  {#if raced && !raced.isOver}<Pacer game={raced} />{/if}
+{/snippet}
 
 {#if replay}
   <SoloReview
     level={game.view.level}
     {replay}
     onclose={closeReview}
-    onagain={daily ? undefined : playAnother}
+    onagain={isOnlyOnce ? undefined : playAnother}
   />
+{:else if isNaming}
+  <NameForm title={challengeText.challengeTip} onenter={enterName} />
 {:else}
   <Scene under={ROOM[moment]}>
-    {#snippet panel()}<SoloPanel {game} />{/snippet}
+    {#snippet panel()}
+      <SoloPanel {game} />
+      {#if layout.isTall && !game.hint}{@render pacer()}{/if}
+    {/snippet}
+
+    {#snippet strip()}
+      {#if !layout.isTall && !layout.isTurned}{@render pacer()}{/if}
+    {/snippet}
 
     {#snippet slab()}
       <Board play={game}>
@@ -95,10 +136,24 @@
         <Actions delay={isWon ? 900 : 400}>
           {#if isWon}
             <Pill large onclick={openReview}>{text.review}</Pill>
-          {:else}
+          {:else if !raced}
             <Pill large main onclick={() => game.retry()}>{text.retry}</Pill>
           {/if}
-          {#if !daily}
+          {#if raced}
+            {@render onward?.()}
+          {:else if !daily}
+            {#if isWon}
+              <Pill
+                large
+                disabled={opening.isBusy}
+                title={challengeText.challengeTip}
+                onclick={challenge}
+              >
+                <span aria-live="polite">
+                  {opening.hasFailed ? challengeText.notCreated : challengeText.challenge}
+                </span>
+              </Pill>
+            {/if}
             <Pill large main={isWon} onclick={() => game.start(game.view.level)}>
               {text.playAnother}
             </Pill>
@@ -111,6 +166,7 @@
       {:else if game.hint}
         <Actions><HintPills {game} hint={game.hint} large /></Actions>
       {:else}
+        {#if layout.isTurned}<div class="companion">{@render pacer()}</div>{/if}
         <PlayKeypad play={game} />
       {/if}
     {/snippet}

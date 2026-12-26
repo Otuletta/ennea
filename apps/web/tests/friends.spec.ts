@@ -50,6 +50,26 @@ test('two people become friends with a number and meet in a room', async ({ part
   await expect(ana.page.getByRole('list', { name: 'Jugadores' })).toContainText('Leo');
 });
 
+test('the points of the week rank you among your friends', async ({ party }) => {
+  test.setTimeout(40_000);
+  const [ana, leo] = await pair(party);
+  await ana.page.getByRole('button', { name: 'Esta semana' }).click();
+  const table = ana.page.getByRole('list', { name: 'Tabla de la semana' }).getByRole('listitem');
+  await expect(table).toHaveText([/^–\s*Tú\s*0 partidas\s*0$/]);
+  await expect(ana.page.getByText(/^Agrega amigos y mirad quién suma más puntos/)).toBeVisible();
+
+  await ana.befriend(leo);
+  await leo.play(1_800);
+  await ana.play(900);
+  await ana.lookAgain();
+  await expect(table).toHaveText([/^1\s*Leo\s*1 partida\s*1800$/, /^2\s*Tú\s*1 partida\s*900$/]);
+  await expect(
+    ana.page.getByText(/^Gana quien más puntos sume de lunes a domingo\. Queda/),
+  ).toBeVisible();
+  await ana.page.getByRole('button', { name: 'Volver' }).click();
+  await expect(ana.page.getByRole('list', { name: 'Tus amigos' })).toContainText('Leo');
+});
+
 test('an invited friend can say no, and be removed after asking', async ({ party }) => {
   test.setTimeout(40_000);
   const [ana, leo] = await pair(party);

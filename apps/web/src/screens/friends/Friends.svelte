@@ -17,10 +17,12 @@
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
   import { text } from '../../text/es';
+  import { weekText } from '../../text/week';
   import AccountGate from './AccountGate.svelte';
   import AddFriend from './AddFriend.svelte';
   import FriendActions from './FriendActions.svelte';
   import FriendList from './FriendList.svelte';
+  import WeekTable from './WeekTable.svelte';
   import YourNumber from './YourNumber.svelte';
   import { FriendDesk } from './friend-desk.svelte';
 
@@ -54,7 +56,7 @@
   {#snippet mark()}<Logo />{/snippet}
 
   {#snippet panel()}
-    <Panel hero={text.friends} size="large">
+    <Panel hero={isMember && desk.step === 'week' ? weekText.title : text.friends} size="large">
       <div role={problem ? 'alert' : undefined}>{problem || advice}</div>
     </Panel>
   {/snippet}
@@ -62,6 +64,8 @@
   {#snippet slab()}
     {#if isMember && desk.step === 'adding'}
       <AddFriend {desk} />
+    {:else if isMember && desk.step === 'week'}
+      <WeekTable week={desk.week} />
     {:else if isMember}
       <FriendList {desk} isOpening={opening.isBusy} oninvite={invite} />
     {:else if account.status !== 'loading'}

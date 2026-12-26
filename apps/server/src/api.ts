@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 
 import type { AccountView, RoomRequest } from '@sudoku/model';
@@ -5,9 +6,14 @@ import type { AccountView, RoomRequest } from '@sudoku/model';
 import type { Accounts, Member } from './accounts/accounts';
 import type { Dailies } from './accounts/dailies';
 import type { Results } from './accounts/results';
+import type { Challenges } from './challenges/challenges';
+import { readGame } from './challenges/game';
+import type { Recordings } from './challenges/recordings';
+import { isLevel, isUuid } from './checks';
 import { isRoom } from './friends/action';
 import type { Friends } from './friends/friends';
-import { addressOf, InvalidRequest, readBody } from './requests';
+import type { Weeks } from './friends/weeks';
+import { addressOf, InvalidRequest, LONGEST_GAME, readBody } from './requests';
 import type { Rooms } from './rooms/rooms';
 
 export interface Services {
@@ -15,6 +21,9 @@ export interface Services {
   results: Results;
   dailies: Dailies;
   friends: Friends;
+  weeks: Weeks;
+  challenges: Challenges;
+  recordings: Recordings;
   accounts: Accounts | null;
 }
 
@@ -26,7 +35,8 @@ export interface Answer {
 type Handler = (request: IncomingMessage) => Promise<Answer>;
 type MemberHandler = (member: Member, request: IncomingMessage) => Promise<Answer>;
 
-export function createApi({ rooms, results, dailies, friends, accounts }: Services): Handler {
+export function createApi(services: Services): Handler {
+  const { rooms, results, dailies, friends, weeks, challenges, recordings, accounts } = services;
   const whoIs = async (request: IncomingMessage) => (await accounts?.whoIs(request)) ?? null;
   const forMembers =
     (handle: MemberHandler): Handler =>
@@ -77,6 +87,38 @@ export function createApi({ rooms, results, dailies, friends, accounts }: Servic
         return friendsAround(member, request);
       }),
     },
+    '/api/week': {
+      GET: forMembers(async ({ id }) => ({ status: 200, body: await weeks.of(id) })),
+    },
+    '/api/challenges': {
+      GET: async (request) => {
+        const { code, run } = challengeIn(request);
+        return { status: 200, body: await challenges.view(code, run) };
+      },
+      POST: async (request) => {
+        const code = await challenges.open(await readBody(request, LONGEST_GAME));
+        return { status: 201, body: { code } };
+      },
+    },
+    '/api/challenges/runs': {
+      POST: async (request) => {
+        const { code } = challengeIn(request);
+        const body = await readBody(request, LONGEST_GAME);
+        return { status: 200, body: await challenges.enter(code, body) };
+      },
+    },
+    '/api/recordings': {
+      GET: async (request) => {
+        const level = addressOf(request).searchParams.get('level');
+        if (!isLevel(level)) throw new InvalidRequest('This is not a level');
+        return { status: 200, body: await recordings.draw(level) };
+      },
+      POST: forMembers(async (_member, request) => {
+        const recording = readGame(await readBody(request, LONGEST_GAME));
+        await recordings.keep(randomUUID(), recording);
+        return { status: 201 };
+      }),
+    },
   };
 
   return async (request) => {
@@ -92,4 +134,10 @@ export function createApi({ rooms, results, dailies, friends, accounts }: Servic
       return { status: 503 };
     }
   };
+}
+
+function challengeIn(request: IncomingMessage): { code: string; run: string | null } {
+  const { searchParams } = addressOf(request);
+  const run = searchParams.get('run');
+  return { code: searchParams.get('code') ?? '', run: isUuid(run) ? run : null };
 }

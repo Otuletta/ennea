@@ -4,6 +4,7 @@ import type {
   Command,
   PlayerId,
   Recap,
+  Recording,
   RoomRejection,
   RoomView,
   Settings,
@@ -102,6 +103,10 @@ export class Replica {
 
   recap(): Recap | null {
     return this.#room.recap();
+  }
+
+  recording(): Recording | null {
+    return this.#room.recording();
   }
 
   save(): Snapshot {

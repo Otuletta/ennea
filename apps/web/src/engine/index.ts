@@ -29,7 +29,7 @@ export class Session {
     return new Session(Game.restore(saved));
   }
 
-  static replay({ puzzle, rules }: SavedGame): Session {
+  static replay({ puzzle, rules }: Pick<SavedGame, 'puzzle' | 'rules'>): Session {
     const session = Session.restore({ puzzle, rules, startedAt: Date.now(), journal: [] });
     session.apply({ type: 'resume' });
     return session;

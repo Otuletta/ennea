@@ -1,9 +1,9 @@
-use serde::Serialize;
 use sudoku_game::Millis;
 use sudoku_game::multiplayer::{self, PlayerId, PlayerName};
 use wasm_bindgen::prelude::*;
 
 use crate::delivery::Outcome;
+use crate::to_js;
 
 #[wasm_bindgen]
 pub struct Room(multiplayer::Room);
@@ -66,9 +66,8 @@ impl Room {
     pub fn recap(&self) -> Result<JsValue, JsError> {
         to_js(&self.0.recap().ok())
     }
-}
 
-fn to_js(value: &impl Serialize) -> Result<JsValue, JsError> {
-    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
-    Ok(value.serialize(&serializer)?)
+    pub fn recording(&self) -> Result<JsValue, JsError> {
+        to_js(&self.0.recording())
+    }
 }

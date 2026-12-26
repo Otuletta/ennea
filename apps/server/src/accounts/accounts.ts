@@ -1,12 +1,13 @@
-import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { betterAuth } from 'better-auth';
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 
-import { CODE_LENGTH, LONGEST_NAME, type Profile, type SignInWay } from '@sudoku/model';
+import { CODE_LENGTH, type Profile, type SignInWay } from '@sudoku/model';
 
+import { tidyName } from '../checks';
+import { randomCode } from '../codes';
 import { codeLetter } from '../mail/letters';
 import type { Database } from '../storage/database';
 import { APPLE, appleSecret } from './apple';
@@ -105,7 +106,7 @@ export function createAuth(
         otpLength: CODE_LENGTH,
         expiresIn: CODE_LIFE,
         storeOTP: 'hashed',
-        generateOTP: () => Array.from({ length: CODE_LENGTH }, () => randomInt(1, 10)).join(''),
+        generateOTP: () => randomCode(CODE_LENGTH),
         sendVerificationOTP: async ({ email, otp }) => {
           if (!sendMail) throw new Error('Signing in by email is not set up');
           keepAlive(sendMail(codeLetter(email, otp)).catch((error) => console.error(error)));
@@ -121,11 +122,5 @@ function named<User extends { name?: string }>(user: User): User & { isNamed?: b
 
 function tidy<User extends { name?: string }>(user: User): User {
   if (user.name === undefined) return user;
-  return {
-    ...user,
-    name: user.name
-      .replace(/\p{Cc}+/gu, ' ')
-      .trim()
-      .slice(0, LONGEST_NAME),
-  };
+  return { ...user, name: tidyName(user.name) };
 }

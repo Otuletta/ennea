@@ -4,6 +4,8 @@
   import type { Recap, Settings } from '@sudoku/model';
 
   import { account } from '../../account/account.svelte';
+  import NameForm from '../../components/NameForm.svelte';
+  import Notice from '../../components/Notice.svelte';
   import { rise } from '../../components/transitions';
   import { router } from '../../navigation/router.svelte';
   import { hasSystemKey, runKey } from '../../play/keyboard';
@@ -18,8 +20,6 @@
   import Gathering from './Gathering.svelte';
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
-  import NameForm from './NameForm.svelte';
-  import Notice from './Notice.svelte';
   import PeoplePanel from './people/PeoplePanel.svelte';
   import Results from './Results.svelte';
 
@@ -57,6 +57,8 @@
   });
   let shown = $state.raw<Shown>(untrack(() => next));
 
+  const notice = $derived(room?.end ? text.ends[room.end] : { body: text.connecting });
+  const canReturn = $derived(room?.end !== 'missing' && room?.end !== 'kicked');
   const canTalk = $derived(TALKATIVE.has(shown.screen));
 
   $effect(() => {
@@ -98,9 +100,13 @@
     }
   }
 
+  function open() {
+    room = new Room(code);
+  }
+
   function enter(name: string) {
     account.rename(name);
-    room = new Room(code);
+    open();
   }
 
   function openChat(event: KeyboardEvent) {
@@ -128,7 +134,7 @@
 {:else if shown.screen === 'results'}
   <Results {room} match={shown.match} recap={shown.recap} onleave={leave} onsearch={searchFor} />
 {:else}
-  <Notice end={shown.screen === 'end' ? room.end : null} onretry={() => (room = new Room(code))} />
+  <Notice {...notice} retry={canReturn ? { label: text.enter, act: open } : undefined} />
 {/if}
 
 {#if room?.people.view && POPULATED.has(shown.screen)}<PeoplePanel {room} />{/if}

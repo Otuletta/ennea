@@ -1,18 +1,18 @@
 <script lang="ts">
   import { LONGEST_NAME } from '@sudoku/model';
 
-  import Actions from '../../components/Actions.svelte';
-  import FittedInput from '../../components/FittedInput.svelte';
-  import Logo from '../../components/Logo.svelte';
-  import Panel from '../../components/Panel.svelte';
-  import Pill from '../../components/Pill.svelte';
-  import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
-  import { rise } from '../../components/transitions';
-  import { layout } from '../../layout/layout.svelte';
-  import { router } from '../../navigation/router.svelte';
-  import { text } from '../../text/es';
+  import Actions from './Actions.svelte';
+  import FittedInput from './FittedInput.svelte';
+  import Logo from './Logo.svelte';
+  import Panel from './Panel.svelte';
+  import Pill from './Pill.svelte';
+  import RoundButton from './RoundButton.svelte';
+  import Scene from './Scene.svelte';
+  import ThemeButton from './ThemeButton.svelte';
+  import { rise } from './transitions';
+  import { layout } from '../layout/layout.svelte';
+  import { router } from '../navigation/router.svelte';
+  import { text } from '../text/es';
 
   let { title, onenter }: { title: string; onenter: (name: string) => void } = $props();
 

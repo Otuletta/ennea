@@ -5,6 +5,7 @@
   import Pill from '../../components/Pill.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { text } from '../../text/es';
+  import { weekText } from '../../text/week';
   import type { FriendDesk } from './friend-desk.svelte';
 
   interface Props {
@@ -27,6 +28,7 @@
 {#key step}
   <Actions>
     {#if step === 'list'}
+      <Pill large onclick={() => desk.compare()}>{weekText.open}</Pill>
       <Pill large main onclick={() => desk.add()}>{text.addFriend}</Pill>
     {:else}
       <Pill large onclick={() => desk.back()}>{step === 'removing' ? text.cancel : text.back}</Pill>

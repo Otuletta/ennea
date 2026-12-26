@@ -15,7 +15,9 @@ use super::powers::{Boost, Powers};
 use super::rules::{BLOCKS, SPRINT, blocks_of, has_line, rope_for, time_between_cuts};
 use super::{Audience, CellNotes, Event, Message, Mode, PlayerId, Rejection, TeamId};
 use crate::board::{Board, Edit, Square};
-use crate::{Award, Millis, Score};
+use crate::recording::pace_of;
+use crate::solo::Rules;
+use crate::{Award, Millis, Recording, Score};
 
 use side::Side;
 
@@ -300,6 +302,25 @@ impl Contest {
             side.score.reward_speed(self.puzzle.level(), elapsed);
         }
         self.standings()
+    }
+
+    pub(super) fn recording(&self) -> Option<Recording> {
+        let is_plain = self.powers.is_none();
+        let side = self.sides.values().find(|side| side.board.is_filled())?;
+        is_plain.then(|| Recording {
+            puzzle: self.puzzle.clone(),
+            rules: Rules {
+                mistake_limit: None,
+                hint_limit: Some(0),
+                ..Rules::default()
+            },
+            elapsed: side.solves.last().map_or(Millis::ZERO, |solve| solve.at),
+            points: side.score.total(),
+            mistakes: side.mistakes,
+            hints: 0,
+            is_won: true,
+            pace: pace_of(&side.progress()),
+        })
     }
 
     pub fn standings(&self) -> Vec<Standing> {

@@ -1,19 +1,21 @@
 <script lang="ts">
-  import Actions from '../../components/Actions.svelte';
-  import Logo from '../../components/Logo.svelte';
-  import Pill from '../../components/Pill.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
-  import { rise } from '../../components/transitions';
-  import { layout } from '../../layout/layout.svelte';
-  import { router } from '../../navigation/router.svelte';
-  import type { RoomEnd } from '../../room/room.svelte';
-  import { text } from '../../text/es';
+  import { layout } from '../layout/layout.svelte';
+  import { router } from '../navigation/router.svelte';
+  import { text } from '../text/es';
+  import Actions from './Actions.svelte';
+  import Logo from './Logo.svelte';
+  import Pill from './Pill.svelte';
+  import Scene from './Scene.svelte';
+  import ThemeButton from './ThemeButton.svelte';
+  import { rise } from './transitions';
 
-  let { end, onretry }: { end: RoomEnd | null; onretry: () => void } = $props();
+  interface Props {
+    title?: string;
+    body: string;
+    retry?: { label: string; act: () => void };
+  }
 
-  const notice = $derived(end ? text.ends[end] : null);
-  const canRetry = $derived(end !== null && end !== 'missing' && end !== 'kicked');
+  let { title, body, retry }: Props = $props();
 </script>
 
 <Scene>
@@ -22,22 +24,20 @@
 
   {#snippet slab()}
     <div class="notice" role="status">
-      {#if notice}
-        <h1 in:rise|global={{ delay: 120 }}>{notice.title}</h1>
-        <p in:rise|global={{ delay: 180 }}>{notice.body}</p>
+      {#if title}
+        <h1 in:rise|global={{ delay: 120 }}>{title}</h1>
+        <p in:rise|global={{ delay: 180 }}>{body}</p>
       {:else}
-        <p in:rise|global={{ delay: 500 }}>{text.connecting}</p>
+        <p in:rise|global={{ delay: 500 }}>{body}</p>
       {/if}
     </div>
   {/snippet}
 
   {#snippet deck()}
-    {#if notice}
+    {#if title}
       <Actions>
-        <Pill large main={!canRetry} onclick={() => router.go({ screen: 'home' })}>
-          {text.home}
-        </Pill>
-        {#if canRetry}<Pill large main onclick={onretry}>{text.enter}</Pill>{/if}
+        <Pill large main={!retry} onclick={() => router.go({ screen: 'home' })}>{text.home}</Pill>
+        {#if retry}<Pill large main onclick={retry.act}>{retry.label}</Pill>{/if}
       </Actions>
     {/if}
   {/snippet}

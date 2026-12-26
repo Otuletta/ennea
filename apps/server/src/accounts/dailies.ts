@@ -1,3 +1,4 @@
+import { isCount } from '../checks';
 import { InvalidRequest } from '../requests';
 import type { Database } from '../storage/database';
 
@@ -11,7 +12,9 @@ export class Dailies {
   }
 
   async add(member: string, days: unknown): Promise<number[]> {
-    if (!Array.isArray(days) || !days.every(isDay)) throw new InvalidRequest('These are not days');
+    if (!Array.isArray(days) || !days.every((day) => isCount(day, LAST_DAY))) {
+      throw new InvalidRequest('These are not days');
+    }
     const solved = await this.#database.query<{ day: number }>(
       `WITH added AS (
          INSERT INTO dailies (member, day)
@@ -26,8 +29,4 @@ export class Dailies {
     );
     return solved.map(({ day }) => day);
   }
-}
-
-function isDay(value: unknown): value is number {
-  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= LAST_DAY;
 }

@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { CloseCode, type ClientMessage, type PlayerId, type SocialMessage } from '@sudoku/model';
 
 import type { Results } from '../accounts/results';
+import type { Recordings } from '../challenges/recordings';
 import type { Unsubscribe } from '../storage/database';
 import type { Ledger } from '../storage/ledger';
 import { Tasks } from '../tasks';
 import type { Connection } from './connection';
 import { InvalidAction, Journal, RoomGone } from './journal';
-import { isFinish, resultsOf } from './outcome';
+import { isFinish, recordingOf, resultsOf } from './outcome';
 import type { Action, Entry, Result } from './replica';
 import type { Social } from './social';
 
@@ -25,6 +26,7 @@ type Timer = ReturnType<typeof setTimeout> | undefined;
 export interface Surroundings {
   ledger: Ledger;
   results: Results;
+  recordings: Recordings;
   social: Social;
   onClose: (room: LiveRoom) => void;
 }
@@ -194,10 +196,16 @@ export class LiveRoom {
   }
 
   #record(endedAt: number): void {
-    const results = resultsOf(this.code, this.#journal.replica, endedAt);
-    this.#recording = this.#surroundings.results
-      .add(results)
-      .catch((error) => console.error(error));
+    const { replica } = this.#journal;
+    const { results, recordings } = this.#surroundings;
+    const race = recordingOf(replica);
+    this.#recording = Promise.all([
+      results.add(resultsOf(this.code, replica, endedAt)),
+      race && recordings.keep(`${this.code}/${endedAt}`, race),
+    ]).then(
+      () => undefined,
+      (error) => console.error(error),
+    );
   }
 
   #isOwn(action: Action): boolean {

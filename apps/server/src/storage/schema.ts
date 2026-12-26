@@ -64,6 +64,7 @@ const STATEMENTS = [
   )`,
   'ALTER TABLE results ADD COLUMN IF NOT EXISTS points int',
   'CREATE INDEX IF NOT EXISTS results_of_member ON results (member, mode, level)',
+  'CREATE INDEX IF NOT EXISTS results_of_week ON results (member, ended_at)',
   `CREATE TABLE IF NOT EXISTS dailies (
     member text NOT NULL REFERENCES users ON DELETE CASCADE,
     day int NOT NULL,
@@ -108,6 +109,32 @@ const STATEMENTS = [
     PRIMARY KEY (guest, room)
   )`,
   'CREATE INDEX IF NOT EXISTS invitations_of_room ON invitations (room)',
+  `CREATE TABLE IF NOT EXISTS challenges (
+    code text PRIMARY KEY,
+    host text NOT NULL,
+    race json NOT NULL,
+    touched_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  'CREATE INDEX IF NOT EXISTS challenges_touched_at ON challenges (touched_at)',
+  `CREATE TABLE IF NOT EXISTS runs (
+    challenge text NOT NULL REFERENCES challenges ON DELETE CASCADE,
+    id text NOT NULL,
+    name text NOT NULL,
+    is_won boolean NOT NULL,
+    elapsed int NOT NULL,
+    solved int NOT NULL,
+    mistakes int NOT NULL,
+    hints int NOT NULL,
+    ran_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (challenge, id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS recordings (
+    id text PRIMARY KEY,
+    level text NOT NULL,
+    recording json NOT NULL,
+    kept_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  'CREATE INDEX IF NOT EXISTS recordings_of_level ON recordings (level, kept_at)',
   `CREATE TABLE IF NOT EXISTS reports (
     room text NOT NULL,
     reporter int NOT NULL,

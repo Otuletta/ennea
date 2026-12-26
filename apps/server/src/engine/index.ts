@@ -6,13 +6,20 @@ import type {
   Command,
   PlayerId,
   Recap,
+  Recording,
   RoomEvent,
   RoomRejection,
   RoomView,
+  SavedGame,
   Settings,
 } from '@sudoku/model';
 
-import { initSync, Room as RawRoom } from './wasm/sudoku_server.js';
+import {
+  disguise as rawDisguise,
+  initSync,
+  record,
+  Room as RawRoom,
+} from './wasm/sudoku_server.js';
 
 initSync({ module: readFileSync(new URL('./wasm/sudoku_server_bg.wasm', import.meta.url)) });
 
@@ -33,8 +40,7 @@ export class Room {
   }
 
   static open(settings: Settings, access: Access): Room {
-    const seed = crypto.getRandomValues(new BigUint64Array(1))[0]!;
-    return new Room(RawRoom.open(settings, access, seed));
+    return new Room(RawRoom.open(settings, access, randomSeed()));
   }
 
   static restore(saved: string): Room {
@@ -82,7 +88,23 @@ export class Room {
     return this.#room.recap();
   }
 
+  recording(): Recording | null {
+    return this.#room.recording();
+  }
+
   discard(): void {
     this.#room.free();
   }
+}
+
+export function recordGame(game: SavedGame): Recording {
+  return record(game);
+}
+
+export function disguise(recording: Recording): Recording {
+  return rawDisguise(recording, randomSeed());
+}
+
+function randomSeed(): bigint {
+  return crypto.getRandomValues(new BigUint64Array(1))[0]!;
 }

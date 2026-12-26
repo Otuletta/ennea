@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import type { FriendAction, FriendsView } from '@sudoku/model';
+import type { FriendAction, FriendsView, SoloResult } from '@sudoku/model';
 
 import { codeFor } from './mailbox';
 
@@ -31,6 +31,11 @@ export class Member {
     await other.friends({ type: 'accept', person: request!.id });
   }
 
+  async play(points: number): Promise<void> {
+    const result: SoloResult = { id: randomUUID(), level: 'easy', won: true, seconds: 300, points };
+    await this.#post('results', [result]);
+  }
+
   async lookAgain(): Promise<void> {
     await this.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   }
@@ -39,7 +44,7 @@ export class Member {
     const origin = test.info().project.use.baseURL!;
     const response = await this.page.request.post(`/api/${path}`, { data, headers: { origin } });
     expect(response.ok(), `${path} answered ${response.status()}`).toBe(true);
-    return response.json();
+    return response.json().catch(() => null);
   }
 }
 

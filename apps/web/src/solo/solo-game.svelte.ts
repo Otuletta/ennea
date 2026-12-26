@@ -1,4 +1,5 @@
 import { account } from '../account/account.svelte';
+import { shareRecording } from '../challenge/api';
 import {
   Session,
   type Action,
@@ -8,6 +9,7 @@ import {
   type Level,
   type Rejection,
   type Review,
+  type SavedGame,
   type Square,
   type Status,
 } from '../engine';
@@ -31,13 +33,13 @@ export class SoloGame extends Play {
   #session: Session;
   #view = $state.raw() as GameView;
   #pendingHint = $state.raw<Hint | null>(null);
-  #elapsed = $state(0);
 
+  elapsed = $state(0);
   hinting = $state(false);
 
   readonly board: Square[] = $derived(this.#view.board);
   readonly phase: Phase = $derived(PHASES[this.#view.status]);
-  readonly seconds = $derived(Math.floor(this.#elapsed / 1000));
+  readonly seconds = $derived(Math.floor(this.elapsed / 1000));
   readonly isOver = $derived(this.phase === 'solved' || this.phase === 'over');
   readonly hasProgress = $derived(this.#view.canUndo && !this.isOver);
   readonly best = $derived(bestScores.of(this.#view.level));
@@ -73,13 +75,17 @@ export class SoloGame extends Play {
     return this.#session.review();
   }
 
+  save(): SavedGame {
+    return this.#session.save();
+  }
+
   retry(): void {
     this.#session = Session.replay(this.#session.save());
     this.#enter();
   }
 
   tick(): void {
-    this.#elapsed = this.#session.elapsed();
+    this.elapsed = this.#session.elapsed();
   }
 
   enter(digit: number, asNote = this.noting): void {
@@ -143,10 +149,11 @@ export class SoloGame extends Play {
     return this.hinting ? this.#pendingHint : null;
   }
 
-  protected record(won: boolean, elapsed: number): void {
+  protected finish(won: boolean, elapsed: number): void {
     const { level, score } = this.#view;
     if (won) bestScores.raise(level, score.total);
     account.record({ level, won, seconds: Math.floor(elapsed / 1000), points: score.total });
+    if (won && account.profile) shareRecording(this.save()).catch(() => undefined);
   }
 
   #enter(): void {
@@ -212,10 +219,10 @@ export class SoloGame extends Play {
           break;
         case 'won':
           lit.push(...CELLS);
-          this.record(true, event.elapsed);
+          this.finish(true, event.elapsed);
           break;
         case 'lost':
-          this.record(false, event.elapsed);
+          this.finish(false, event.elapsed);
           break;
       }
     }
