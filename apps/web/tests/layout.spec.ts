@@ -413,8 +413,9 @@ function misplaced(page: Page): Promise<string[]> {
       return [...outside, ...overlaps, ...crowded, ...loose, ...tiny];
 
       function isPart(part: HTMLElement): boolean {
+        if (part.closest('svg')) return false;
         if (part.matches('.slab, .mark, kbd')) return true;
-        if (part.closest('.slab, .mark, [aria-hidden="true"], svg')) return false;
+        if (part.closest('.slab, .mark, [aria-hidden="true"]')) return false;
         const { visibility, color } = getComputedStyle(part);
         if (visibility === 'hidden' || color === 'rgba(0, 0, 0, 0)') return false;
         if (part.matches('.hero, button, input, [role="slider"]')) return true;
