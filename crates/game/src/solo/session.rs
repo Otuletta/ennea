@@ -266,6 +266,7 @@ impl Session {
                     cell,
                     digit,
                     award,
+                    lost_at: None,
                 });
             }
         }

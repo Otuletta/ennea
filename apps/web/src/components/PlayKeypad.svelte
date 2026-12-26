@@ -17,9 +17,9 @@
       const left = 9 - play.placed.get(digit)!;
       return {
         digit,
-        label: text.digit(digit, left),
-        size: isThawing ? FULL_KEY : sizeFor(left),
-        isComplete: !isThawing && left === 0,
+        label: play.isDark ? String(digit) : text.digit(digit, left),
+        size: isThawing || play.isDark ? FULL_KEY : sizeFor(left),
+        isComplete: !isThawing && play.shownComplete.has(digit),
       };
     }),
   );

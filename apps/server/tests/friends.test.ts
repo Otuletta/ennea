@@ -161,7 +161,7 @@ describe('inviting friends', () => {
     const stranger = await enter('Mar');
     const invite = async (member: Member, room: string) =>
       (await member.call('friends', { type: 'invite', person: leoId, room })).status;
-    const settings = { mode: 'race', level: 'beginner' } as const;
+    const settings = { mode: 'race', level: 'beginner', powers: false } as const;
     const shared = await world.open(north, { access: 'world', settings });
     expect(await invite(stranger, await world.open(north))).toBe(404);
     expect(await invite(ana, shared)).toBe(404);

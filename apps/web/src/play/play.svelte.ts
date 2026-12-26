@@ -42,13 +42,24 @@ export abstract class Play {
   readonly hasBlanks = $derived.by(() =>
     this.board.some(({ kind, value }) => kind === 'notes' && value.length === 0),
   );
+  readonly isDark: boolean = $derived(this.findDarkness());
   readonly completed = $derived(new Set(DIGITS.filter((digit) => this.placed.get(digit) === 9)));
+
+  readonly shownComplete = $derived(this.isDark ? new Set<number>() : this.completed);
 
   abstract enter(digit: number, asNote?: boolean): void;
 
   abstract fillNotes(): void;
 
   tintOf(_cell: number): string | null {
+    return null;
+  }
+
+  isCovered(_cell: number): boolean {
+    return false;
+  }
+
+  captionOf(_cell: number): string | null {
     return null;
   }
 
@@ -78,6 +89,10 @@ export abstract class Play {
 
   endWave(id: number): void {
     this.waves = this.waves.filter((wave) => wave.id !== id);
+  }
+
+  protected findDarkness(): boolean {
+    return false;
   }
 
   protected findWrong(): number[] {

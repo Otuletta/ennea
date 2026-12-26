@@ -83,7 +83,7 @@ export class World {
   }
 
   async open(host: string, request: Partial<RoomRequest> = {}): Promise<string> {
-    const settings = { mode: 'race', level: 'beginner' } as const;
+    const settings = { mode: 'race', level: 'beginner', powers: false } as const;
     const response = await post(host, { access: 'invited', settings, ...request });
     return ((await response.json()) as { code: string }).code;
   }
@@ -109,7 +109,7 @@ export class World {
   }
 
   async start(mode: Mode, hosts: string[]): Promise<{ code: string; guests: Guest[] }> {
-    const settings = { mode, level: 'beginner' } as const;
+    const settings = { mode, level: 'beginner', powers: false } as const;
     const code = await this.open(hosts[0]!, { settings });
     const guests: Guest[] = [];
     for (const host of hosts) guests.push(await this.player(host, code, `P${guests.length}`));

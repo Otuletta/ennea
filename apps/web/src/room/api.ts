@@ -2,7 +2,7 @@ import type { RoomRequest, Settings } from '@sudoku/model';
 
 import { request } from '../network/request';
 
-const FIRST_SETTINGS: Settings = { mode: 'race', level: 'medium' };
+const FIRST_SETTINGS: Settings = { mode: 'race', level: 'medium', powers: true };
 
 export async function openRoom(opening: RoomRequest): Promise<string> {
   const { code } = await request<{ code: string }>('rooms', opening);

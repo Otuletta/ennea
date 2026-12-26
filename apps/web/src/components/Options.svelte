@@ -138,17 +138,4 @@
     padding: 0;
     text-align: right;
   }
-
-  :global([data-layout~='turned'] dialog) {
-    .options {
-      flex-direction: row;
-      justify-content: space-between;
-      padding: 0 calc(16 * var(--u));
-    }
-
-    button {
-      min-height: 44px;
-      font-size: max(13px, calc(19 * var(--u)));
-    }
-  }
 </style>

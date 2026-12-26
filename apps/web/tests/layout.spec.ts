@@ -1,11 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 
-import type { FriendsView, Invitation, Person } from '@sudoku/model';
+import type { ContestView, FriendsView, HandView, Invitation, Person } from '@sudoku/model';
 
 import { Member } from './member';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { solve } from './solver';
 import { expect, test } from './support';
+import { Wire } from './wire';
 
 const WINDOWS = [
   [1024, 640],
@@ -49,6 +50,7 @@ const LAYOUTS = {
 const TOUCH_REACH = 19;
 const open = [...MEDIUM.givens].flatMap((given, cell) => (given === '.' ? [cell] : []));
 const STALL = 9_000;
+const LONG = 59_000;
 
 test('the home screen fits every window', async ({ page }) => {
   test.setTimeout(60_000);
@@ -229,7 +231,9 @@ const ROOMS = [
 for (const [mode, size] of ROOMS) {
   test(`a ${mode} room fits every window from start to finish`, async ({ party }) => {
     test.setTimeout(90_000);
-    const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size));
+    const guests = await party.gather(mode, 'beginner', NAMES.slice(0, size), {
+      powers: true,
+    });
     const { page } = guests[0]!;
     await expectToFit(page, `${mode} lobby`);
     const puzzle = await party.start(guests);
@@ -243,7 +247,7 @@ for (const [mode, size] of ROOMS) {
 for (const mode of ['race', 'conquest', 'lines', 'coop'] as const) {
   test(`a ${mode} room of sixteen fits every window from start to finish`, async ({ party }) => {
     test.setTimeout(90_000);
-    const host = await party.open(mode, 'beginner', 'Ana');
+    const host = await party.open(mode, 'beginner', 'Ana', { powers: true });
     await party.fill(host, CROWD);
     await expectToFit(host.page, `full ${mode} lobby`);
     const puzzle = await party.start([host]);
@@ -253,6 +257,50 @@ for (const mode of ['race', 'conquest', 'lines', 'coop'] as const) {
     await expectToFit(host.page, `full ${mode} results`);
   });
 }
+
+for (const [mode, rivals] of [
+  ['race', 3],
+  ['duel', 1],
+  ['conquest', 5],
+  ['lines', 7],
+  ['survival', 15],
+  ['coop', 15],
+] as const) {
+  test(`a ${mode} match full of powers fits every window`, async ({ party }) => {
+    test.setTimeout(90_000);
+    const host = await party.open(mode, 'beginner', 'Ana', { powers: true });
+    await party.fill(host, CROWD.slice(0, rivals));
+    const { page } = host;
+    const wire = await Wire.under(page);
+    await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText(CROWD[rivals - 1]!);
+    await party.start([host]);
+
+    wire.stage((contest) => (contest.startsAt = Date.now() + LONG));
+    await expect(page.getByRole('timer', { name: /^Empieza/ })).toBeVisible();
+    await expectToFit(page, `${mode} countdown with powers`);
+    wire.stage((contest) => handsOf(contest).forEach(burden));
+    await expect(page.getByRole('button', { name: 'Usar Contraataque' })).toBeVisible();
+    await expectToFit(page, `${mode} match full of powers`);
+  });
+}
+
+test('the powers and whom to aim at fit every phone', async ({ party }) => {
+  test.setTimeout(60_000);
+  const host = await party.open('race', 'beginner', 'Ana', { powers: true });
+  await party.fill(host, CROWD);
+  const { page } = host;
+  await expectSheetToFit(page, 'mode with powers', /^Modo, con poderes/);
+  const wire = await Wire.under(page);
+  await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText(CROWD.at(-1)!);
+  await party.start([host]);
+  await expectSheetToFit(page, 'powers', /^Poder,/);
+  wire.stage((contest) => {
+    const [mine, ...others] = handsOf(contest);
+    mine!.held = 'counterattack';
+    others.slice(4).forEach(burden);
+  });
+  await expectSheetToFit(page, 'rivals to aim at', 'Usar Contraataque');
+});
 
 test('the players and what can be done with them fit every phone', async ({ party }) => {
   test.setTimeout(90_000);
@@ -293,6 +341,17 @@ test('a review full of moments fits every window', async ({ page, table }) => {
   await expect(momentsOn(page)).toHaveCount(4);
   await expectToFit(page, 'review');
 });
+
+function handsOf({ powers }: ContestView): HandView[] {
+  return powers!.hands;
+}
+
+function burden(hand: HandView): void {
+  const until = Date.now() + LONG;
+  hand.held = 'counterattack';
+  hand.trouble = { type: 'lock', block: 4, until };
+  hand.feverUntil = until;
+}
 
 function momentsOn(page: Page): Locator {
   return page.getByRole('listitem').getByRole('button', { name: /sin avanzar|^\D+\+\d+/ });
@@ -377,7 +436,9 @@ function misplaced(page: Page): Promise<string[]> {
         ink: inkOf(part),
         isBackdrop: part.closest('.landscape') !== null,
       }));
-      const boxes = parts.filter(({ rect, ink }) => rect.width * rect.height * ink.width > 0);
+      const boxes = parts.filter(
+        ({ rect, ink }) => rect.width * rect.height * ink.width * ink.height > 0,
+      );
 
       const outside = boxes
         .filter(({ ink }) => ink.left < -1 || ink.top < -1)

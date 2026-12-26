@@ -16,6 +16,7 @@ export const SHORTCUTS = {
   notes: { keys: 'N', shown: 'N' },
   autoNotes: { keys: 'Shift+N', shown: '⇧N' },
   chat: { keys: 'C', shown: 'C' },
+  power: { keys: 'P', shown: 'P' },
   ping: { keys: 'Space', shown: '␣' },
   erase: { keys: 'Backspace', shown: '⌫' },
   undo: { keys: `${COMMAND.key}+Z`, shown: `${COMMAND.shown}Z` },

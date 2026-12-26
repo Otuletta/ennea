@@ -1,4 +1,5 @@
 import type { Level, Square } from './board';
+import type { Boost, Hazard, PowersView } from './powers';
 import type { Score } from './score';
 import type { Award, Progress, Stall, Technique } from './solver';
 
@@ -12,6 +13,7 @@ export type Access = 'invited' | 'world';
 export interface Settings {
   mode: Mode;
   level: Level;
+  powers: boolean;
 }
 
 export interface Player {
@@ -68,6 +70,7 @@ export interface ContestView {
   rope: number | null;
   blocks: (TeamId | null)[] | null;
   nextCut: number | null;
+  powers: PowersView | null;
 }
 
 export interface Standing {
@@ -109,6 +112,7 @@ export type Command =
   | { type: 'backToLobby' }
   | { type: 'passHost'; player: PlayerId }
   | { type: 'kick'; player: PlayerId }
+  | { type: 'usePower'; player?: PlayerId; cell?: number }
   | { type: 'leave' };
 
 export type RoomEvent =
@@ -121,8 +125,9 @@ export type RoomEvent =
       cell: number;
       digit: number | null;
       award: Award | null;
+      by: Boost | null;
     }
-  | { type: 'mistakeMade'; player: PlayerId; frozenUntil: number }
+  | { type: 'mistakeMade'; player: PlayerId; frozenUntil: number | null }
   | { type: 'notesChanged'; player: PlayerId; changes: { cell: number; notes: number[] }[] }
   | { type: 'aimed'; player: PlayerId; cell: number }
   | { type: 'pinged'; player: PlayerId; cell: number }
@@ -130,6 +135,14 @@ export type RoomEvent =
   | { type: 'reacted'; player: PlayerId; reaction: Reaction }
   | { type: 'blockTaken'; team: TeamId; block: number }
   | { type: 'teamsCut'; teams: TeamId[]; nextCut: number | null }
+  | { type: 'punished'; player: PlayerId; hazard: Hazard; from: PlayerId | null }
+  | { type: 'relieved'; player: PlayerId }
+  | { type: 'cellsLost'; player: PlayerId; team: TeamId; cells: number[]; to: 'burn' | 'bomb' }
+  | { type: 'powerGained'; player: PlayerId; boost: Boost }
+  | { type: 'powerUsed'; player: PlayerId; boost: Boost; target: PlayerId | null }
+  | { type: 'powerBlocked'; player: PlayerId; by: 'shield' | 'mirror'; from: PlayerId | null }
+  | { type: 'goldenMoved'; cell: number | null }
+  | { type: 'goldenTaken'; player: PlayerId; cell: number }
   | { type: 'finished'; standings: Standing[] };
 
 export interface RoomRejection {
@@ -147,6 +160,9 @@ export interface RoomRejection {
     | 'needsRivals'
     | 'tooEarly'
     | 'frozen'
+    | 'locked'
+    | 'noPower'
+    | 'wrongTarget'
     | 'eliminated'
     | 'cellTaken'
     | 'nothingToChange';
@@ -155,6 +171,7 @@ export interface RoomRejection {
 
 export interface Solve extends Progress {
   player: PlayerId;
+  lostAt?: number;
 }
 
 export interface TeamRecap {

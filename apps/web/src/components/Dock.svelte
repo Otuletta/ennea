@@ -41,18 +41,18 @@
 >
   {#each DIGITS as digit (digit)}
     <button
-      class={{ complete: play.completed.has(digit) }}
+      class={{ complete: play.shownComplete.has(digit) }}
       disabled={!isPlaying}
-      aria-label={text.digit(digit, 9 - play.placed.get(digit)!)}
+      aria-label={play.isDark ? String(digit) : text.digit(digit, 9 - play.placed.get(digit)!)}
       onclick={() => play.enter(digit)}
     >
-      <DigitFace {digit} isComplete={play.completed.has(digit)} />
+      <DigitFace {digit} isComplete={play.shownComplete.has(digit)} />
     </button>
   {/each}
   <div class="rim" aria-hidden="true" style:clip-path={rim}></div>
   <div class="lens" aria-hidden="true" style:clip-path={shape}>
     {#each DIGITS as digit (digit)}
-      <span><DigitFace {digit} isComplete={play.completed.has(digit)} /></span>
+      <span><DigitFace {digit} isComplete={play.shownComplete.has(digit)} /></span>
     {/each}
   </div>
   {@render children?.()}

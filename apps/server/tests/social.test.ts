@@ -171,7 +171,7 @@ describe('reports', () => {
   });
 
   test('are sent once, also against strangers', async () => {
-    const settings = { mode: 'race', level: 'expert' } as const;
+    const settings = { mode: 'race', level: 'expert', powers: false } as const;
     const code = await world.open(north, { access: 'world', settings });
     const ana = await world.player(north, code, 'Ana');
     const leo = await world.player(south, code, 'Leo');

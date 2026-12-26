@@ -169,18 +169,20 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);
 
   await leo.page.goto(new URL(ana.page.url()).pathname);
-  await ana.press('Modo Carrera');
+  await ana.press('Modo, con poderes Carrera');
   const sheet = ana.page.getByRole('dialog', { name: 'Modo y nivel' });
   await ana.page.setViewportSize(TURNED);
   await expect(ana.page.locator('html')).toHaveAttribute('data-layout', 'phone turned');
   await sheet.getByRole('button', { name: /^Duelo/ }).click();
   await sheet.getByRole('radio', { name: 'Difícil' }).click();
+  await sheet.getByRole('switch', { name: 'Poderes' }).click();
   await ana.page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(ana.page.getByRole('button', { name: 'Modo Duelo' })).toBeVisible();
   await expect(leo.page.getByText('Duelo', { exact: true })).toBeVisible();
   await expect(leo.page.getByText('Difícil', { exact: true })).toBeVisible();
-  await expect(leo.page.getByRole('button', { name: /^Modo Duelo/ })).toHaveCount(0);
+  await expect(leo.page.getByText('Modo', { exact: true })).toBeVisible();
+  await expect(leo.page.getByRole('button', { name: /Duelo/ })).toHaveCount(0);
 });
 
 test.describe('in a match', () => {

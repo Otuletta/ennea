@@ -3,7 +3,7 @@ import { CENTER } from '../play/cells';
 import { digitBehind } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 import { momentsIn, type Moment } from './moments';
-import type { Solved, Track } from './track';
+import { isStanding, type Solved, type Track } from './track';
 
 export const SPEEDS = [1, 2, 4, 8, 16];
 const LONGEST_FRAME = 100;
@@ -41,7 +41,7 @@ export class Replay extends Play {
   readonly #shown = $derived.by(() => {
     return this.#visible
       .flatMap(({ solves, tint }) => solves.map((solve) => ({ ...solve, tint })))
-      .filter(({ at }) => at <= this.at)
+      .filter((solve) => isStanding(solve, this.at))
       .sort((a, b) => a.at - b.at);
   });
   readonly board: Square[] = $derived.by(() => {
@@ -125,7 +125,7 @@ export class Replay extends Play {
 
   solvesOf(id: number): Solved[] {
     const solves = this.tracks.find((track) => track.id === id)?.solves ?? [];
-    return solves.filter(({ at }) => at <= this.at);
+    return solves.filter((solve) => isStanding(solve, this.at));
   }
 
   stop(): void {

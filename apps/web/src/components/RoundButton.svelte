@@ -1,6 +1,7 @@
 <script lang="ts">
   import Badge from './Badge.svelte';
-  import Icon, { type IconName } from './Icon.svelte';
+  import Icon from './Icon.svelte';
+  import type { IconName } from './icons';
 
   interface Props {
     icon: IconName;

@@ -249,7 +249,9 @@ describe('results', () => {
       Member.byEmail(world, north, 'winner@example.com', 'Ana'),
       Member.byEmail(world, south, 'quitter@example.com', 'Leo'),
     ]);
-    const code = await world.open(north, { settings: { mode: 'race', level: 'beginner' } });
+    const code = await world.open(north, {
+      settings: { mode: 'race', level: 'beginner', powers: false },
+    });
     const first = await world.player(north, code, 'Ana', undefined, ana.cookie);
     const second = await world.player(south, code, 'Leo', undefined, leo.cookie);
     const third = await world.player(south, code, 'Invitada');

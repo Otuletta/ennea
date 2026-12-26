@@ -86,11 +86,41 @@ A wrong digit never lands on the board. It freezes the player for 5 seconds, and
 There are two ways in:
 
 - **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
-- **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode and the level inside, and up to 16 players can pair up before starting.
+- **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode, the level and whether there are powers inside, and up to 16 players can pair up before starting.
 
 Friends in a room can write to each other, and everybody can send quick reactions. Strangers only get the reactions. After a match, another one starts with the same players as soon as all of them ask for a rematch.
 
 The host can hand the room over to another player, or kick somebody out for good. Anybody can add a player as a friend, if both have an account, or report them. A report is an email to the address in [`wire.ts`](packages/model/src/wire.ts), with the reason and the last lines that the player wrote in the chat. It needs the same keys as signing in by email.
+
+### Powers
+
+A room can be played with powers. Each match draws three punishments and three boosts out of all of them, and shows them during the countdown.
+
+| Punishment | A mistake…                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| Burn       | takes away one of your digits every 4 seconds, up to 3, until you solve a cell.                 |
+| Fog        | hides a block for 10 seconds.                                                                   |
+| Lock       | closes a block for 15 seconds.                                                                  |
+| Blackout   | turns off the highlights and the count of each digit for 15 seconds.                            |
+| Bomb       | arms a cell that can already be solved. If it is not solved in 20 seconds, 2 of your digits go. |
+| Amnesia    | wipes your notes from a block.                                                                  |
+| Thin ice   | makes the next freeze last twice as long, if you slip again within 20 seconds.                  |
+| Debt       | leaves your next 3 cells without points. Only in the modes that points decide.                  |
+
+| Boost         | A streak…                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| Fever         | doubles your points for 15 seconds.                                                       |
+| Reveal        | solves a random cell, without points.                                                     |
+| Shield        | forgives your next mistake.                                                               |
+| Spotlight     | lights up the easiest cell.                                                               |
+| Counterattack | sends a rival fog, a lock or a blackout. In co-op, it frees a teammate from a punishment. |
+| Domino        | makes your next cell solve another one of the same block.                                 |
+| Mirror        | sends the next attack back.                                                               |
+| Theft         | takes the boost a rival is keeping.                                                       |
+| Wildcard      | fills the cell you choose. It takes 16 correct digits in a row.                           |
+| Blizzard      | freezes every rival for 3 seconds. It takes 16 correct digits in a row.                   |
+
+The first mistake always freezes, and so does another one within 10 seconds, so guessing never pays. Nobody suffers two punishments at once. Every 8 correct digits in a row give a boost, or every 5 to whoever is last, and only one can be kept. From time to time a golden cell shines for everybody, and whoever solves it first gets a boost too.
 
 Closing the window or losing the network keeps the seat, and an empty room is deleted after 30 minutes.
 

@@ -1,103 +1,10 @@
 use proptest::prelude::*;
-use sudoku_core::{Cell, CellSet, Digit, Grid, solve};
-use sudoku_game::multiplayer::{
-    Access, Audience, ChatText, Command, ContestView, Event, Message, Mode, PlayerId, PlayerName,
-    Reaction, Rejection, Room, Settings, StageView, Standing, TeamId, Update,
-};
-use sudoku_game::{Award, Millis};
+use sudoku_core::{Cell, CellSet, Digit};
+use sudoku_game::Millis;
+use sudoku_game::multiplayer::*;
 use sudoku_solver::Level;
 
-const ANA: PlayerId = PlayerId(1);
-const LEO: PlayerId = PlayerId(2);
-const MIA: PlayerId = PlayerId(3);
-const KICKOFF: Millis = Millis::from_secs(3);
-
-fn name(text: &str) -> PlayerName {
-    PlayerName::try_from(text.to_owned()).unwrap()
-}
-
-fn lobby(mode: Mode, players: &[PlayerId]) -> Room {
-    let settings = Settings {
-        mode,
-        level: Level::Easy,
-    };
-    let mut room = Room::new(settings, Access::Invited, 42);
-    for &player in players {
-        room.join(player, name("player"), Millis::ZERO).unwrap();
-    }
-    room
-}
-
-fn started(mode: Mode, players: &[PlayerId]) -> Room {
-    let mut room = lobby(mode, players);
-    for &player in &players[1..] {
-        room.handle(player, Command::SetReady { ready: true }, Millis::ZERO)
-            .unwrap();
-    }
-    room.handle(players[0], Command::Start, Millis::ZERO)
-        .unwrap();
-    room
-}
-
-fn contest(room: &Room, player: PlayerId) -> ContestView {
-    match room.view(player).unwrap().stage {
-        StageView::Playing { contest } | StageView::Finished { contest, .. } => contest,
-        StageView::Lobby => panic!("the game has not started"),
-    }
-}
-
-fn solution(room: &Room, player: PlayerId) -> Grid {
-    solve(&contest(room, player).board.grid()).unique().unwrap()
-}
-
-fn next_answer(room: &Room, player: PlayerId) -> Command {
-    let cell = contest(room, player).board.open().first().unwrap();
-    let digit = solution(room, player).get(cell).unwrap();
-    Command::Place { cell, digit }
-}
-
-fn next_mistake(room: &Room, player: PlayerId) -> Command {
-    let cell = contest(room, player).board.open().first().unwrap();
-    let answer = solution(room, player).get(cell).unwrap();
-    let digit = Digit::all().find(|&digit| digit != answer).unwrap();
-    Command::Place { cell, digit }
-}
-
-fn answer(room: &mut Room, player: PlayerId, now: Millis) -> Update {
-    let command = next_answer(room, player);
-    room.handle(player, command, now).unwrap()
-}
-
-fn finish(room: &mut Room, player: PlayerId, from: Millis) -> Update {
-    let mut now = from;
-    loop {
-        now += Millis(500);
-        let update = answer(room, player, now);
-        if matches!(room.view(player).unwrap().stage, StageView::Finished { .. }) {
-            return update;
-        }
-    }
-}
-
-fn award_in(update: &Update) -> Award {
-    match update.messages[0].event {
-        Event::CellSolved {
-            award: Some(award), ..
-        } => award,
-        _ => panic!("the digit paid nothing"),
-    }
-}
-
-fn standings(room: &Room) -> Vec<Standing> {
-    match room.view(ANA).unwrap().stage {
-        StageView::Finished { standings, .. } => standings,
-        _ => panic!("the game did not finish"),
-    }
-}
-
-fn is_finished(room: &Room) -> bool {
-    room.recap().is_ok()
-}
+use crate::support::*;
 
 #[test]
 fn names_are_trimmed_and_validated() {
@@ -439,6 +346,7 @@ fn harder_deductions_are_worth_more_in_conquest() {
     let settings = Settings {
         mode: Mode::Conquest,
         level: Level::Master,
+        powers: false,
     };
     let mut room = Room::new(settings, Access::Invited, 7);
     room.join(ANA, name("Ana"), Millis::ZERO).unwrap();
@@ -708,6 +616,7 @@ fn gathering(mode: Mode, players: &[PlayerId]) -> Room {
     let settings = Settings {
         mode,
         level: Level::Easy,
+        powers: false,
     };
     let mut room = Room::new(settings, Access::World, 42);
     for &player in players {
@@ -747,6 +656,7 @@ fn a_duel_is_always_between_two_sides() {
     let settings = Settings {
         mode: Mode::Duel,
         level: Level::Easy,
+        powers: false,
     };
     room.handle(ANA, Command::Configure { settings }, Millis::ZERO)
         .unwrap();
@@ -937,6 +847,7 @@ fn nobody_rules_a_gathering() {
             settings: Settings {
                 mode: Mode::Coop,
                 level: Level::Easy,
+                powers: false,
             },
         },
     ] {
@@ -981,7 +892,7 @@ fn commands() -> impl Strategy<Value = Command> {
         1 => (1u32..5).prop_map(|player| Command::PassHost { player: PlayerId(player) }),
         1 => (1u32..5).prop_map(|player| Command::Kick { player: PlayerId(player) }),
         1 => modes().prop_map(|mode| {
-            Command::Configure { settings: Settings { mode, level: Level::Beginner } }
+            Command::Configure { settings: Settings { mode, level: Level::Beginner, powers: false } }
         }),
     ]
 }

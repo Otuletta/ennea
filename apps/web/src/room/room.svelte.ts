@@ -26,6 +26,7 @@ import { ServerClock } from './server-clock';
 import { Talk } from './talk.svelte';
 import { Teams } from './teams';
 
+export type PowersView = 'deck' | 'target';
 export type RoomEnd = 'missing' | 'full' | 'started' | 'replaced' | 'kicked' | 'left' | 'failed';
 
 const ENDS: Record<number, RoomEnd> = {
@@ -59,9 +60,10 @@ export class Room implements MatchLink {
   end = $state<RoomEnd | null>(null);
   match = $state.raw<Match | null>(null);
   recap = $state.raw<Recap | null>(null);
+  powers = $state<PowersView | null>(null);
 
   readonly settings = $derived<Settings>(
-    this.#view?.roster.settings ?? { mode: 'race', level: 'medium' },
+    this.#view?.roster.settings ?? { mode: 'race', level: 'medium', powers: false },
   );
   readonly players = $derived(this.#view?.roster.players ?? []);
   readonly stage = $derived(this.#view?.stage.type ?? null);
@@ -183,19 +185,34 @@ export class Room implements MatchLink {
   }
 
   toggleTalk(): void {
+    this.powers = null;
     this.people.close();
     this.talk.toggle();
   }
 
   openPerson(player: PlayerId): void {
+    this.powers = null;
     this.talk.close();
     this.people.look(player);
   }
 
   togglePeople(): void {
+    this.powers = null;
     this.talk.close();
     if (this.people.view) this.people.close();
     else this.people.list();
+  }
+
+  usePower(): void {
+    const usage = this.match?.arsenal?.use();
+    if (usage === undefined || usage === 'used') {
+      this.powers = null;
+      return;
+    }
+    const view = usage === 'aiming' ? 'target' : 'deck';
+    this.talk.close();
+    this.people.close();
+    this.powers = this.powers === view ? null : view;
   }
 
   toggleReady(): void {
@@ -269,6 +286,7 @@ export class Room implements MatchLink {
     if (stage.type === 'lobby') {
       this.match = null;
       this.recap = null;
+      this.powers = null;
       return;
     }
 
@@ -281,6 +299,7 @@ export class Room implements MatchLink {
       this.talk.hush();
       this.match = new Match(this, stage.contest, standings);
     }
+    if (standings) this.powers = null;
     if (standings && !this.recap) this.#connection.send({ type: 'recap' });
   }
 
@@ -327,5 +346,9 @@ export class Room implements MatchLink {
 }
 
 function isSame(settings: Settings, other: Settings | null): boolean {
-  return settings.mode === other?.mode && settings.level === other.level;
+  return (
+    settings.mode === other?.mode &&
+    settings.level === other.level &&
+    settings.powers === other.powers
+  );
 }

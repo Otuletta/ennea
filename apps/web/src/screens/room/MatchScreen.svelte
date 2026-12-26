@@ -27,6 +27,15 @@
   import Frozen from './Frozen.svelte';
   import MateLenses from './MateLenses.svelte';
   import PeopleButton from './people/PeopleButton.svelte';
+  import Aura from './powers/Aura.svelte';
+  import CellMarks from './powers/CellMarks.svelte';
+  import DeckList from './powers/DeckList.svelte';
+  import Effects from './powers/Effects.svelte';
+  import Herald from './powers/Herald.svelte';
+  import PowerSlot from './powers/PowerSlot.svelte';
+  import PowersPanel from './powers/PowersPanel.svelte';
+  import StatusLine from './powers/StatusLine.svelte';
+  import Veils from './powers/Veils.svelte';
   import Rivals from './Rivals.svelte';
   import Thaw from './Thaw.svelte';
 
@@ -42,6 +51,7 @@
   let { room, match, onleave }: Props = $props();
 
   const isPlaying = $derived(match.phase === 'playing');
+  const arsenal = $derived(match.arsenal);
   const hasMates = $derived(room.teams.mates.length > 0);
   const verdict = $derived(match.standings && describeOutcome(room, match, match.standings));
   const isEliminated = $derived(match.mine?.eliminated ?? false);
@@ -60,8 +70,11 @@
   });
 
   function commandFor(event: KeyboardEvent) {
-    const wantsPing = event.code === 'Space' && !hasSystemKey(event) && hasMates && isPlaying;
-    return wantsPing ? () => match.ping() : playCommand(event, match);
+    if (isPlaying && !hasSystemKey(event)) {
+      if (event.code === 'Space' && hasMates) return () => match.ping();
+      if (event.code === 'KeyP' && arsenal) return () => room.usePower();
+    }
+    return playCommand(event, match);
   }
 </script>
 
@@ -77,6 +90,10 @@
   {/if}
 {/snippet}
 
+{#snippet deckList()}
+  <DeckList deck={arsenal!.deck} isRescue={room.mode === 'coop'} />
+{/snippet}
+
 <Scene under={ROOM} gathered>
   {#snippet panel()}
     <Panel hero={clock(match.seconds)} heroRole="timer" size="small">
@@ -86,7 +103,8 @@
       {#snippet beside()}
         {#if layout.isPhone}{@render points()}{/if}
         {#if !isOut}
-          <div class="lines">
+          <div class={['lines', { roomy: arsenal }]}>
+            {#if arsenal && isPlaying}<StatusLine {arsenal} />{/if}
             {#if standing}<div class="standing">{standing}</div>{/if}
             {#if match.untilCut !== null && isPlaying}
               <div class={['standing', { danger: match.isInDanger }]}>
@@ -100,6 +118,9 @@
             {/if}
             <div>{text.remaining(match.remaining)}</div>
           </div>
+          {#if arsenal && !layout.isPhone}
+            <PowerSlot {arsenal} disabled={!isPlaying} onuse={() => room.usePower()} />
+          {/if}
         {/if}
       {/snippet}
     </Panel>
@@ -114,9 +135,18 @@
         <MateLenses {match} teams={room.teams} />
         <Sparks sparks={match.sparks} />
       {/snippet}
-      {#snippet veil()}<Countdown milliseconds={match.untilStart} />{/snippet}
+      {#snippet cover()}
+        {#if arsenal && isPlaying}
+          <CellMarks {arsenal} />
+          <Veils {match} {arsenal} />
+        {/if}
+      {/snippet}
+      {#snippet veil()}
+        <Countdown milliseconds={match.untilStart} children={arsenal ? deckList : undefined} />
+      {/snippet}
     </Board>
     <Frost milliseconds={match.frozenFor} />
+    {#if arsenal && isPlaying}<Aura {arsenal} /><Herald {match} {arsenal} />{/if}
   {/snippet}
 
   {#snippet deck()}
@@ -165,6 +195,9 @@
           disabled={!isPlaying || !match.hasBlanks}
           onclick={() => match.fillNotes()}
         />
+        {#if arsenal && layout.isPhone}
+          <PowerSlot {arsenal} disabled={!isPlaying} onuse={() => room.usePower()} />
+        {/if}
         {#if layout.isUpright}
           <ToolButton
             icon={chat.icon}
@@ -185,6 +218,11 @@
     {#if !layout.isPhone}<ThemeButton />{/if}
   {/snippet}
 </Scene>
+
+{#if arsenal}
+  <Effects {arsenal} {isPlaying} />
+  {#if room.powers}<PowersPanel {room} {arsenal} />{/if}
+{/if}
 
 <style>
   .standing {
@@ -215,6 +253,10 @@
   :global([data-layout~='phone']) {
     .lines > :nth-child(n + 3) {
       display: none;
+    }
+
+    .roomy {
+      min-height: 2lh;
     }
 
     .standing {
@@ -249,5 +291,16 @@
     grid-auto-columns: minmax(0, 1fr);
     gap: 0;
     height: max(76px, calc(100 * var(--u)));
+  }
+
+  @media (max-width: 700px) {
+    :global([data-layout~='turned'] main:has(.tools > :nth-child(4))) {
+      --tools: 140px;
+    }
+
+    :global([data-layout~='turned']) .tools:has(> :global(:nth-child(4))) {
+      grid: repeat(2, minmax(0, 1fr)) / repeat(2, 1fr);
+      height: 132px;
+    }
   }
 </style>

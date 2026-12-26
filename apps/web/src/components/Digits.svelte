@@ -15,6 +15,7 @@
   const step = $derived(play.hint?.type === 'deduce' ? play.hint.step : null);
   const matching = $derived(
     !inLens &&
+      !play.isDark &&
       (play.phase === 'playing' || play.phase === 'review') &&
       step?.conclusion.type !== 'eliminate',
   );

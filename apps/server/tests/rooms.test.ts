@@ -174,7 +174,7 @@ describe.concurrent('seats', () => {
     const leo = await world.player(south, code, 'Leo');
     const again = await world.player(south, code, 'Ana', ana.seat);
 
-    ana.command({ type: 'configure', settings: { mode: 'coop', level: 'hard' } });
+    ana.command({ type: 'configure', settings: { mode: 'coop', level: 'hard', powers: false } });
     await leo.until(() => leo.view!.roster.settings.mode === 'coop');
     await ana.until(() => ana.closeCode !== null);
     await pause(6_000);
@@ -269,7 +269,7 @@ describe.concurrent('seats', () => {
 
 describe.concurrent('strangers', () => {
   test('react to each other but cannot write', async () => {
-    const settings = { mode: 'race', level: 'hard' } as const;
+    const settings = { mode: 'race', level: 'hard', powers: false } as const;
     const code = await world.open(north, { access: 'world', settings });
     const ana = await world.player(north, code, 'Ana');
     const leo = await world.player(south, code, 'Leo');
@@ -282,10 +282,10 @@ describe.concurrent('strangers', () => {
     await leo.until(() => leo.events.some(({ type }) => type === 'reacted'));
   });
 
-  const duel = { mode: 'duel', level: 'hard' } as const;
+  const duel = { mode: 'duel', level: 'hard', powers: false } as const;
 
   test('the same search leads to the same room and starts on its own', async () => {
-    const settings = { mode: 'race', level: 'expert' } as const;
+    const settings = { mode: 'race', level: 'expert', powers: false } as const;
     const first = await world.open(north, { access: 'world', settings });
     const ana = await world.player(north, first, 'Ana');
     const second = await world.open(south, { access: 'world', settings });
@@ -302,9 +302,9 @@ describe.concurrent('strangers', () => {
 
   test('other modes and levels are never mixed', async () => {
     const searches = [
-      { mode: 'race', level: 'easy' },
-      { mode: 'race', level: 'master' },
-      { mode: 'lines', level: 'easy' },
+      { mode: 'race', level: 'easy', powers: false },
+      { mode: 'race', level: 'master', powers: false },
+      { mode: 'lines', level: 'easy', powers: false },
     ] as const;
     const codes = await Promise.all(
       searches.map((settings) => world.open(north, { access: 'world', settings })),
@@ -329,7 +329,7 @@ describe.concurrent('strangers', () => {
   });
 
   test('somebody who gives up leaves the place free', async () => {
-    const settings = { mode: 'duel', level: 'medium' } as const;
+    const settings = { mode: 'duel', level: 'medium', powers: false } as const;
     const code = await world.open(north, { access: 'world', settings });
     const ana = await world.player(north, code, 'Ana');
     ana.leave();
@@ -380,7 +380,7 @@ describe.concurrent('nonsense', () => {
   });
 
   test('only sensible rooms are opened', async () => {
-    const settings = { mode: 'race', level: 'easy' };
+    const settings = { mode: 'race', level: 'easy', powers: false };
     const requests: [unknown, number][] = [
       ['{', 400],
       [{}, 400],

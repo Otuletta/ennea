@@ -26,6 +26,10 @@ export class Guest extends Table {
   }
 }
 
+interface Options {
+  powers?: boolean;
+}
+
 export class Party {
   readonly #browser: Browser;
   readonly #problems: string[];
@@ -46,18 +50,23 @@ export class Party {
     return new Guest(page, name);
   }
 
-  async open(mode: Mode, level: Level, name: string): Promise<Guest> {
-    const [host] = await this.gather(mode, level, [name]);
+  async open(mode: Mode, level: Level, name: string, options?: Options): Promise<Guest> {
+    const [host] = await this.gather(mode, level, [name], options);
     return host!;
   }
 
-  async gather(mode: Mode, level: Level, names: string[]): Promise<Guest[]> {
+  async gather(mode: Mode, level: Level, names: string[], options?: Options): Promise<Guest[]> {
     const guests = await Promise.all(names.map((name) => this.guest(name)));
-    await this.meet(mode, level, guests);
+    await this.meet(mode, level, guests, options);
     return guests;
   }
 
-  async meet(mode: Mode, level: Level, guests: Guest[]): Promise<void> {
+  async meet(
+    mode: Mode,
+    level: Level,
+    guests: Guest[],
+    { powers = false }: Options = {},
+  ): Promise<void> {
     const [host, ...others] = guests as [Guest, ...Guest[]];
     await host.page.goto('/online');
     await host.press(/^Crear sala/);
@@ -70,6 +79,10 @@ export class Party {
     for (const choice of [MODES[mode], LEVELS[level]]) {
       await host.page.getByRole('radio', { name: choice }).click();
       await expect(guests.at(-1)!.page.getByRole('radio', { name: choice })).toBeChecked();
+    }
+    if (!powers) {
+      await host.page.getByRole('switch', { name: 'Poderes' }).click();
+      await expect(guests.at(-1)!.page.getByRole('switch')).not.toBeChecked();
     }
   }
 
@@ -92,7 +105,9 @@ export class Party {
     for (const extra of this.#extras) extra.command({ type: 'setReady', ready: true });
     await host!.press('Empezar');
     await expect(host!.page.getByRole('group', { name: 'Números' })).toBeVisible();
-    await expect(host!.page.getByRole('timer', { name: /^Empieza/ })).toBeHidden();
+    await expect(host!.page.getByRole('timer', { name: /^Empieza/ })).toBeHidden({
+      timeout: 9_000,
+    });
     return Puzzle.on(host!);
   }
 }

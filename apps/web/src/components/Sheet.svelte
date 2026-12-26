@@ -13,12 +13,14 @@
   interface Props {
     title: string;
     warning?: string;
+    aside?: Snippet;
+    wide?: boolean;
     onback?: () => void;
     onclose: () => void;
     children: Snippet;
   }
 
-  let { title, warning, onback, onclose, children }: Props = $props();
+  let { title, warning, aside, wide = false, onback, onclose, children }: Props = $props();
 
   let grabbedAt = $state<number | null>(null);
   let drag = $state(0);
@@ -63,12 +65,12 @@
   <div
     bind:this={sheet}
     tabindex="-1"
-    class={['sheet', { grabbed: grabbedAt !== null }]}
+    class={['sheet', { wide, grabbed: grabbedAt !== null }]}
     style:translate="0 {drag}px"
     transition:rise={{ duration: 420, distance: 640 }}
   >
     <header
-      class={{ nested: onback }}
+      class={{ nested: onback, shared: aside }}
       role="presentation"
       onpointerdown={grab}
       onpointermove={pull}
@@ -78,6 +80,7 @@
       {#if onback}<RoundButton icon="back" label={text.back} onclick={onback} />{/if}
       <h2 id="sheet-title">{title}</h2>
       {#if warning}<p>{warning}</p>{/if}
+      {@render aside?.()}
     </header>
     {@render children()}
   </div>
@@ -144,6 +147,12 @@
     padding-left: calc(6 * var(--u));
   }
 
+  .shared {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   header::before {
     content: '';
     position: absolute;
@@ -176,8 +185,14 @@
 
   :global([data-layout~='turned']) {
     .sheet {
-      right: calc((100vw - max(430px, 540 * var(--u))) / 2);
-      left: calc((100vw - max(430px, 540 * var(--u))) / 2);
+      --width: max(430px, calc(540 * var(--u)));
+
+      right: calc((100vw - var(--width)) / 2);
+      left: calc((100vw - var(--width)) / 2);
+    }
+
+    .wide {
+      --width: max(590px, calc(780 * var(--u)));
     }
 
     header {

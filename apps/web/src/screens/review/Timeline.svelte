@@ -3,7 +3,7 @@
   import { land } from '../../components/transitions';
   import { hasSystemKey } from '../../play/keyboard';
   import type { Replay } from '../../replay/replay.svelte';
-  import type { Track } from '../../replay/track';
+  import { stepsOf, type Track } from '../../replay/track';
   import { clock, text } from '../../text/es';
 
   const WIDTH = 520;
@@ -18,7 +18,9 @@
   let plot: HTMLElement;
 
   const time = $derived(clock(Math.floor(replay.at / 1000)));
-  const peak = $derived(Math.max(1, ...replay.tracks.map(({ solves }) => solves.length)));
+  const peak = $derived(
+    Math.max(1, ...replay.tracks.flatMap((track) => stepsOf(track).map(({ count }) => count))),
+  );
   const across = (at: number) => (at / replay.duration) * WIDTH;
   const marks = $derived(
     replay.moments.map((moment) => ({
@@ -28,13 +30,12 @@
     })),
   );
 
-  function curve({ solves }: Track): string {
-    const points = solves.map(({ at }, index) => {
-      const height = FLOOR - ((index + 1) / peak) * CLIMB;
-      return `${across(at).toFixed(1)},${height.toFixed(1)}`;
-    });
-    const end = FLOOR - (solves.length / peak) * CLIMB;
-    return [`0,${FLOOR}`, ...points, `${WIDTH},${end.toFixed(1)}`].join(' ');
+  function curve(track: Track): string {
+    const steps = stepsOf(track);
+    const heightAt = (count: number) => (FLOOR - (count / peak) * CLIMB).toFixed(1);
+    const points = steps.map(({ at, count }) => `${across(at).toFixed(1)},${heightAt(count)}`);
+    const end = heightAt(steps.at(-1)?.count ?? 0);
+    return [`0,${FLOOR}`, ...points, `${WIDTH},${end}`].join(' ');
   }
 
   function drag(event: PointerEvent) {

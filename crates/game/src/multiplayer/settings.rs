@@ -38,6 +38,8 @@ impl Mode {
 pub struct Settings {
     pub mode: Mode,
     pub level: Level,
+    #[serde(default)]
+    pub powers: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

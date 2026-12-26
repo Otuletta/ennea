@@ -2,6 +2,7 @@
   import Icon from '../../components/Icon.svelte';
   import type { Room } from '../../room/room.svelte';
   import { LEVELS, MODES, text } from '../../text/es';
+  import { powersText } from '../../text/powers';
 
   interface Props {
     room: Room;
@@ -12,7 +13,10 @@
   let { room, detail, onopen }: Props = $props();
 
   const choices = $derived([
-    { label: text.mode, value: MODES[room.settings.mode] },
+    {
+      label: room.settings.powers ? powersText.withPowers(text.mode) : text.mode,
+      value: MODES[room.settings.mode],
+    },
     { label: text.level, value: LEVELS[room.settings.level] },
   ]);
 </script>

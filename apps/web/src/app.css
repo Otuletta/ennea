@@ -43,6 +43,10 @@
   --amber: #ffb15c;
   --amber-ink: #241300;
   --frost: rgb(214 244 252 / 0.5);
+  --gold: #ffd25e;
+  --fire: #ff8a4c;
+  --fog: #7f98a4;
+  --night: rgb(2 6 12 / 0.52);
   --mark: #eef8fa;
   --mark-accent: #7fd6e6;
 
@@ -105,6 +109,10 @@
   --amber: #a34d00;
   --amber-ink: #ffffff;
   --frost: rgb(255 255 255 / 0.85);
+  --gold: #966300;
+  --fire: #c2410c;
+  --fog: #dbe5e9;
+  --night: rgb(9 30 40 / 0.36);
   --mark: #0b2630;
   --mark-accent: #4ba3b7;
 
@@ -254,6 +262,7 @@ input {
   *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

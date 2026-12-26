@@ -1,11 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
-use sudoku_core::CellSet;
+use sudoku_core::{Cell, CellSet};
 use sudoku_solver::Level;
 
 use super::rules::BLOCKS;
-use super::{Access, Contest, Player, PlayerId, Settings, Solve, Standing, TeamId};
+use super::{
+    Access, Boost, Contest, Deck, Golden, Player, PlayerId, Settings, Solve, Standing, TeamId,
+    Trouble,
+};
 use crate::{Award, Board, Millis, ScoreView};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -39,6 +42,27 @@ pub struct MemberView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct HandView {
+    pub player: PlayerId,
+    pub held: Option<Boost>,
+    pub charge: u32,
+    pub needed: u32,
+    pub armed: BTreeSet<Boost>,
+    pub trouble: Option<Trouble>,
+    pub frozen_until: Option<Millis>,
+    pub fever_until: Option<Millis>,
+    pub spotlight: Option<Cell>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PowersView {
+    pub deck: Deck,
+    pub golden: Option<Cell>,
+    pub hands: Vec<HandView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ContestView {
     pub level: Level,
     pub starts_at: Millis,
@@ -50,6 +74,7 @@ pub struct ContestView {
     pub rope: Option<u32>,
     pub blocks: Option<[Option<TeamId>; BLOCKS]>,
     pub next_cut: Option<Millis>,
+    pub powers: Option<PowersView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -84,6 +109,7 @@ impl ContestView {
                 solved: contest
                     .solves(standing.team)
                     .iter()
+                    .filter(|solve| solve.stands())
                     .map(|solve| solve.cell)
                     .collect(),
                 points: standing.points,
@@ -104,6 +130,7 @@ impl ContestView {
             rope: contest.rope(),
             blocks: contest.blocks().copied(),
             next_cut: contest.next_cut(),
+            powers: powers(contest),
         })
     }
 }
@@ -116,8 +143,29 @@ fn members(solves: &[Solve]) -> Vec<MemberView> {
             solved: CellSet::EMPTY,
             points: 0,
         });
-        member.solved.insert(solve.cell);
+        if solve.stands() {
+            member.solved.insert(solve.cell);
+        }
         member.points += solve.award.as_ref().map_or(0, Award::total);
     }
     members.into_values().collect()
+}
+
+fn powers(contest: &Contest) -> Option<PowersView> {
+    let hands = contest.hands().map(|(player, hand)| HandView {
+        player,
+        held: hand.held,
+        charge: hand.charge,
+        needed: contest.charge_needed(hand.team),
+        armed: hand.armed.clone(),
+        trouble: hand.trouble,
+        frozen_until: contest.frozen_until(player),
+        fever_until: hand.fever_until,
+        spotlight: hand.spotlight,
+    });
+    Some(PowersView {
+        deck: contest.deck()?.clone(),
+        golden: contest.golden().and_then(Golden::cell),
+        hands: hands.collect(),
+    })
 }

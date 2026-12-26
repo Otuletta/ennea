@@ -76,15 +76,14 @@ fn turning_point(contest: &Contest) -> Option<TurningPoint> {
 }
 
 fn tally_before(contest: &Contest, solves: &[Solve], at: Millis) -> u32 {
-    let weight = |solve: &Solve| match solve.award {
-        Some(award) if contest.mode().is_decided_by_points() => award.total(),
-        _ => 1,
-    };
-    solves
-        .iter()
-        .take_while(|solve| solve.at < at)
-        .map(weight)
-        .sum()
+    if contest.mode().is_decided_by_points() {
+        let earlier = solves.iter().filter(|solve| solve.at < at);
+        return earlier
+            .filter_map(|solve| solve.award)
+            .map(|award| award.total())
+            .sum();
+    }
+    solves.iter().filter(|solve| solve.stood_before(at)).count() as u32
 }
 
 fn technique_needed(contest: &Contest, solves: &[Solve], at: Millis) -> Option<Technique> {
@@ -92,7 +91,7 @@ fn technique_needed(contest: &Contest, solves: &[Solve], at: Millis) -> Option<T
         return None;
     }
     let mut grid = *contest.puzzle().givens();
-    for solve in solves.iter().take_while(|solve| solve.at < at) {
+    for solve in solves.iter().filter(|solve| solve.stood_before(at)) {
         grid.set(solve.cell, Some(solve.digit));
     }
     hardest_step_needed(&grid).map(|step| step.technique)

@@ -2,7 +2,8 @@
   import type { Acquaintance, Player } from '@sudoku/model';
 
   import { account } from '../../../account/account.svelte';
-  import Icon, { type IconName } from '../../../components/Icon.svelte';
+  import Icon from '../../../components/Icon.svelte';
+  import type { IconName } from '../../../components/icons';
   import type { Room } from '../../../room/room.svelte';
   import { text } from '../../../text/es';
 

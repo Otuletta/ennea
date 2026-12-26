@@ -5,16 +5,15 @@ use sudoku_core::{Cell, Digit};
 use sudoku_puzzles::catalog;
 
 use super::chat::{Chat, ChatLine, ChatText, Reaction};
-use super::contest::{Attempt, BlockTaken};
 use super::view::{ContestView, RoomView, Roster, StageView};
 use super::{
-    Access, Audience, CellNotes, Command, Contest, Event, Message, Mode, Player, PlayerId,
-    PlayerName, Presence, Recap, Rejection, Settings, TeamId, Update,
+    Access, Audience, Command, Contest, Event, Message, Mode, Player, PlayerId, PlayerName,
+    Presence, Recap, Rejection, Settings, TeamId, Update,
 };
 use crate::Millis;
-use crate::board::Edit;
 
 const COUNTDOWN: Millis = Millis::from_secs(3);
+const COUNTDOWN_WITH_POWERS: Millis = Millis::from_secs(6);
 const LONGEST_WAIT: Millis = Millis::from_secs(10);
 const LAST_CALL: Millis = Millis::from_secs(2);
 const FEWEST_STRANGERS: usize = 2;
@@ -54,7 +53,10 @@ impl Room {
     pub fn new(settings: Settings, access: Access, seed: u64) -> Self {
         Self {
             access,
-            settings,
+            settings: Settings {
+                powers: settings.powers && access == Access::Invited,
+                ..settings
+            },
             seed,
             round: 0,
             version: 0,
@@ -100,12 +102,7 @@ impl Room {
         let messages = match &mut self.stage {
             Stage::Lobby => self.launch(now),
             Stage::Playing(contest) => {
-                let teams = contest.cut(now);
-                let next_cut = contest.next_cut();
-                let mut messages = vec![Message {
-                    to: Audience::Everyone,
-                    event: Event::TeamsCut { teams, next_cut },
-                }];
+                let mut messages = contest.advance(now);
                 messages.extend(self.finish_if_over(now));
                 messages
             }
@@ -117,7 +114,7 @@ impl Room {
     pub fn next_tick(&self) -> Option<Millis> {
         match &self.stage {
             Stage::Lobby => self.departs_at,
-            Stage::Playing(contest) => contest.next_cut(),
+            Stage::Playing(contest) => contest.next_due(),
             Stage::Finished(_) => None,
         }
     }
@@ -144,9 +141,13 @@ impl Room {
             Command::Start => self.start(id, now)?,
             Command::Place { cell, digit } => self.place(id, cell, digit, now)?,
             Command::ToggleNotes { cells, digit } => {
-                self.change_notes(id, |contest, team| contest.toggle_notes(team, cells, digit))?
+                let team = self.member(id)?.team;
+                self.contest_mut()?.toggle_notes(team, id, cells, digit)?
             }
-            Command::FillNotes => self.change_notes(id, Contest::fill_notes)?,
+            Command::FillNotes => {
+                let team = self.member(id)?.team;
+                self.contest_mut()?.fill_notes(team, id)?
+            }
             Command::Aim { cell } => self.show_team(id, Event::Aimed { player: id, cell })?,
             Command::Ping { cell } => self.show_team(id, Event::Pinged { player: id, cell })?,
             Command::Say { text } => self.say(id, text, now)?,
@@ -155,6 +156,7 @@ impl Room {
             Command::BackToLobby => self.back_to_lobby(id)?,
             Command::PassHost { player } => self.pass_host(id, player)?,
             Command::Kick { player } => self.kick(id, player, now)?,
+            Command::UsePower { player, cell } => self.use_power(id, player, cell, now)?,
             Command::Leave => self.leave(id, now),
         };
         Ok(self.publish(messages))
@@ -356,10 +358,23 @@ impl Room {
     fn launch(&mut self, now: Millis) -> Vec<Message> {
         self.players
             .retain(|_, player| player.presence == Presence::Online);
-        let teams = self.online_teams();
-        let Settings { mode, level } = self.settings;
-        let puzzle = catalog::pick(level, self.seed.wrapping_add(self.round));
-        let starts_at = now + COUNTDOWN;
+        let players = self
+            .online()
+            .map(|player| (player.id, player.team))
+            .collect();
+        let Settings {
+            mode,
+            level,
+            powers,
+        } = self.settings;
+        let seed = self.seed.wrapping_add(self.round);
+        let puzzle = catalog::pick(level, seed);
+        let countdown = if powers {
+            COUNTDOWN_WITH_POWERS
+        } else {
+            COUNTDOWN
+        };
+        let starts_at = now + countdown;
         let started = Event::Started {
             level,
             givens: *puzzle.givens(),
@@ -368,79 +383,39 @@ impl Room {
         self.round += 1;
         self.departs_at = None;
         self.rematch.clear();
-        self.stage = Stage::Playing(Box::new(Contest::new(mode, puzzle, teams, starts_at)));
+        let contest = Contest::new(mode, puzzle, &players, starts_at);
+        self.stage = Stage::Playing(Box::new(if powers {
+            contest.with_powers(&players, seed)
+        } else {
+            contest
+        }));
 
-        vec![
-            self.roster_changed(),
-            Message {
-                to: Audience::Everyone,
-                event: started,
-            },
-        ]
+        vec![self.roster_changed(), Message::to_everyone(started)]
     }
 
     fn place(&mut self, id: PlayerId, cell: Cell, digit: Digit, now: Millis) -> Outcome {
         let team = self.member(id)?.team;
-        let contest = self.contest_mut()?;
-        let is_public = contest.mode().shares_one_board();
-
-        let mut messages = match contest.attempt(team, id, cell, digit, now)? {
-            Attempt::Mistaken { frozen_until } => vec![Message {
-                to: Audience::Everyone,
-                event: Event::MistakeMade {
-                    player: id,
-                    frozen_until,
-                },
-            }],
-            Attempt::Solved { solve, taken } => {
-                let solved = |digit| Event::CellSolved {
-                    player: id,
-                    team,
-                    cell,
-                    digit,
-                    award: solve.award,
-                };
-                let mut messages = vec![
-                    Message {
-                        to: Audience::Team(team),
-                        event: solved(Some(digit)),
-                    },
-                    Message {
-                        to: Audience::Rivals(team),
-                        event: solved(is_public.then_some(digit)),
-                    },
-                ];
-                messages.extend(taken.map(|BlockTaken { team, block }| Message {
-                    to: Audience::Everyone,
-                    event: Event::BlockTaken { team, block },
-                }));
-                messages
-            }
-        };
+        let mut messages = self.contest_mut()?.attempt(team, id, cell, digit, now)?;
         messages.extend(self.finish_if_over(now));
         Ok(messages)
     }
 
-    fn change_notes(
+    fn use_power(
         &mut self,
         id: PlayerId,
-        change: impl FnOnce(&mut Contest, TeamId) -> Result<Vec<Edit>, Rejection>,
+        target: Option<PlayerId>,
+        cell: Option<Cell>,
+        now: Millis,
     ) -> Outcome {
         let team = self.member(id)?.team;
-        let changes = change(self.contest_mut()?, team)?
-            .into_iter()
-            .map(|edit| CellNotes {
-                cell: edit.cell,
-                notes: edit.after.notes(),
-            })
-            .collect();
-        Ok(vec![Message {
-            to: Audience::Team(team),
-            event: Event::NotesChanged {
-                player: id,
-                changes,
-            },
-        }])
+        if let Some(target) = target
+            && !self.online().any(|player| player.id == target)
+        {
+            return Err(Rejection::WrongTarget);
+        }
+        let mut messages = self.contest_mut()?.use_power(team, id, target, cell, now)?;
+        messages.extend(self.finish_if_over(now));
+        Ok(messages)
     }
 
     fn show_team(&mut self, id: PlayerId, event: Event) -> Outcome {
@@ -458,20 +433,14 @@ impl Room {
         }
         let speaker = self.member(id)?.clone();
         let line = self.chat.say(&speaker, text, now)?;
-        Ok(vec![Message {
-            to: Audience::Everyone,
-            event: Event::Said { line },
-        }])
+        Ok(vec![Message::to_everyone(Event::Said { line })])
     }
 
     fn react(id: PlayerId, reaction: Reaction) -> Vec<Message> {
-        vec![Message {
-            to: Audience::Everyone,
-            event: Event::Reacted {
-                player: id,
-                reaction,
-            },
-        }]
+        vec![Message::to_everyone(Event::Reacted {
+            player: id,
+            reaction,
+        })]
     }
 
     fn back_to_lobby(&mut self, id: PlayerId) -> Outcome {
@@ -517,6 +486,9 @@ impl Room {
         } else if let Some(player) = self.players.get_mut(&id) {
             player.presence = Presence::Gone;
             let team = player.team;
+            if let Stage::Playing(contest) = &mut self.stage {
+                contest.dismiss(id);
+            }
             self.forfeit_if_abandoned(team);
         }
         self.rematch.remove(&id);
@@ -548,10 +520,7 @@ impl Room {
         }
         let standings = contest.conclude(now);
         self.stage = Stage::Finished(contest.clone());
-        Some(Message {
-            to: Audience::Everyone,
-            event: Event::Finished { standings },
-        })
+        Some(Message::to_everyone(Event::Finished { standings }))
     }
 
     fn choose_host(&mut self) {
@@ -584,12 +553,9 @@ impl Room {
     }
 
     fn roster_changed(&self) -> Message {
-        Message {
-            to: Audience::Everyone,
-            event: Event::RosterChanged {
-                roster: self.roster(),
-            },
-        }
+        Message::to_everyone(Event::RosterChanged {
+            roster: self.roster(),
+        })
     }
 
     fn publish(&mut self, messages: Vec<Message>) -> Update {

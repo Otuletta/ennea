@@ -88,7 +88,7 @@ impl Score {
             return None;
         }
         let award = Award {
-            multiplier: self.multiplier(),
+            multiplier: award.multiplier * self.multiplier(),
             ..award
         };
         self.digits += award.total();

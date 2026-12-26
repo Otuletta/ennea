@@ -4,17 +4,22 @@
   import type { Match } from '../../room/match.svelte';
   import type { Teams } from '../../room/teams';
   import { text } from '../../text/es';
+  import Ailment from './powers/Ailment.svelte';
 
   let { match, teams, given }: { match: Match; teams: Teams; given: readonly number[] } = $props();
 
   const rival = $derived(teams.sides.find(({ isMine }) => !isMine));
+  const foes = $derived(rival?.players.map(({ id }) => id) ?? []);
   const theirs = $derived(match.ranking.find(({ team }) => team === rival?.team));
   const me = $derived(teams.mates.length > 0 ? teams.mine?.name : text.you);
 </script>
 
 <div class="duel" style:--tint={rival?.tint} style:--pull={match.pull}>
-  <div class="rival">
-    <div class="board"><MiniBoard {given} solved={theirs?.solved ?? []} tint={rival?.tint} /></div>
+  <div class="rival" data-players={foes.join(' ')}>
+    <div class="board">
+      <MiniBoard {given} solved={theirs?.solved ?? []} tint={rival?.tint} />
+      <Ailment arsenal={match.arsenal} players={foes} />
+    </div>
     <span class="name">{rival?.name}</span>
     <small>{(layout.name === 'wide' ? text.points : text.fewPoints)(theirs?.points ?? 0)}</small>
   </div>
@@ -46,6 +51,10 @@
   .rival {
     width: 100%;
     text-align: center;
+  }
+
+  .board {
+    position: relative;
   }
 
   .name {

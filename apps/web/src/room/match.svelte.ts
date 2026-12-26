@@ -15,10 +15,18 @@ import type {
 
 import { CELLS, blockOf, cellsOf, columnOf, rowOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
+import { Arsenal } from './arsenal.svelte';
 import { TRAITS } from './modes';
 import type { Teams } from './teams';
 
 const AIM_INTERVAL = 90;
+const HOLDS_BACK = new Set<RoomRejection['reason']>([
+  'frozen',
+  'locked',
+  'cellTaken',
+  'noPower',
+  'wrongTarget',
+]);
 
 export interface BlockState {
   owner: TeamId | null;
@@ -40,6 +48,8 @@ export class Match extends Play {
   #frozenAt = $state(0);
   #aimTimer: ReturnType<typeof setTimeout> | null = null;
   #aimedAt = 0;
+
+  readonly arsenal: Arsenal | null;
 
   standings = $state.raw<Standing[] | null>(null);
   sawFinish = false;
@@ -130,7 +140,16 @@ export class Match extends Play {
     this.#now = link.now();
     this.#frozenAt = this.#now;
     this.standings = standings;
+    this.arsenal = contest.powers && new Arsenal(this, link);
     this.deal();
+  }
+
+  get contest(): ContestView {
+    return this.#contest;
+  }
+
+  get now(): number {
+    return this.#now;
   }
 
   get startsAt(): number {
@@ -145,6 +164,7 @@ export class Match extends Play {
   }
 
   update(contest: ContestView, standings: Standing[] | null, events: RoomEvent[]): void {
+    const before = this.#contest;
     const mistakes = this.mine?.mistakes;
     if (contest.frozenUntil !== this.#contest.frozenUntil) this.#frozenAt = this.#link.now();
     this.#contest = contest;
@@ -152,7 +172,10 @@ export class Match extends Play {
     this.sawFinish ||= events.some(({ type }) => type === 'finished');
     this.standings = standings;
     this.tick();
-    events.forEach((event) => this.react(event));
+    for (const event of events) {
+      this.react(event);
+      this.arsenal?.react(event, before);
+    }
   }
 
   react(event: RoomEvent): void {
@@ -183,7 +206,7 @@ export class Match extends Play {
 
   refuse({ reason }: RoomRejection): void {
     if (reason !== 'cellTaken') this.#forgetInFlight();
-    if (reason === 'frozen' || reason === 'cellTaken') this.refusals += 1;
+    if (HOLDS_BACK.has(reason)) this.refusals += 1;
   }
 
   override tintOf(cell: number): string | null {
@@ -199,7 +222,7 @@ export class Match extends Play {
     if (this.isSettled(this.selected)) return;
     if (asNote) {
       this.#link.send({ type: 'toggleNotes', cells: [this.selected], digit });
-    } else if (this.frozenFor > 0) {
+    } else if (this.frozenFor > 0 || this.#isLocked(this.selected)) {
       this.refusals += 1;
     } else if (this.#inFlight.get(this.selected) !== digit && !this.completed.has(digit)) {
       this.#inFlight = new Map(this.#inFlight).set(this.selected, digit);
@@ -219,6 +242,22 @@ export class Match extends Play {
     const unsettled = [...this.#inFlight].filter(([cell]) => !this.isSettled(cell));
     this.#inFlight = new Map(unsettled);
     for (const [cell, digit] of unsettled) this.#link.send({ type: 'place', cell, digit });
+  }
+
+  override isCovered(cell: number): boolean {
+    return this.phase === 'playing' && blockOf(cell) === (this.arsenal?.foggedBlock ?? null);
+  }
+
+  override captionOf(cell: number): string | null {
+    return this.phase === 'playing' ? (this.arsenal?.captionOf(cell) ?? null) : null;
+  }
+
+  #isLocked(cell: number): boolean {
+    return blockOf(cell) === (this.arsenal?.lockedBlock ?? null);
+  }
+
+  protected override findDarkness(): boolean {
+    return this.phase === 'playing' && (this.arsenal?.isDark ?? false);
   }
 
   protected override findGhosts(): ReadonlyMap<number, number> {

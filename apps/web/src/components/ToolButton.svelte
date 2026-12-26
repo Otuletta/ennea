@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Shortcut } from '../play/keyboard';
   import Badge from './Badge.svelte';
-  import Icon, { type IconName } from './Icon.svelte';
+  import Icon from './Icon.svelte';
+  import type { IconName } from './icons';
 
   interface Props {
     icon: IconName;
@@ -12,6 +13,9 @@
     title?: string;
     badge?: number;
     stacked?: boolean;
+    charge?: number;
+    anchor?: string;
+    name?: string;
     onclick: () => void;
   }
 
@@ -24,20 +28,28 @@
     title,
     badge = 0,
     stacked = false,
+    charge,
+    anchor,
+    name,
     onclick,
   }: Props = $props();
 </script>
 
 <button
-  class={{ on: pressed, stacked }}
+  class={{ on: pressed, stacked, charged: charge === 1 }}
   aria-pressed={pressed}
+  aria-label={name}
   aria-keyshortcuts={shortcut?.keys}
   {title}
   {disabled}
   {onclick}
 >
   {#if shortcut}<kbd aria-hidden="true">{shortcut.shown}</kbd>{/if}
-  <span>{label}</span><i>
+  <span>{label}</span><i
+    class={{ charging: charge !== undefined }}
+    data-anchor={anchor}
+    style:--charge={charge}
+  >
     <Icon name={icon} />
     {#if badge > 0}<Badge amount={badge} />{/if}
   </i>
@@ -110,6 +122,25 @@
     }
   }
 
+  .charging::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--gold) calc(var(--charge) * 1turn), var(--rule) 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+    pointer-events: none;
+  }
+
+  .charged {
+    color: var(--ink);
+  }
+
+  .charged i {
+    background: var(--lens);
+    color: var(--lens-ink);
+  }
+
   .on {
     color: var(--ink);
   }
@@ -166,7 +197,7 @@
       background: var(--key-ground);
     }
 
-    .on i {
+    :is(.on, .charged) i {
       background: var(--lens);
     }
   }

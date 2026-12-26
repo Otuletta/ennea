@@ -320,7 +320,7 @@
       --key: min(
         calc(87 * var(--u)),
         calc(100cqw / 3),
-        calc((100cqh - max(84px, 110 * var(--u))) / 3)
+        calc((100cqh - var(--tools, max(84px, calc(110 * var(--u))))) / 3)
       );
     }
 

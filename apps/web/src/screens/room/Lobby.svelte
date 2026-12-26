@@ -6,6 +6,7 @@
   import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
   import Scene from '../../components/Scene.svelte';
+  import Switch from '../../components/Switch.svelte';
   import ShareButton from '../../components/ShareButton.svelte';
   import { Sharing } from '../../components/sharing.svelte';
   import ThemeButton from '../../components/ThemeButton.svelte';
@@ -13,6 +14,7 @@
   import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
   import { COPY_LABELS, LEVELS, MODES, MODE_DETAILS, text } from '../../text/es';
+  import { powersText } from '../../text/powers';
   import ChatButton from './chat/ChatButton.svelte';
   import CopyCode from './CopyCode.svelte';
   import InviteList from './InviteList.svelte';
@@ -123,6 +125,15 @@
           disabled={!room.isHost}
           onpick={(level) => room.configure({ level })}
         />
+        <div class="powers">
+          <Switch
+            label={powersText.powers}
+            title={powersText.settingDetail}
+            isOn={room.settings.powers}
+            disabled={!room.isHost}
+            onchange={(powers) => room.configure({ powers })}
+          />
+        </div>
       </div>
     {/if}
   {/snippet}
@@ -166,8 +177,23 @@
     text-wrap: balance;
   }
 
+  .powers {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: calc(24 * var(--u));
+  }
+
   :global([data-layout='tall']) {
+    .powers {
+      position: absolute;
+      top: calc(34 * var(--u));
+      right: 0;
+      margin: 0;
+    }
+
     .settings {
+      position: relative;
+      width: 100%;
       text-align: left;
     }
 

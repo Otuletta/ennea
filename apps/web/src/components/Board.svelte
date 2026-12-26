@@ -18,10 +18,11 @@
   interface Props {
     play: Play;
     layer?: Snippet;
+    cover?: Snippet;
     veil?: Snippet;
   }
 
-  let { play, layer, veil }: Props = $props();
+  let { play, layer, cover, veil }: Props = $props();
 
   let lensLayer: HTMLElement;
 
@@ -93,11 +94,18 @@
         : play.isSettled(cell)
           ? String(square.value)
           : text.wrongDigit(square.value);
-    return text.cell(rowOf(cell) + 1, columnOf(cell) + 1, content);
+    const caption = play.captionOf(cell);
+    const shown = [play.isCovered(cell) ? null : content, caption].filter(Boolean).join(', ');
+    return text.cell(rowOf(cell) + 1, columnOf(cell) + 1, shown);
   }
 </script>
 
-<div class={['board', { aiming }]} style:--lens-x={lens.current.x} style:--lens-y={lens.current.y}>
+<div
+  class={['board', { aiming }]}
+  data-anchor="board"
+  style:--lens-x={lens.current.x}
+  style:--lens-y={lens.current.y}
+>
   <div class="beam across"></div>
   <div class="beam down"></div>
   {#each GAPS as gap (gap)}
@@ -115,6 +123,7 @@
       <div class="rim" style:clip-path={rim}></div>
       <div class="lens" style:clip-path={shape}><Digits {play} inLens /></div>
     </div>
+    {@render cover?.()}
   </div>
 
   <div

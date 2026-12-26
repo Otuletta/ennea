@@ -13,6 +13,7 @@
   import { OWN_TINT } from '../../room/teams';
   import { numeral, text } from '../../text/es';
   import BlockMap from './BlockMap.svelte';
+  import Ailment from './powers/Ailment.svelte';
   import Ranking from './Ranking.svelte';
   import Rope from './Rope.svelte';
 
@@ -29,7 +30,9 @@
   const rivals = $derived(
     match.ranking.flatMap((side) => {
       const team = room.teams.of(side.team);
-      return !team || team.isMine ? [] : [{ ...side, tint: team.tint, name: team.name }];
+      if (!team || team.isMine) return [];
+      const { tint, name, players } = team;
+      return [{ ...side, tint, name, players: players.map(({ id }) => id) }];
     }),
   );
   const hasRoomForAll = $derived(layout.name === 'wide');
@@ -46,6 +49,7 @@
       share: room.mode === 'lines' ? blocksOf(team) / BLOCKS_IN_LINE : points / best,
       detail: room.mode === 'lines' && !isCrowd ? text.blocks(blocksOf(team)) : '',
       note: forfeited ? text.gaveUp : '',
+      players: room.teams.of(team)?.players.map(({ id }) => id),
     })),
   );
   const best = $derived(Math.max(1, ...match.ranking.map(({ points }) => points)));
@@ -78,16 +82,18 @@
     {#if room.mode === 'lines' && !(layout.isTurned && isCrowd)}
       <BlockMap {match} teams={room.teams} />
     {/if}
-    <Ranking {rows} />
+    <Ranking {rows} arsenal={match.arsenal} />
   </div>
 {:else if room.mode === 'coop'}
   <ul class={['mates', { crowd: isCrowd, throng: isThrong }]} aria-label={text.team}>
     {#each team as { id, name, tint, presence } (id)}
-      <li class={{ away: presence !== 'online' }} style:--tint={tint}>
+      <li class={{ away: presence !== 'online' }} data-players={id} style:--tint={tint}>
         <span>{name}</span>
         <small>
           {#if presence === 'online'}
-            {pointsText(earned.get(id) ?? 0)}
+            <Ailment arsenal={match.arsenal} players={[id]}>
+              {pointsText(earned.get(id) ?? 0)}
+            </Ailment>
           {:else}
             {presence === 'gone' ? text.gaveUp : text.offline}
           {/if}
@@ -101,13 +107,17 @@
     style:--columns={columns}
     aria-label={text.rivals}
   >
-    {#each shown as { team, solved, points, forfeited, eliminated, tint, name } (team)}
+    {#each shown as { team, solved, points, forfeited, eliminated, tint, name, players } (team)}
       <li
         class={{ away: forfeited || eliminated }}
+        data-players={players.join(' ')}
         animate:flip={{ duration: 420, easing: cubicOut }}
         style:--tint={tint}
       >
-        <MiniBoard {given} {solved} {tint} />
+        <div class="board">
+          <MiniBoard {given} {solved} {tint} />
+          <Ailment arsenal={match.arsenal} {players} />
+        </div>
         <span class="name">{name}</span>
         <small>
           {#if forfeited}
@@ -143,6 +153,10 @@
   .boards li {
     min-width: 0;
     text-align: right;
+  }
+
+  .board {
+    position: relative;
   }
 
   .name {
@@ -272,7 +286,7 @@
       text-align: left;
     }
 
-    .boards li > :global(svg) {
+    .board {
       grid-row: span 3;
     }
 
@@ -383,6 +397,10 @@
   }
 
   @media (max-height: 320px) {
+    :global([data-layout~='turned']) .boards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     :global([data-layout~='turned']) .boards.crowd {
       grid-template-columns: repeat(7, minmax(0, 1fr));
     }

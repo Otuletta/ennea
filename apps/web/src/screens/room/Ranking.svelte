@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import type { PlayerId } from '@sudoku/model';
+
   export interface RankingRow {
     id: number;
     name: string;
@@ -7,6 +9,7 @@
     share: number;
     detail: string;
     note: string;
+    players?: PlayerId[];
   }
 </script>
 
@@ -14,15 +17,18 @@
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
 
+  import type { Arsenal } from '../../room/arsenal.svelte';
   import { text } from '../../text/es';
+  import Ailment from './powers/Ailment.svelte';
 
   interface Props {
     rows: RankingRow[];
     watched?: number;
+    arsenal?: Arsenal | null;
     onpick?: (id: number) => void;
   }
 
-  let { rows, watched, onpick }: Props = $props();
+  let { rows, watched, arsenal = null, onpick }: Props = $props();
 
   const COLUMNS = 4;
   const LARGE_GROUP = 8;
@@ -36,9 +42,10 @@
   style:--columns={Math.min(rows.length, COLUMNS)}
   aria-label={text.standings}
 >
-  {#each rows as { id, name, tint, score, share, detail, note } (id)}
+  {#each rows as { id, name, tint, score, share, detail, note, players } (id)}
     <li
       class={{ watched: id === watched, away: note !== '' }}
+      data-players={players?.join(' ')}
       animate:flip={{ duration: 420, easing: cubicOut }}
       style:--tint={tint}
       style:--share={share}
@@ -51,7 +58,9 @@
         onclick={() => onpick?.(id)}
       >
         <span class="name">{name}</span>
-        <span class="score">{score}</span>
+        <span class="score">
+          <Ailment {arsenal} players={players ?? []}>{score}</Ailment>
+        </span>
         {#if note || detail}<small>{note || detail}</small>{/if}
       </svelte:element>
     </li>

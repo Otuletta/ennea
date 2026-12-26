@@ -1,6 +1,6 @@
 use serde::Serialize;
-use sudoku_core::{Cell, Digit, Grid};
-use sudoku_solver::{CandidateGrid, Step, path_to_placement};
+use sudoku_core::{Cell, CellSet, Digit, Grid};
+use sudoku_solver::{CandidateGrid, Step, next_step, path_to_placement};
 
 use crate::{Award, Millis};
 
@@ -14,6 +14,8 @@ pub struct Progress {
     pub cell: Cell,
     pub digit: Digit,
     pub award: Option<Award>,
+    #[serde(skip)]
+    pub lost_at: Option<Millis>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -54,18 +56,40 @@ pub(crate) fn hardest_step_needed(grid: &Grid) -> Option<Step> {
         .max_by_key(Step::effort)
 }
 
+pub(crate) fn easiest_cells(grid: &Grid) -> CellSet {
+    let mut candidates = CandidateGrid::new(grid);
+    while let Some(step) = next_step(&candidates) {
+        if step.placement().is_some() {
+            let alike = step.technique.find(&candidates);
+            return alike
+                .iter()
+                .filter_map(|step| Some(step.placement()?.cell))
+                .collect();
+        }
+        step.apply(&mut candidates);
+    }
+    grid.empty()
+}
+
 fn gaps(givens: &Grid, progress: &[Progress]) -> Vec<Gap> {
-    let mut grid = *givens;
+    let grid_after = |solves: &[Progress], at: Millis| {
+        let mut grid = *givens;
+        for solved in solves {
+            if solved.lost_at.is_none_or(|lost_at| lost_at > at) {
+                grid.set(solved.cell, Some(solved.digit));
+            }
+        }
+        grid
+    };
     let mut last = Millis::ZERO;
     let mut gaps = Vec::with_capacity(progress.len());
 
-    for solved in progress {
+    for (index, solved) in progress.iter().enumerate() {
         gaps.push(Gap {
             at: last,
             lasted: solved.at.since(last),
-            grid,
+            grid: grid_after(&progress[..index], last),
         });
-        grid.set(solved.cell, Some(solved.digit));
         last = solved.at;
     }
     gaps

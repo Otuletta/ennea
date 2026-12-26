@@ -12,7 +12,7 @@ class Search {
   #latest: Finding | null = null;
 
   start(mode: Mode): Promise<string> {
-    return this.find({ mode, level: this.level });
+    return this.find({ mode, level: this.level, powers: false });
   }
 
   async find(settings: Settings): Promise<string> {
