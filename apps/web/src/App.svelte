@@ -18,6 +18,7 @@
   import LessonScreen from './screens/lessons/LessonScreen.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
   import Records from './screens/records/Records.svelte';
+  import RulesScreen from './screens/rules/RulesScreen.svelte';
   import Settings from './screens/settings/Settings.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
   import { currentGame } from './solo/current-game.svelte';
@@ -59,6 +60,8 @@
   <CalendarScreen />
 {:else if route.screen === 'course'}
   <CourseScreen />
+{:else if route.screen === 'rules'}
+  <RulesScreen />
 {:else if route.screen === 'lesson'}
   {#key route.stage}<LessonScreen stage={route.stage} />{/key}
 {:else if route.screen === 'room'}

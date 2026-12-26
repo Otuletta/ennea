@@ -316,6 +316,7 @@ export const text = {
   offline: 'Sin conexión',
   joinTeam: (name: string) => `Ir con ${name}`,
   goAlone: 'Ir por libre',
+  pairAdvice: 'Toca a alguien para ir en su equipo.',
   start: 'Empezar',
   ready: 'Estoy listo',
   notReady: 'Todavía no',

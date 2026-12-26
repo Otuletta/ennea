@@ -47,6 +47,7 @@ export const powersText: typeof es.powersText = {
   off: 'No powers',
   offDetail: 'A mistake only freezes you for a few seconds.',
   settingDetail: 'A mistake brings a punishment. 8 correct digits in a row earn a power.',
+  drawn: 'Each game draws three punishments and three powers from these.',
   inThisGame: 'In this game',
   hazards: 'For a mistake',
   boosts: 'For a streak',

@@ -74,6 +74,8 @@ A calendar shows every month since January 2026. Past days can still be solved: 
 
 ### Learning
 
+Whoever has never played starts with the rules at `/how-to-play`: a few steps on a real board, where the player places the first digit and the rope comes undone at the end. On a computer, they also list the keys.
+
 The learning path has 22 stages, one per technique, from full houses to alternating chains. Naked quads, hidden quads and jellyfish are left out, because real puzzles hardly ever need them. Each stage starts with an example that is played step by step. Then come three exercises, and only those solved with the technique, without hints or mistakes, count. Finishing a stage opens the next one.
 
 An exercise is a position where the simplest way forward is that technique, with the notes already taken. There are 12 per technique in [`lessons`](crates/puzzles/lessons), and symmetries turn each into many.
@@ -99,7 +101,7 @@ A wrong digit never lands on the board. It freezes the player for 5 seconds, and
 There are three ways in:
 
 - **Finding a match.** Pick a mode and a level, and the game finds others looking for exactly the same. The match starts on its own shortly after the second player arrives.
-- **A recorded race.** If nobody turns up in 20 seconds, the game offers a race against a recording of the same level, and always says that it is one. The server keeps the last 200 games won in each level, without names, and disguises the board with a symmetry.
+- **A recorded race.** Whoever is waiting for others can race against a recording of the same level instead, and the game always says that it is one. The server keeps the last 200 games won in each level, without names, and disguises the board with a symmetry.
 - **Opening a room.** Somebody opens a room and shares its six digit code or its link, or invites friends. The host picks the mode, the level and whether there are powers inside, and up to 16 players can pair up before starting.
 
 Friends in a room can write to each other, and everybody can send quick reactions. Strangers only get the reactions. After a match, another one starts with the same players as soon as all of them ask for a rematch.
@@ -108,7 +110,7 @@ The host can hand the room over to another player, or kick somebody out for good
 
 ### Powers
 
-A room can be played with powers. Each match draws three punishments and three boosts out of all of them, and shows them during the countdown.
+A room can be played with powers. Each match draws three punishments and three boosts out of all of them, and shows them during the countdown. The room explains all of them before it starts.
 
 | Punishment | A mistake…                                                                                      |
 | ---------- | ----------------------------------------------------------------------------------------------- |
@@ -203,7 +205,7 @@ Connections have a limited life. The server announces the end of each one, and t
 | ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | An OAuth client for web applications in Google Cloud, with `https://<domain>/api/auth/callback/google` as redirect address                    |
 | Apple  | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | A Services ID and a key for Sign in with Apple in a paid developer account, with `https://<domain>/api/auth/callback/apple` as return address |
-| Email  | `RESEND_API_KEY`, `MAIL_FROM`                                           | A Resend key and an address on a domain verified there, such as `Enneada <hola@example.com>`                                                    |
+| Email  | `RESEND_API_KEY`, `MAIL_FROM`                                           | A Resend key and an address on a domain verified there, such as `Enneada <hola@example.com>`                                                  |
 
 Apple does not accept `localhost`, so it can only be tried on a deployment.
 

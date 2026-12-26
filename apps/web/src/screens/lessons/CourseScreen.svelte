@@ -7,7 +7,7 @@
   import { layout } from '../../layout/layout.svelte';
   import { learntLessons } from '../../lessons/learnt.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { courseText, stageOf } from '../../text';
+  import { courseText, rulesText, stageOf } from '../../text';
   import CoursePath from './CoursePath.svelte';
 
   let lesson = $state<Technique>(untrack(() => learntLessons.next ?? LESSONS[0]!));
@@ -47,6 +47,7 @@
     {:else}
       <Pill disabled>{courseText.locked(stage)}</Pill>
     {/if}
+    <Pill onclick={() => router.go({ screen: 'rules' })}>{rulesText.title}</Pill>
   {/snippet}
 </Frame>
 

@@ -7,16 +7,18 @@
     title: string;
     body?: string;
     delay?: number;
+    content?: Snippet;
     children?: Snippet;
   }
 
-  let { title, body, delay = 0, children }: Props = $props();
+  let { title, body, delay = 0, content, children }: Props = $props();
 </script>
 
 <div class="message" role="status" in:rise={{ delay }}>
   <div>
     <h2>{title}</h2>
     {#if body}<p>{body}</p>{/if}
+    {@render content?.()}
   </div>
   {#if children}<div class="answers">{@render children()}</div>{/if}
 </div>

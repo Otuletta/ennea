@@ -36,6 +36,7 @@ export const challengeText = translated(({ challengeText }) => challengeText);
 export const courseText = translated(({ courseText }) => courseText);
 export const dailyText = translated(({ dailyText }) => dailyText);
 export const powersText = translated(({ powersText }) => powersText);
+export const rulesText = translated(({ rulesText }) => rulesText);
 export const weekText = translated(({ weekText }) => weekText);
 
 export const list: Texts['list'] = (items) => spoken().list(items);

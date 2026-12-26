@@ -67,6 +67,9 @@ test.describe.configure({ timeout: 240_000 });
 test('the home screen fits every window', async ({ page }) => {
   await page.goto('/');
   await expectToFit(page, 'levels');
+  await page.getByRole('button', { name: 'Nivel siguiente' }).click();
+  await expect(page.getByRole('heading', { name: 'Difícil' })).toBeVisible();
+  await expectToFit(page, 'a level with a long detail');
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.reload();
   await page.getByRole('button', { name: 'Abrir el menú' }).click();
@@ -141,6 +144,38 @@ test('the learning path fits every window', async ({ page }) => {
   await page.getByRole('button', { name: 'Ya me la sé' }).click();
   await expect(page.getByRole('button', { name: 'Pista' })).toBeVisible();
   await expectToFit(page, 'exercise');
+});
+
+test('the rules fit every window', async ({ page, table }) => {
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  await page.goto('/como-se-juega');
+  await expectToFit(page, 'the board');
+  await next.click();
+  await expectToFit(page, 'the rule');
+  await next.click();
+  await expectToFit(page, 'a cell to try');
+  const answer = await table.answer();
+  await page.keyboard.press(String((answer % 9) + 1));
+  await expect(page.getByText(/^Ese ya está/)).toBeVisible();
+  await expectToFit(page, 'a try that is wrong');
+  await page.keyboard.press(String(answer));
+  await expectToFit(page, 'the notes');
+});
+
+test('the end of the rules fits every window', async ({ page, table }) => {
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  await page.goto('/como-se-juega');
+  await next.click();
+  await next.click();
+  await page.keyboard.press(String(await table.answer()));
+  await next.click();
+  await expectToFit(page, 'mistakes and hints');
+  await page.setViewportSize({ width: WINDOWS[0][0], height: WINDOWS[0][1] });
+  await next.click();
+  await expect(page.getByRole('heading', { name: 'Con el teclado' })).toBeVisible();
+  await expectToFit(page, 'the keys', { wide: WINDOWS, tall: TALL_WINDOWS });
+  await next.click();
+  await expectToFit(page, 'the end');
 });
 
 test('a lesson fits every window when it ends', async ({ page }) => {
@@ -388,6 +423,7 @@ test('the powers and whom to aim at fit every phone', async ({ party }) => {
   await party.fill(host, CROWD);
   const { page } = host;
   await expectSheetToFit(page, 'choice of powers', /^Poderes: /);
+  await expectSheetToFit(page, 'every power', /^Poderes: /, ['Ver los poderes']);
   const wire = await Wire.under(page);
   await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText(CROWD.at(-1)!);
   await party.start([host]);

@@ -2,6 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { SavedGame } from '@sudoku/model';
 
+import { solve } from './solver';
+
 export class Table {
   constructor(readonly page: Page) {}
 
@@ -33,6 +35,13 @@ export class Table {
       .getByRole('gridcell')
       .evaluateAll((cells) => cells.map((cell) => cell.ariaLabel ?? ''));
     return names.map((name) => Number(/, (\d)$/.exec(name)?.[1] ?? 0));
+  }
+
+  async answer(): Promise<number> {
+    const cell = await this.page
+      .getByRole('gridcell', { selected: true })
+      .evaluate(({ id }) => Number(id.replace('cell-', '')));
+    return solve(await this.digits())[cell]!;
   }
 
   async askUntil(technique: string): Promise<void> {

@@ -303,6 +303,7 @@ export const text: typeof es.text = {
   isReady: 'Ready',
   offline: 'No connection',
   joinTeam: (name) => `Team up with ${name}`,
+  pairAdvice: 'Tap someone to join their team.',
   goAlone: 'Go it alone',
   start: 'Start',
   ready: 'I’m ready',

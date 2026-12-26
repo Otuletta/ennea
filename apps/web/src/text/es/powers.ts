@@ -49,6 +49,7 @@ export const powersText = {
   off: 'Sin poderes',
   offDetail: 'Un fallo solo te congela unos segundos.',
   settingDetail: 'Al fallar te toca un castigo. Con 8 aciertos seguidos ganas un poder.',
+  drawn: 'En cada partida salen tres castigos y tres poderes de estos.',
   inThisGame: 'En esta partida',
   hazards: 'Al fallar',
   boosts: 'Al ir en racha',

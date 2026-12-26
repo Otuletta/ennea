@@ -1,6 +1,5 @@
 <script lang="ts">
   import { CENTER, DIGITS, columnOf, distance, rowOf, shiftOf } from '../play/cells';
-  import { cellsBehind } from '../play/hints';
   import type { Play } from '../play/play.svelte';
   import { dissolve, land } from './transitions';
 
@@ -25,7 +24,6 @@
       step?.conclusion.type !== 'eliminate',
   );
   const lastPlaced = $derived(play.waves.at(-1)?.origin ?? play.selected);
-  const relevant = $derived(step ? cellsBehind(step, play) : null);
   const covered = $derived(
     step?.conclusion.type === 'eliminate'
       ? new Set(
@@ -55,7 +53,7 @@
         'square',
         {
           aimed: cell === aimed,
-          aside: relevant !== null && !relevant.has(cell),
+          aside: play.lit !== null && !play.lit.has(cell),
           match: matching && !isBlank && play.digit !== null && play.digitAt(cell) === play.digit,
         },
       ]}

@@ -6,4 +6,5 @@ export * from './general';
 export * from './lessons';
 export * from './powers';
 export * from './privacy';
+export * from './rules';
 export * from './week';

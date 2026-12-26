@@ -1,6 +1,6 @@
 import type { Hint, Square } from '../engine';
 import { CELLS, CENTER, DIGITS, columnOf, distance, rowOf } from './cells';
-import { digitBehind, placementIn } from './hints';
+import { cellsBehind, digitBehind, placementIn } from './hints';
 import { Sparks } from './sparks.svelte';
 
 export type Phase = 'playing' | 'hidden' | 'review' | 'solved' | 'over';
@@ -30,6 +30,7 @@ export abstract class Play {
   readonly hint: Hint | null = $derived(this.findHint());
   readonly ghosts: ReadonlyMap<number, number> = $derived(this.findGhosts());
   readonly digit: number | null = $derived(this.findDigit());
+  readonly lit: ReadonlySet<number> | null = $derived(this.findLit());
   readonly remaining = $derived(CELLS.filter((cell) => !this.isSettled(cell)).length);
   readonly placed = $derived.by(() => {
     const counts = new Map(DIGITS.map((digit) => [digit, 0]));
@@ -110,6 +111,10 @@ export abstract class Play {
   protected findGhosts(): ReadonlyMap<number, number> {
     const suggestion = this.hint && placementIn(this.hint);
     return new Map(suggestion ? [[suggestion.cell, suggestion.digit]] : []);
+  }
+
+  protected findLit(): ReadonlySet<number> | null {
+    return this.hint?.type === 'deduce' ? cellsBehind(this.hint.step, this) : null;
   }
 
   protected findDigit(): number | null {

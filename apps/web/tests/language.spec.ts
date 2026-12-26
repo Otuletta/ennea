@@ -25,6 +25,9 @@ test.describe('with a browser in English', () => {
     await page.goto('/aprender/1');
     await expect(page).toHaveURL('/learn/1');
     await expect(page.getByRole('button', { name: 'I know it' })).toBeVisible();
+    await page.goto('/como-se-juega');
+    await expect(page).toHaveURL('/how-to-play');
+    await expect(page.getByRole('heading', { name: 'The board' })).toBeVisible();
     await page.goto('/privacidad');
     await expect(page).toHaveURL('/privacy');
     await expect(page).toHaveTitle('Privacy · Enneada');

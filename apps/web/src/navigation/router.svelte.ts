@@ -16,6 +16,7 @@ type Place =
   | 'daily'
   | 'calendar'
   | 'course'
+  | 'rules'
   | 'online'
   | 'search'
   | 'recorded'
@@ -39,6 +40,7 @@ const PATHS: Record<Language, Record<Place, string>> = {
     daily: '/diario',
     calendar: '/diario/calendario',
     course: '/aprender',
+    rules: '/como-se-juega',
     online: '/online',
     search: '/online/buscar',
     recorded: '/online/grabada',
@@ -54,6 +56,7 @@ const PATHS: Record<Language, Record<Place, string>> = {
     daily: '/daily',
     calendar: '/daily/calendar',
     course: '/learn',
+    rules: '/how-to-play',
     online: '/online',
     search: '/online/search',
     recorded: '/online/recorded',

@@ -11,6 +11,8 @@ const COMMAND = /Mac|iPad|iPhone/.test(navigator.platform)
   ? { key: 'Meta', shown: '⌘' }
   : { key: 'Control', shown: 'Ctrl ' };
 
+export const hasKeyboard = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 export const SHORTCUTS = {
   hint: { keys: 'H', shown: 'H' },
   notes: { keys: 'N', shown: 'N' },
@@ -22,6 +24,9 @@ export const SHORTCUTS = {
   undo: { keys: `${COMMAND.key}+Z`, shown: `${COMMAND.shown}Z` },
   redo: { keys: `Shift+${COMMAND.key}+Z`, shown: `⇧${COMMAND.shown}Z` },
 } satisfies Record<string, Shortcut>;
+
+export const tipOf = (label: string, shortcut?: Shortcut) =>
+  shortcut ? `${label} (${shortcut.shown})` : label;
 
 const MOVES: Record<string, [rows: number, columns: number]> = {
   ArrowUp: [-1, 0],
