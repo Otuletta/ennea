@@ -1,12 +1,11 @@
 <script lang="ts">
   import { account } from '../../account/account.svelte';
-  import Actions from '../../components/Actions.svelte';
   import Pill from '../../components/Pill.svelte';
   import { pathOf, router } from '../../navigation/router.svelte';
   import { identity } from '../../room/identity.svelte';
   import { text } from '../../text';
+  import AccountFrame from './AccountFrame.svelte';
   import ChooseName from './ChooseName.svelte';
-  import Entrance from './Entrance.svelte';
   import Profile from './Profile.svelte';
   import SignIn from './SignIn.svelte';
 
@@ -40,15 +39,10 @@
   <Profile profile={account.profile} />
 {:else if account.isOffered}
   <SignIn back={path} {wasRefused} />
+{:else if account.status === 'failed'}
+  <AccountFrame detail={text.notOpened} isAlert>
+    <Pill main onclick={() => account.load()}>{text.tryAgain}</Pill>
+  </AccountFrame>
 {:else}
-  <Entrance>
-    {#snippet status()}
-      <div role="status">{account.status === 'failed' ? text.notOpened : text.openingAccount}</div>
-    {/snippet}
-    {#snippet deck()}
-      {#if account.status === 'failed'}
-        <Actions><Pill large main onclick={() => account.load()}>{text.retry}</Pill></Actions>
-      {/if}
-    {/snippet}
-  </Entrance>
+  <AccountFrame detail={text.openingAccount} />
 {/if}

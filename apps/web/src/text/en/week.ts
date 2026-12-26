@@ -5,10 +5,8 @@ import { timeLeft } from '../formats';
 import { count, list, numeral } from './formats';
 
 export const weekText: typeof es.weekText = {
-  title: 'Week',
-  open: 'This week',
+  title: 'This week',
   table: 'Table of the week',
-  games: (games) => count(games, 'game', 'games'),
   advice: ({ endsAt, table, last }, now) => {
     const goal =
       table.length > 1

@@ -1,13 +1,11 @@
 import type { WeekView } from '@sudoku/model';
 
 import { timeLeft } from '../formats';
-import { count, list, numeral } from './formats';
+import { list, numeral } from './formats';
 
 export const weekText = {
-  title: 'Semana',
-  open: 'Esta semana',
+  title: 'Esta semana',
   table: 'Tabla de la semana',
-  games: (games: number) => count(games, 'partida', 'partidas'),
   advice: ({ endsAt, table, last }: WeekView, now: number) => {
     const goal =
       table.length > 1

@@ -1,226 +1,260 @@
 <script lang="ts">
   import { CONTACT } from '@sudoku/model';
 
-  import LanguageButton from '../../components/LanguageButton.svelte';
-  import Logo from '../../components/Logo.svelte';
+  import Frame from '../../components/Frame.svelte';
+  import Pill from '../../components/Pill.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
-  import { router } from '../../navigation/router.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { PRIVACY, text } from '../../text';
+  import { transition } from '../../theme/transition';
+  import SectionList from './SectionList.svelte';
+
+  let read = $state<number | null>(null);
+  let last = $state(0);
+
+  const total = $derived(PRIVACY.sections.length);
+
+  function open(section: number | null) {
+    transition('screen', () => {
+      read = section;
+      if (section !== null) last = section;
+    });
+  }
+
+  const turn = (step: number) => open((last + step + total) % total);
+
+  function goBack(event: KeyboardEvent) {
+    if (event.key === 'Escape' && read !== null) open(null);
+  }
 </script>
 
-<main>
-  <div class="mark"><Logo /></div>
+<svelte:window onkeydown={goBack} />
 
-  <div class="corner">
-    <RoundButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
-    <LanguageButton />
-    <ThemeButton />
+{#snippet contact()}<a href="mailto:{CONTACT}">{CONTACT}</a>{/snippet}
+
+{#snippet sections()}
+  {#if read === null}
+    <SectionList titles={PRIVACY.sections.map(({ title }) => title)} {last} onopen={open} />
+  {/if}
+  <div class="page" hidden={read === null}>
+    {#each PRIVACY.sections as { title, paragraphs }, index (index)}
+      <section hidden={index !== read}>
+        <h2>{title}</h2>
+        {#each paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
+        {#if index === total - 1}<p>{PRIVACY.contact.invitation} {@render contact()}</p>{/if}
+      </section>
+    {/each}
   </div>
+{/snippet}
 
-  <div class="page" tabindex="-1" {@attach (page) => page.focus()}>
-    <header>
+<Frame picture={layout.isStacked ? undefined : sections}>
+  {#snippet corner()}
+    {#if read !== null}
+      <RoundButton icon="close" label={PRIVACY.backToList} onclick={() => open(null)} />
+    {/if}
+  {/snippet}
+
+  {#if layout.isStacked}{@render sections()}{/if}
+
+  {#if read === null || !layout.isStacked}
+    <div class="about">
       <h1>{text.privacy}</h1>
       <p>{PRIVACY.summary}</p>
-      <small>{PRIVACY.updated}</small>
-    </header>
+      <p>{@render contact()}</p>
+      {#if layout.isStacked}<small>{PRIVACY.updated}</small>{/if}
+    </div>
+  {/if}
 
-    <article>
-      {#each PRIVACY.sections as { title, paragraphs } (title)}
-        <section>
-          <h2>{title}</h2>
-          {#each paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
-        </section>
-      {/each}
-      <section>
-        <h2>{PRIVACY.contact.title}</h2>
-        <p>{PRIVACY.contact.invitation} <a href="mailto:{CONTACT}">{CONTACT}</a></p>
-      </section>
-    </article>
-  </div>
-</main>
+  {#snippet actions()}
+    {#if read !== null}
+      <Pill onclick={() => turn(-1)}>{PRIVACY.previous}</Pill>
+      <Pill main onclick={() => turn(1)}>{PRIVACY.next}</Pill>
+    {:else if !layout.isStacked}
+      <small>{PRIVACY.updated}</small>
+    {/if}
+  {/snippet}
+</Frame>
 
 <style>
-  main {
-    --head: calc(120 * var(--u));
-
-    position: relative;
-    height: 100dvh;
-  }
-
-  .mark {
-    --part: mark;
-
-    position: absolute;
-    z-index: 1;
-    top: calc(44 * var(--u));
-    left: calc(64 * var(--u));
-    width: calc(46 * var(--u));
-  }
-
-  .corner {
-    --part: corner;
-
-    position: absolute;
-    z-index: 1;
-    top: calc(40 * var(--u));
-    right: calc(64 * var(--u));
-    display: flex;
-    gap: calc(8 * var(--u));
-  }
-
-  .page {
-    display: grid;
-    grid-template-columns: calc(400 * var(--u)) calc(680 * var(--u));
-    column-gap: calc(84 * var(--u));
-    height: 100%;
-    padding: 0 calc(64 * var(--u));
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    outline: none;
-    mask: linear-gradient(transparent calc(var(--head) - 14 * var(--u)), #000 var(--head));
-  }
-
-  header {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    padding-top: calc(250 * var(--u));
-  }
-
-  h1 {
-    margin: 0 0 calc(18 * var(--u)) -0.05em;
-    font-size: calc(84 * var(--u));
-    font-weight: 200;
-    line-height: 1;
-    letter-spacing: -0.02em;
-  }
-
-  header p {
+  h1,
+  h2,
+  p {
     margin: 0;
-    font-size: max(15px, calc(20 * var(--u)));
-    line-height: 1.45;
-    text-wrap: pretty;
-  }
-
-  small {
-    display: block;
-    margin-top: calc(18 * var(--u));
-    font-size: max(13px, calc(16 * var(--u)));
-    color: var(--soft);
-  }
-
-  article {
-    padding: calc(250 * var(--u)) 0 calc(120 * var(--u));
-    font-size: max(16px, calc(19 * var(--u)));
-    line-height: 1.55;
-  }
-
-  section + section {
-    margin-top: calc(34 * var(--u));
-    padding-top: calc(34 * var(--u));
-    border-top: 1px solid var(--rule);
-  }
-
-  h2 {
-    margin: 0 0 calc(12 * var(--u));
-    font-size: max(19px, calc(28 * var(--u)));
-    font-weight: 500;
-    line-height: 1.25;
-  }
-
-  section p {
-    margin: 0;
-    color: var(--soft);
-    text-wrap: pretty;
-  }
-
-  section p + p {
-    margin-top: 0.8em;
   }
 
   a {
-    color: var(--ink);
-    font-weight: 550;
+    color: inherit;
     text-decoration-color: var(--rule);
     text-underline-offset: 0.25em;
     white-space: nowrap;
   }
 
-  :global([data-layout='tall']) {
-    .mark {
-      top: calc(28 * var(--u));
-      left: calc(28 * var(--u));
-    }
+  .about {
+    width: calc(420 * var(--u));
+    font-size: max(14px, calc(25 * var(--u)));
+    line-height: 1.35;
+  }
 
-    .corner {
-      top: calc(24 * var(--u));
-      right: calc(28 * var(--u));
-    }
+  h1 {
+    margin-left: calc(-4 * var(--u));
+    font-size: calc(88 * var(--u));
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+  }
+
+  .about p {
+    margin-top: calc(18 * var(--u));
+    text-wrap: pretty;
+  }
+
+  small {
+    font-size: max(13px, calc(20 * var(--u)));
+    line-height: 1.3;
+    color: var(--soft);
+  }
+
+  .page {
+    position: absolute;
+    top: calc(50cqh - 420 * var(--u));
+    left: calc(50cqw + 40 * var(--u));
+    display: flex;
+    flex-direction: column;
+    width: calc(600 * var(--u));
+    height: calc(840 * var(--u));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  section {
+    margin: auto 0;
+  }
+
+  h2 {
+    margin-bottom: calc(22 * var(--u));
+    font-size: max(20px, calc(46 * var(--u)));
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  section p {
+    font-size: max(14px, calc(21 * var(--u)));
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+
+  section p + p {
+    margin-top: calc(14 * var(--u));
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    .page {
+    .about {
+      width: 100%;
+      font-size: max(13.5px, calc(17 * var(--u)));
+    }
+
+    h1 {
+      margin-left: calc(-1 * var(--u));
+      font-size: calc(46 * var(--u));
+    }
+
+    .about p {
+      margin-top: calc(5 * var(--u));
+    }
+
+    small {
       display: block;
-      padding: 0 calc(28 * var(--u));
-    }
-
-    header {
-      position: static;
-      padding-top: calc(170 * var(--u));
-    }
-
-    article {
-      padding-top: calc(64 * var(--u));
-    }
-  }
-
-  :global([data-layout~='phone']) {
-    main {
-      --head: calc(var(--top) + var(--bar) + 10 * var(--u));
-    }
-
-    .mark {
-      top: calc(var(--top) + 6 * var(--u));
-      left: calc(var(--left) + 15 * var(--u));
-      width: calc(45 * var(--u));
-    }
-
-    .corner {
-      top: var(--top);
-      right: var(--right);
-      gap: 0;
+      margin-top: calc(3 * var(--u));
+      font-size: max(13px, calc(15 * var(--u)));
     }
 
     .page {
-      padding: 0 calc(var(--right) + 15 * var(--u)) 0 calc(var(--left) + 15 * var(--u));
+      position: static;
+      flex: 1 1 0;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      mask-image: linear-gradient(
+        transparent,
+        #000 calc(16 * var(--u)) calc(100% - 22 * var(--u)),
+        transparent
+      );
     }
 
-    header {
-      padding-top: calc(var(--head) + 40 * var(--u));
+    section {
+      margin: 0 0 auto;
+      padding: calc(20 * var(--u)) 0 calc(24 * var(--u));
     }
 
-    article {
-      padding-bottom: calc(var(--bottom) + 40 * var(--u));
+    h2 {
+      margin-bottom: calc(12 * var(--u));
+      font-size: calc(27 * var(--u));
+    }
+
+    section p {
+      font-size: max(14px, calc(15.5 * var(--u)));
+      line-height: 1.38;
+    }
+
+    section p + p {
+      margin-top: calc(9 * var(--u));
     }
   }
 
   :global([data-layout~='turned']) {
-    .page {
-      grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
-      column-gap: calc(36 * var(--u));
-    }
-
-    header {
-      padding-top: calc(var(--head) + 14 * var(--u));
+    .about {
+      width: calc(270 * var(--u));
+      font-size: max(13px, calc(15.5 * var(--u)));
     }
 
     h1 {
-      font-size: calc(58 * var(--u));
+      margin-left: calc(-1 * var(--u));
+      font-size: calc(44 * var(--u));
     }
 
-    article {
-      padding-top: calc(var(--head) + 14 * var(--u));
+    .about p {
+      margin-top: calc(7 * var(--u));
+    }
+
+    small {
+      font-size: max(12.5px, calc(14 * var(--u)));
+    }
+
+    .page {
+      top: 0;
+      left: calc(50cqw - 50 * var(--u));
+      width: calc(372 * var(--u));
+      height: 100cqh;
+      mask-image: linear-gradient(
+        transparent,
+        #000 calc(14 * var(--u)) calc(100% - 24 * var(--u)),
+        transparent
+      );
+    }
+
+    section {
+      padding: calc(20 * var(--u)) 0 calc(26 * var(--u));
+    }
+
+    h2 {
+      margin-bottom: calc(10 * var(--u));
+      font-size: calc(25 * var(--u));
+    }
+
+    section p {
+      font-size: max(13.5px, calc(15 * var(--u)));
+    }
+
+    section p + p {
+      margin-top: calc(8 * var(--u));
     }
   }
 </style>

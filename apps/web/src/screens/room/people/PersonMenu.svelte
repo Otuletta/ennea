@@ -88,7 +88,7 @@
 <div class="menu">
   {#each choices as { icon, label, detail, isGrave, act } (icon)}
     <button class={{ grave: isGrave }} disabled={!act} onclick={act}>
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={28} />
       <span>
         {label}{#if detail}<small>{detail}</small>{/if}
       </span>
@@ -99,58 +99,62 @@
 <style>
   .menu {
     display: grid;
+    gap: calc(8 * var(--u));
   }
 
   button {
     display: flex;
     align-items: center;
-    gap: calc(16 * var(--u));
-    min-height: max(46px, calc(56 * var(--u)));
-    padding: calc(6 * var(--u)) calc(16 * var(--u));
-    border-radius: calc(22 * var(--u));
-    font-size: max(15px, calc(20 * var(--u)));
-    font-weight: 500;
+    gap: calc(18 * var(--u));
+    min-height: max(48px, calc(68 * var(--u)));
+    padding: calc(8 * var(--u)) calc(26 * var(--u));
+    border-radius: calc(34 * var(--u));
+    background: var(--chip);
+    font-size: max(16px, calc(23 * var(--u)));
     line-height: 1.25;
     text-align: left;
     transition: background 0.2s ease;
   }
 
-  button > :global(svg) {
-    flex: none;
+  small {
+    display: block;
+    font-size: max(13px, calc(18 * var(--u)));
+    color: var(--soft);
   }
 
   button:disabled {
-    color: var(--soft);
+    background: none;
   }
 
   .grave {
     color: var(--wrong);
   }
 
-  small {
-    display: block;
-    font-size: max(13px, calc(16 * var(--u)));
-    font-weight: 450;
-  }
-
   @media (hover: hover) {
     button:enabled:hover {
-      background: var(--chip);
+      background: var(--chip-lit);
     }
   }
 
-  :global([data-layout~='phone']) {
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) {
     .menu {
-      padding: 0 calc(6 * var(--u));
+      gap: calc(6 * var(--u));
     }
 
     button {
-      min-height: max(46px, calc(66 * var(--u)));
-      font-size: max(16px, calc(23 * var(--u)));
+      gap: calc(14 * var(--u));
+      min-height: max(48px, calc(54 * var(--u)));
+      padding: calc(6 * var(--u)) calc(20 * var(--u));
+      border-radius: calc(27 * var(--u));
+      font-size: max(16px, calc(18 * var(--u)));
     }
 
     small {
-      font-size: max(13px, calc(18 * var(--u)));
+      font-size: max(13px, calc(14.5 * var(--u)));
     }
+  }
+
+  :global([data-layout~='turned']) .menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 </style>

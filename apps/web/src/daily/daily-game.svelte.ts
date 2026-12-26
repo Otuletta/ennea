@@ -1,4 +1,4 @@
-import { Session } from '../engine';
+import { Session, type Level } from '../engine';
 import { lasting } from '../play/lasting.svelte';
 import { Shelf } from '../solo/shelf';
 import { SoloGame } from '../solo/solo-game.svelte';
@@ -33,7 +33,12 @@ export function dailyGame(day = today()): DailyGame | null {
   const saved = shelf.resume();
   if (!saved && dailyRecord.has(day)) return null;
   current = lasting(() => new DailyGame(day, saved ?? Session.daily(day), shelf));
+  if (!saved) current.prepare();
   return current;
+}
+
+export function levelOn(day: number): Level {
+  return Session.daily(day).view().level;
 }
 
 export function hasDailyGame(day: number): boolean {

@@ -3,7 +3,7 @@ import type { DayState } from '../../daily/record.svelte';
 import type * as es from '../es';
 import { clock } from '../formats';
 import type { Purpose } from '../shapes';
-import { date, monthName, weekdays, yearOf } from './formats';
+import { date, dayName, monthName, weekdays, yearOf } from './formats';
 import { LEVELS, text } from './general';
 
 const STATES: Record<DayState, string> = {
@@ -15,11 +15,11 @@ const STATES: Record<DayState, string> = {
 const VERBS: Record<Purpose, string> = { play: 'Play', resume: 'Resume', see: 'See' };
 
 export const dailyText: typeof es.dailyText = {
-  title: 'Daily',
   calendar: 'Calendar',
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
   date,
+  dayName,
   month: monthName,
   year: yearOf,
   weekdays,
@@ -27,6 +27,17 @@ export const dailyText: typeof es.dailyText = {
     `${date(day)}, ${isForgiven ? 'saved by the joker' : STATES[state]}`,
   level: (day, level) => `${date(day)}, ${LEVELS[level].toLowerCase()}`,
 
+  about: (day, isToday, level, state, isForgiven) =>
+    [
+      isToday ? 'Today' : dayName(day),
+      LEVELS[level],
+      isForgiven ? 'saved by the joker' : state !== 'open' && STATES[state],
+    ]
+      .filter(Boolean)
+      .join(', '),
+  today: 'Today',
+  verbs: VERBS,
+  solved: 'Solved',
   open: (day, isToday, purpose) => `${VERBS[purpose]} ${isToday ? 'today’s' : date(day)}`,
   isSolved: (day) => `${date(day)}, solved`,
 
@@ -36,9 +47,8 @@ export const dailyText: typeof es.dailyText = {
       ? 'You get one joker a month: miss a day and the streak goes on.'
       : `This month’s joker already saved your streak on day ${dateOf(savedOn).getUTCDate()}.`,
 
-  medal: (month) => `${monthName(month)} medal`,
   medalProgress: (solved, days) =>
-    solved === days ? 'Every day solved' : `${solved} of ${days} days`,
+    solved === days ? 'Medal won' : `${solved} of ${days} days for the medal`,
   towardsMedal: (month, solved) => {
     const days = daysOf(month).length;
     return solved === days

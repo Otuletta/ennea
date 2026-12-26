@@ -5,6 +5,7 @@
   import { viewport } from '../../../layout/viewport.svelte';
   import type { Room } from '../../../room/room.svelte';
   import { text } from '../../../text';
+  import PeopleButton from '../people/PeopleButton.svelte';
   import RoomPanel from '../RoomPanel.svelte';
   import ChatForm from './ChatForm.svelte';
   import Conversation from './Conversation.svelte';
@@ -25,6 +26,7 @@
   step={room.isChatty ? undefined : 'chat'}
   onclose={close}
 >
+  {#snippet aside()}<PeopleButton {room} />{/snippet}
   <div
     class={['content', { chatty: room.isChatty }]}
     style:--visible="{viewport.height}px"
@@ -39,26 +41,22 @@
 <style>
   .content {
     display: flex;
+    flex: 1;
     flex-direction: column;
+    gap: calc(14 * var(--u));
+    min-height: 0;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .content {
     gap: calc(10 * var(--u));
+    padding: 0 calc(8 * var(--u));
   }
 
-  .chatty {
-    height: min(calc(540 * var(--u)), 66dvh);
-  }
-
-  :global([data-layout~='phone']) {
-    .content {
-      padding: 0 calc(8 * var(--u));
-      transition: margin-bottom 0.2s ease;
-    }
-
-    .chatty {
-      height: min(calc(500 * var(--u)), calc(var(--visible) - 130 * var(--u)));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .chatty {
+    height: min(calc(440 * var(--u)), calc(var(--visible) - 150px));
   }
 
   :global([data-layout~='turned']) .chatty {
-    height: calc(var(--visible) - 100 * var(--u));
+    height: min(calc(290 * var(--u)), calc(var(--visible) - 80px));
   }
 </style>

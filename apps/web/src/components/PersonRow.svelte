@@ -32,7 +32,7 @@
     display: flex;
     align-items: center;
     gap: calc(24 * var(--u));
-    height: max(56px, calc(108 * var(--u)));
+    height: max(56px, var(--row, calc(108 * var(--u))));
   }
 
   .end {
@@ -87,7 +87,7 @@
   :global(:is([data-layout='tall'], [data-layout~='phone'])) {
     .person {
       gap: calc(14 * var(--u));
-      height: max(56px, calc(74 * var(--u)));
+      height: max(56px, var(--row, calc(74 * var(--u))));
     }
 
     .end {

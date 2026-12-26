@@ -3,36 +3,38 @@
 
   import { LEVELS } from '../text';
   import Rope from './Rope.svelte';
+  import { SHIFTS } from './shifts';
+
+  type Knot = Level | 'challenge';
 
   const ORDER = Object.keys(LEVELS) as Level[];
-  const SHIFTS: Record<Level, number> = {
-    beginner: 9.42,
-    easy: 7.91,
-    medium: 5.58,
-    hard: 5.12,
-    expert: 6.51,
-    master: 5.35,
-  };
+  const placeOf = (item: Knot) => ORDER.findIndex((level) => level === item);
 
-  let { level, alone = false }: { level: Level; alone?: boolean } = $props();
+  let { level, alone = false }: { level: Knot; alone?: boolean } = $props();
 
-  const chosen = $derived(ORDER.indexOf(level));
-  const near = $derived(
-    alone ? [level] : ORDER.filter((_, index) => stepsTo(index) <= 1 || stepsTo(index) === 5),
+  const chosen = $derived(placeOf(level));
+  const near: Knot[] = $derived(
+    alone || level === 'challenge'
+      ? [level]
+      : ORDER.filter((_, index) => stepsTo(index) <= 1 || stepsTo(index) === 5),
   );
 
   const stepsTo = (index: number) => Math.abs(index - chosen);
 
-  function poseOf(item: Level): string {
-    const away = ORDER.indexOf(item) - chosen;
+  function poseOf(item: Knot): string {
+    const away = placeOf(item) - chosen;
     const tilt = away === 0 ? '' : ` translateY(-7%) rotate(${Math.sign(away) * 2}deg)`;
-    return `translateX(${SHIFTS[item]}%)${tilt}`;
+    return `translateX(${SHIFTS[item === 'challenge' ? 'medium' : item]}%)${tilt}`;
   }
 </script>
 
 <div class="knot" aria-hidden="true">
   {#each near as item (item)}
-    <Rope name="knot-{item}" class={{ shown: item === level }} style="transform: {poseOf(item)}" />
+    <Rope
+      name={item === 'challenge' ? item : `knot-${item}`}
+      class={{ shown: item === level }}
+      style="transform: {poseOf(item)}"
+    />
   {/each}
 </div>
 

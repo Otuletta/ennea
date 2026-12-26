@@ -1,6 +1,7 @@
 <script lang="ts">
   import { columnOf, middleOf, rowOf } from '../play/cells';
   import type { Spark, Sparks } from '../play/sparks.svelte';
+  import { tintOf } from '../ropes/colors';
   import { techniqueName } from '../text';
 
   const LIFETIME: Record<Spark['kind'], number> = { glint: 1_100, award: 1_400, ping: 2_000 };
@@ -24,7 +25,7 @@
 {#each sparks.list as spark (spark.id)}
   <div
     class={['spark', spark.kind, edgeOf(spark.cell)]}
-    style:--tint={spark.tint}
+    style:--tint={tintOf(spark.color)}
     style:--x={middleOf(columnOf(spark.cell)) - 0.5}
     style:--y={middleOf(rowOf(spark.cell)) - 0.5}
     style:--life="{LIFETIME[spark.kind]}ms"

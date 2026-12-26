@@ -19,38 +19,38 @@
 
 <style>
   div {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: calc(6 * var(--u));
   }
 
   button {
     display: grid;
-    flex: 0 1 max(44px, calc(50 * var(--u)));
     place-items: center;
-    height: max(44px, calc(50 * var(--u)));
-    border-radius: 50%;
-    font-size: max(22px, calc(27 * var(--u)));
+    height: max(44px, calc(56 * var(--u)));
+    border-radius: calc(20 * var(--u));
+    background: var(--chip);
+    font-size: max(20px, calc(28 * var(--u)));
+    line-height: 1;
     transition:
       background 0.2s ease,
-      transform 0.28s var(--bounce);
+      scale 0.2s ease;
   }
 
   @media (hover: hover) {
     button:hover {
-      background: var(--chip);
-      transform: scale(1.16);
+      background: var(--chip-lit);
     }
   }
 
   button:active {
-    transform: scale(0.9);
+    scale: 0.9;
   }
 
-  :global([data-layout~='phone']) {
-    button {
-      flex: 0 1 calc(66 * var(--u));
-      height: max(46px, calc(66 * var(--u)));
-      font-size: max(26px, calc(38 * var(--u)));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
+    height: max(44px, calc(50 * var(--u)));
+    border-radius: calc(16 * var(--u));
+    font-size: max(22px, calc(25 * var(--u)));
   }
 </style>

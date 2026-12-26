@@ -7,6 +7,7 @@
   import NameForm from '../../components/NameForm.svelte';
   import Notice from '../../components/Notice.svelte';
   import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { hasSystemKey, runKey } from '../../play/keyboard';
   import { identity } from '../../room/identity.svelte';
@@ -18,9 +19,12 @@
   import Bubbles from './chat/Bubbles.svelte';
   import ChatPanel from './chat/ChatPanel.svelte';
   import Gathering from './Gathering.svelte';
+  import InvitePanel from './InvitePanel.svelte';
+  import LeavePanel from './LeavePanel.svelte';
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
   import PeoplePanel from './people/PeoplePanel.svelte';
+  import PowersPanel from './powers/PowersPanel.svelte';
   import Results from './Results.svelte';
 
   type Shown =
@@ -34,13 +38,14 @@
 
   const SAVOUR = 2_400;
   const TALKATIVE = new Set<Shown['screen']>(['lobby', 'match', 'results']);
-  const POPULATED = new Set<Shown['screen']>([...TALKATIVE, 'gathering']);
 
   let { code }: { code: string } = $props();
 
   let room = $state.raw(untrack(() => (identity.name ? new Room(code) : null)));
   let savoured = $state(false);
   let isSearching = $state(false);
+  let isInviting = $state(false);
+  let isLeaving = $state(false);
 
   const finished = $derived(room?.match?.standings ? room.match : null);
   const next: Shown = $derived.by(() => {
@@ -60,6 +65,14 @@
   const notice = $derived(room?.end ? text.ends[room.end] : { body: text.connecting });
   const canReturn = $derived(room?.end !== 'missing' && room?.end !== 'kicked');
   const canTalk = $derived(TALKATIVE.has(shown.screen));
+  const view = $derived.by(() => {
+    if (!room || !canTalk) return null;
+    if (isLeaving) return 'leave';
+    if (room.people.view) return 'people';
+    if (room.talk.isOpen) return 'chat';
+    if (room.powers && room.match?.arsenal) return 'powers';
+    return isInviting && shown.screen === 'lobby' ? 'invite' : null;
+  });
 
   $effect(() => {
     const upcoming = next;
@@ -94,7 +107,7 @@
       if (found === code) room = new Room(code);
       else router.replace({ screen: 'room', code: found });
     } catch {
-      router.go({ screen: 'search' });
+      router.go({ screen: 'online' });
     } finally {
       isSearching = false;
     }
@@ -114,34 +127,61 @@
     if (event.code === 'KeyC' && !hasSystemKey(event)) runKey(event, () => room?.toggleTalk());
   }
 
+  function askToLeave() {
+    const isAtStake = room?.match?.phase === 'playing' || room?.match?.phase === 'hidden';
+    if (isAtStake) isLeaving = true;
+    else leave();
+  }
+
   function leave() {
-    const origin = room?.access === 'world' ? 'search' : 'online';
     room?.leave();
-    router.go({ screen: origin });
+    router.go({ screen: 'online' });
   }
 </script>
 
 <svelte:window onkeydown={openChat} />
 
+{#snippet panel()}
+  {#if room && view === 'leave'}
+    <LeavePanel onleave={leave} onclose={() => (isLeaving = false)} />
+  {:else if room && view === 'people'}
+    <PeoplePanel {room} />
+  {:else if room && view === 'chat'}
+    <ChatPanel {room} />
+  {:else if room && view === 'powers'}
+    <PowersPanel {room} arsenal={room.match!.arsenal!} />
+  {:else if view === 'invite'}
+    <InvitePanel {code} onclose={() => (isInviting = false)} />
+  {/if}
+{/snippet}
+
+{const inPlace = $derived(view && layout.name === 'wide' ? panel : undefined)}
+
 {#if shown.screen === 'name' || !room}
   <NameForm title={search.settingsOf(code) ? text.findMatch : text.invited(code)} onenter={enter} />
 {:else if shown.screen === 'lobby'}
-  <Lobby {room} onleave={leave} />
+  <Lobby {room} panel={inPlace} oninvite={() => (isInviting = true)} onleave={leave} />
 {:else if shown.screen === 'gathering'}
   <Gathering {room} onleave={leave} />
 {:else if shown.screen === 'match'}
-  <MatchScreen {room} match={shown.match} onleave={leave} />
+  <MatchScreen {room} match={shown.match} panel={inPlace} onleave={askToLeave} />
 {:else if shown.screen === 'results'}
-  <Results {room} match={shown.match} recap={shown.recap} onleave={leave} onsearch={searchFor} />
+  <Results
+    {room}
+    match={shown.match}
+    recap={shown.recap}
+    panel={inPlace}
+    onleave={leave}
+    onsearch={searchFor}
+  />
 {:else}
   <Notice {...notice} retry={canReturn ? { label: text.enter, act: open } : undefined} />
 {/if}
 
-{#if room?.people.view && POPULATED.has(shown.screen)}<PeoplePanel {room} />{/if}
+{#if view && !inPlace}{@render panel()}{/if}
 
 {#if room && canTalk}
-  <Bubbles {room} />
-  {#if room.talk.isOpen}<ChatPanel {room} />{/if}
+  <Bubbles {room} isInMatch={shown.screen === 'match'} />
 {/if}
 
 {#if room && !room.isOnline && !room.end && shown.screen !== 'connecting'}
@@ -152,45 +192,31 @@
   .offline {
     position: fixed;
     z-index: 3;
-    top: calc(12 * var(--u));
+    top: calc(14 * var(--u));
     left: 50%;
+    padding: calc(8 * var(--u)) calc(24 * var(--u));
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--on);
+    font-size: max(14px, calc(20 * var(--u)));
+    line-height: 1.35;
+    white-space: nowrap;
     translate: -50%;
-    padding: calc(8 * var(--u)) calc(20 * var(--u));
-    border-radius: calc(24 * var(--u));
-    background: var(--amber);
-    color: var(--amber-ink);
-    font-size: max(13px, calc(17 * var(--u)));
-    font-weight: 600;
+  }
+
+  :global([data-layout='tall']) .offline {
+    top: calc(var(--top) + 4 * var(--u));
   }
 
   :global([data-layout~='upright']) .offline {
-    top: calc(env(safe-area-inset-top) + 122 * var(--u));
-    right: calc(15 * var(--u));
-    left: calc(15 * var(--u));
-    display: grid;
-    place-items: center;
-    height: calc(58 * var(--u));
-    padding: 0;
-    border-radius: calc(29 * var(--u));
-    font-size: max(14px, calc(21 * var(--u)));
-    translate: none;
-  }
-
-  @media (max-height: 700px) {
-    :global([data-layout~='upright']) .offline {
-      top: calc(env(safe-area-inset-top) + 66 * var(--u));
-    }
+    top: calc(var(--top) + 4 * var(--u));
+    padding: calc(9 * var(--u)) calc(18 * var(--u));
+    font-size: max(14px, calc(15.5 * var(--u)));
   }
 
   :global([data-layout~='turned']) .offline {
-    top: auto;
-    bottom: var(--bottom);
-    left: var(--left);
-    max-width: calc((100vw - 500 * var(--u)) / 2);
-    padding: calc(10 * var(--u)) calc(16 * var(--u));
-    text-align: center;
-    text-wrap: balance;
-    line-height: 1.25;
-    translate: none;
+    top: calc(6 * var(--u));
+    padding: calc(5 * var(--u)) calc(16 * var(--u));
+    font-size: max(13px, calc(14 * var(--u)));
   }
 </style>

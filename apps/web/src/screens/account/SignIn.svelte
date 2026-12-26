@@ -3,26 +3,17 @@
 
   import { account } from '../../account/account.svelte';
   import { sendCode } from '../../account/api';
-  import Actions from '../../components/Actions.svelte';
-  import Choices from '../../components/Choices.svelte';
+  import Field from '../../components/Field.svelte';
   import Pill from '../../components/Pill.svelte';
-  import PrivacyLink from '../../components/PrivacyLink.svelte';
-  import { router } from '../../navigation/router.svelte';
   import { RequestFailed } from '../../network/request';
   import { WAYS, codeProblem, text } from '../../text';
+  import AccountFrame from './AccountFrame.svelte';
   import CodeForm from './CodeForm.svelte';
-  import Entrance from './Entrance.svelte';
-  import Question from './Question.svelte';
-  import WayMark from './WayMark.svelte';
 
   let { back, wasRefused }: { back: string; wasRefused: boolean } = $props();
 
-  const FORM = 'email-form';
-
-  const items = $derived(account.ways.map((id) => ({ id, title: WAYS[id] })));
   const isEmailOnly = $derived(account.ways.every((way) => way === 'email'));
 
-  let current = $state(0);
   let way = $state<SignInWay | null>(null);
   let email = $state('');
   let wasSent = $state(false);
@@ -55,7 +46,8 @@
     else void attempt(() => account.enterWith(id, back));
   }
 
-  function askForCode() {
+  function askForCode(event?: SubmitEvent) {
+    event?.preventDefault();
     return attempt(async () => {
       await sendCode(email.trim());
       wasSent = true;
@@ -69,75 +61,43 @@
   }
 </script>
 
-<Entrance writing={step !== 'ways'}>
-  {#snippet status()}
-    <div class="advice" role={problem ? 'alert' : undefined}>{problem || advice}</div>
-  {/snippet}
-  {#snippet beside()}<PrivacyLink />{/snippet}
-
+<AccountFrame
+  title={step === 'code' ? text.askCode : text.account}
+  detail={problem || advice}
+  isAlert={problem !== ''}
+  lift={step === 'code' ? 90 : 45}
+>
   {#if step === 'ways'}
-    <div class="ways" style:--count={items.length}>
-      <Choices {items} label={text.ways} large bind:current onpick={({ id }) => pick(id)}>
-        {#snippet icon({ id })}<WayMark way={id} />{/snippet}
-      </Choices>
-    </div>
+    {#each account.ways as id (id)}
+      <Pill main={id === 'email'} disabled={isBusy} onclick={() => pick(id)}>{WAYS[id]}</Pill>
+    {/each}
   {:else if step === 'email'}
-    <Question
-      form={FORM}
-      question={text.askEmail}
-      type="email"
-      autocomplete="email"
-      autocapitalize="off"
-      bind:value={email}
-      onanswer={askForCode}
-    />
+    <form onsubmit={askForCode}>
+      <Field
+        type="email"
+        aria-label={text.askEmail}
+        placeholder={text.yourEmail}
+        autocomplete="email"
+        autocapitalize="off"
+        focused
+        required
+        bind:value={email}
+      />
+      <Pill main disabled={isBusy || !email.includes('@')} type="submit">{text.sendCode}</Pill>
+    </form>
+    {#if !isEmailOnly}<Pill onclick={goBack}>{text.back}</Pill>{/if}
   {:else}
     <CodeForm
       failed={problem !== ''}
       onanswer={(code) => attempt(() => account.enterWithCode(email.trim(), code))}
     />
+    <Pill disabled={isBusy} onclick={() => askForCode()}>{text.sendAnother}</Pill>
+    <Pill onclick={goBack}>{text.changeEmail}</Pill>
   {/if}
-
-  {#snippet deck()}
-    {#key step}
-      <Actions>
-        {#if step === 'code'}
-          <Pill large onclick={goBack}>{text.changeEmail}</Pill>
-          <Pill large disabled={isBusy} onclick={askForCode}>{text.sendAnother}</Pill>
-        {:else}
-          {#if step === 'email' && !isEmailOnly}
-            <Pill large onclick={goBack}>{text.back}</Pill>
-          {:else}
-            <Pill large onclick={() => router.go({ screen: 'home' })}>{text.playAsGuest}</Pill>
-          {/if}
-          {#if step === 'email'}
-            <Pill
-              large
-              main={email.includes('@')}
-              disabled={isBusy || !email.includes('@')}
-              type="submit"
-              form={FORM}
-            >
-              {text.sendCode}
-            </Pill>
-          {/if}
-        {/if}
-      </Actions>
-    {/key}
-  {/snippet}
-</Entrance>
+</AccountFrame>
 
 <style>
-  .advice {
-    overflow-wrap: anywhere;
-  }
-
-  .ways {
-    position: relative;
-    height: calc(var(--count) * 132 * var(--u));
-  }
-
-  :global([data-layout~='phone']) .ways {
-    height: calc(var(--count) * 87 * var(--u));
+  form {
+    display: contents;
   }
 </style>

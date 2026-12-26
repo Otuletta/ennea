@@ -10,14 +10,15 @@
     detail: string;
     note?: string;
     faded?: boolean;
+    small?: boolean;
   }
 
-  let { color, name, loose, detail, note, faded = false }: Props = $props();
+  let { color, name, loose, detail, note, faded = false, small = false }: Props = $props();
 
   const sheet = $derived((color + SHEETS * 16 - 1) % SHEETS);
 </script>
 
-<div class={['rival', { faded }]}>
+<div class={['rival', { faded, small }]}>
   <div class="rope"><Loosening name="rival-{sheet}" {loose} /></div>
   <div class="who">
     {#if note}<span>{note}</span>{/if}
@@ -38,8 +39,8 @@
   }
 
   .rope {
-    width: calc(190 * var(--u));
-    margin-left: calc(-34 * var(--u));
+    width: var(--rope, calc(190 * var(--u)));
+    margin-left: calc(156 * var(--u) - var(--rope, calc(190 * var(--u))));
   }
 
   b {
@@ -88,6 +89,28 @@
 
     span {
       color: var(--ink);
+    }
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .small {
+    display: block;
+    text-align: center;
+
+    & .rope {
+      width: var(--rope);
+      margin: 0 0 0 calc(-6 * var(--u));
+    }
+
+    & b {
+      font-size: max(12.5px, calc(15 * var(--u)));
+    }
+
+    & small {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
     }
   }
 

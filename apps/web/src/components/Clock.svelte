@@ -22,15 +22,19 @@
     --time: 56;
   }
 
+  :global(.shared.plain) .time {
+    --time: 104;
+  }
+
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .time {
     --time: 34;
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright']) .shared) .time {
+  :global(:is([data-layout='tall'], [data-layout~='upright']) main.shared) .time {
     --time: 28;
   }
 
-  :global([data-layout~='turned']) .time {
+  :global([data-layout~='turned'] main) .time {
     --time: 46;
   }
 </style>

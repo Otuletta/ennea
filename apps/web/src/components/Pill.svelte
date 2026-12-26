@@ -5,13 +5,14 @@
   interface Props extends HTMLButtonAttributes {
     main?: boolean;
     whole?: boolean;
+    slim?: boolean;
     children: Snippet;
   }
 
-  let { main = false, whole = false, children, ...rest }: Props = $props();
+  let { main = false, whole = false, slim = false, children, ...rest }: Props = $props();
 </script>
 
-<button class={{ main, whole }} {...rest}>{@render children()}</button>
+<button class={{ main, whole, slim }} {...rest}>{@render children()}</button>
 
 <style>
   button {
@@ -39,6 +40,12 @@
     padding: 0 calc(56 * var(--u));
     background: var(--fill);
     color: var(--on);
+  }
+
+  .slim {
+    height: max(44px, calc(56 * var(--u)));
+    padding: 0 calc(30 * var(--u));
+    font-size: max(15px, calc(22 * var(--u)));
   }
 
   @media (hover: hover) {
@@ -74,5 +81,11 @@
 
   :global([data-layout~='turned']) .main {
     padding: 0 calc(32 * var(--u));
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .slim {
+    height: max(44px, calc(46 * var(--u)));
+    padding: 0 calc(18 * var(--u));
+    font-size: max(15px, calc(17 * var(--u)));
   }
 </style>

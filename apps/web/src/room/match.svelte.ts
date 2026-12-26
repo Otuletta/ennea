@@ -15,9 +15,10 @@ import type {
 
 import { CELLS, blockOf, cellsOf, columnOf, rowOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
+import { penOf, washOf } from '../ropes/colors';
 import { Arsenal } from './arsenal.svelte';
 import { TRAITS } from './modes';
-import type { Teams } from './teams';
+import { OWN_COLOR, type Teams } from './teams';
 
 const AIM_INTERVAL = 90;
 const HOLDS_BACK = new Set<RoomRejection['reason']>([
@@ -27,11 +28,6 @@ const HOLDS_BACK = new Set<RoomRejection['reason']>([
   'noPower',
   'wrongTarget',
 ]);
-
-export interface BlockState {
-  owner: TeamId | null;
-  leader: TeamId | null;
-}
 
 export interface MatchLink {
   readonly you: PlayerId;
@@ -99,6 +95,10 @@ export class Match extends Play {
     const { startsAt, endsAt } = this.#contest;
     return endsAt === null ? null : Math.max(0, endsAt - Math.max(this.#now, startsAt));
   });
+  readonly timeLeft = $derived.by(() => {
+    const { startsAt, endsAt } = this.#contest;
+    return endsAt === null ? 1 : this.untilEnd! / (endsAt - startsAt);
+  });
   readonly isInDanger = $derived.by(() => {
     const { mine } = this;
     if (!mine || mine.eliminated) return false;
@@ -107,34 +107,19 @@ export class Match extends Play {
     );
     return rivals.length > 0 && rivals.every((side) => side.place < mine.place);
   });
-  readonly blocks: BlockState[] = $derived.by(() => {
-    const { blocks, teams } = this.#contest;
-    return (blocks ?? []).map((owner, block) => {
-      const counts = teams
-        .map(({ team, solved }) => ({
-          team,
-          count: solved.filter((cell) => blockOf(cell) === block).length,
-        }))
-        .sort((a, b) => b.count - a.count);
-      const [first, second] = counts;
-      const isAhead = first !== undefined && first.count > (second?.count ?? 0);
-      return { owner, leader: isAhead ? first.team : null };
-    });
-  });
-  readonly #owners = $derived.by(() => {
-    const owners = new Map<number, string>();
-    if (TRAITS[this.#link.mode].sharesBoard) {
+  readonly #colors = $derived.by(() => {
+    const { mode, teams, you } = this.#link;
+    const colors = new Map<number, number>();
+    if (TRAITS[mode].sharesBoard && TRAITS[mode].hasRivals) {
       for (const { team, solved } of this.#contest.teams) {
-        const side = this.#link.teams.of(team);
-        if (side && !side.isMine) solved.forEach((cell) => owners.set(cell, side.tint));
+        solved.forEach((cell) => colors.set(cell, teams.of(team)?.color ?? OWN_COLOR));
       }
+      return colors;
     }
     for (const { player, solved } of this.members) {
-      if (player === this.#link.you) continue;
-      const tint = this.#link.teams.tintOfPlayer(player);
-      solved.forEach((cell) => owners.set(cell, tint));
+      if (player !== you) solved.forEach((cell) => colors.set(cell, teams.colorOfPlayer(player)));
     }
-    return owners;
+    return colors;
   });
 
   constructor(link: MatchLink, contest: ContestView, standings: Standing[] | null) {
@@ -198,7 +183,7 @@ export class Match extends Play {
         this.sparks.add({
           kind: 'ping',
           cell: event.cell,
-          tint: this.#link.teams.tintOfPlayer(event.player),
+          color: this.#link.teams.colorOfPlayer(event.player),
         });
         break;
       case 'finished':
@@ -213,8 +198,14 @@ export class Match extends Play {
     if (HOLDS_BACK.has(reason)) this.refusals += 1;
   }
 
-  override tintOf(cell: number): string | null {
-    return this.#owners.get(cell) ?? null;
+  override inkOf(cell: number): string | null {
+    const color = this.#colors.get(cell);
+    return color === undefined ? null : penOf(color);
+  }
+
+  override washOf(cell: number): string | null {
+    const color = this.#washColorOf(cell);
+    return color === undefined ? null : washOf(color);
   }
 
   override select(cell: number): void {
@@ -273,9 +264,15 @@ export class Match extends Play {
     const isMine = team === this.#link.teams.mine?.team;
     this.#inFlight = new Map([...this.#inFlight].filter(([other]) => other !== cell));
     if (digit !== null) this.light(cell, this.#completedBy(cell, digit));
-    const tint = this.#link.teams.tintOfPlayer(player);
-    if (isMine && award) this.sparks.add({ kind: 'award', cell, tint, award });
-    else if (!isOwn) this.sparks.add({ kind: 'glint', cell, tint });
+    const color = this.#link.teams.colorOfPlayer(player);
+    if (isMine && award) this.sparks.add({ kind: 'award', cell, color, award });
+    else if (!isOwn) this.sparks.add({ kind: 'glint', cell, color });
+  }
+
+  #washColorOf(cell: number): number | undefined {
+    if (this.#link.mode === 'conquest') return this.#colors.get(cell);
+    const owner = this.#contest.blocks?.[blockOf(cell)] ?? null;
+    return owner === null ? undefined : this.#link.teams.of(owner)?.color;
   }
 
   #forgetInFlight(): void {

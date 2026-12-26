@@ -10,18 +10,24 @@
   import { challengeText } from '../../text';
   import { transition } from '../../theme/transition';
   import SoloScreen from '../solo/SoloScreen.svelte';
+  import Offer from './Offer.svelte';
   import Standings from './Standings.svelte';
 
   let { code }: { code: string } = $props();
 
   const challenge = untrack(() => new Challenge(code));
 
-  let shown = $state<'standings' | 'name' | 'game'>('standings');
+  let shown = $state<'offer' | 'standings' | 'name' | 'game'>('offer');
+
+  const isOffer = $derived.by(() => {
+    if (shown !== 'offer') return false;
+    return !challenge.isOver || (challenge.own !== null && challenge.view!.runs.length === 1);
+  });
 
   $effect(() => void untrack(() => challenge.load()));
 
   function lookAgain() {
-    if (!document.hidden && shown === 'standings') void challenge.load();
+    if (!document.hidden && (shown === 'offer' || shown === 'standings')) void challenge.load();
   }
 
   function show(next: typeof shown) {
@@ -50,13 +56,17 @@
 {#if shown === 'game' && challenge.game}
   <SoloScreen game={challenge.game}>
     {#snippet onward()}
-      <Pill large main onclick={seeStandings}>{challengeText.seeStandings}</Pill>
+      <Pill main onclick={seeStandings}>{challengeText.seeStandings}</Pill>
     {/snippet}
   </SoloScreen>
 {:else if shown === 'name'}
   <NameForm title={challengeText.against(challenge.view!.host)} onenter={enter} />
 {:else if challenge.view}
-  <Standings {challenge} view={challenge.view} onaccept={accept} />
+  {#if isOffer}
+    <Offer {challenge} view={challenge.view} onaccept={accept} onlook={() => show('standings')} />
+  {:else}
+    <Standings {challenge} view={challenge.view} onaccept={accept} onback={() => show('offer')} />
+  {/if}
 {:else if challenge.state === 'loading'}
   <Notice body={challengeText.opening} />
 {:else if challenge.state === 'missing'}

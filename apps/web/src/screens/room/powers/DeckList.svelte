@@ -38,7 +38,7 @@
       <ul>
         {#each cards as { icon, name, detail }, index (icon)}
           <li in:rise|global={{ delay: 200 + (row * 3 + index) * 110 }}>
-            <i><Icon name={icon} size={detailed ? 24 : 34} /></i>
+            <i><Icon name={icon} size={detailed ? 30 : 26} /></i>
             <span>
               <strong>{name}</strong>{#if detailed}<small>{detail}</small>{/if}
             </span>
@@ -51,107 +51,115 @@
 
 <style>
   .cards {
-    --tone: var(--mine);
-
     display: grid;
-    gap: calc(22 * var(--u));
-    padding: calc(24 * var(--u)) calc(16 * var(--u));
-    border-radius: calc(38 * var(--u));
-    background: var(--sheet);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(20 * var(--u));
+    text-align: left;
   }
 
-  .harm {
-    --tone: var(--wrong);
+  .detailed {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   h3 {
-    margin: 0 0 calc(10 * var(--u));
-    font-size: max(12px, calc(18 * var(--u)));
-    font-weight: 500;
-    line-height: 1.2;
-    text-align: center;
+    margin: 0 0 calc(12 * var(--u));
+    font-size: max(13px, calc(18 * var(--u)));
+    line-height: 1.3;
     color: var(--soft);
   }
 
   ul {
     display: grid;
-    grid-template-columns: repeat(3, calc(150 * var(--u)));
+    gap: calc(12 * var(--u));
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   li {
-    display: grid;
-    justify-items: center;
+    display: flex;
+    align-items: center;
     gap: calc(8 * var(--u));
-    text-align: center;
+    min-width: 0;
+  }
+
+  .detailed li {
+    align-items: flex-start;
+    gap: calc(16 * var(--u));
   }
 
   i {
-    display: grid;
     flex: none;
+    height: 1lh;
+    display: grid;
     place-items: center;
-    width: calc(62 * var(--u));
-    height: calc(62 * var(--u));
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--tone) 20%, transparent);
-    color: var(--tone);
   }
 
   strong {
-    font-size: max(12px, calc(19 * var(--u)));
-    font-weight: 550;
-    color: var(--ink);
+    display: block;
+    font-weight: inherit;
+    font-size: max(13px, calc(20 * var(--u)));
+    line-height: 1.25;
   }
 
-  .detailed {
-    gap: calc(20 * var(--u));
-    padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u));
-    background: none;
+  .detailed strong {
+    font-size: max(15px, calc(22 * var(--u)));
+  }
+
+  small {
+    display: block;
+    font-size: max(13px, calc(18 * var(--u)));
+    line-height: 1.35;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
+    .cards {
+      gap: calc(14 * var(--u));
+    }
 
     h3 {
-      font-size: max(13px, calc(16 * var(--u)));
-      text-align: left;
+      margin-bottom: calc(8 * var(--u));
+      font-size: max(13px, calc(15 * var(--u)));
     }
 
     ul {
-      grid-template-columns: minmax(0, 1fr);
-      gap: calc(12 * var(--u));
+      gap: calc(8 * var(--u));
     }
 
-    li {
-      display: flex;
-      align-items: center;
-      gap: calc(14 * var(--u));
-      text-align: left;
-    }
-
-    i {
-      width: max(38px, calc(46 * var(--u)));
-      height: max(38px, calc(46 * var(--u)));
-    }
-
-    strong {
-      font-size: max(15px, calc(19 * var(--u)));
+    strong,
+    .detailed strong {
+      font-size: max(15px, calc(18 * var(--u)));
     }
 
     small {
-      display: block;
-      font-size: max(13px, calc(16 * var(--u)));
-      line-height: 1.3;
-      color: var(--soft);
-      text-wrap: pretty;
+      font-size: max(13px, calc(14.5 * var(--u)));
     }
   }
 
-  :global([data-layout~='phone']) .detailed {
-    strong {
-      font-size: max(16px, calc(22 * var(--u)));
+  :global([data-layout~='turned']) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: calc(10 * var(--u));
     }
 
-    small {
-      font-size: max(13px, calc(18 * var(--u)));
+    .detailed {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    h3 {
+      margin-bottom: calc(4 * var(--u));
+      font-size: max(13px, calc(14 * var(--u)));
+    }
+
+    ul {
+      gap: calc(5 * var(--u));
+    }
+
+    strong,
+    .detailed strong {
+      font-size: max(14px, calc(15.5 * var(--u)));
     }
   }
 </style>

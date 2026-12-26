@@ -7,49 +7,78 @@
   interface Props {
     exit?: Exit;
     corner?: Snippet;
+    figures?: Snippet;
     rope?: Snippet;
-    time: Snippet;
+    time?: Snippet;
     score?: Snippet;
     status?: Snippet;
     rail?: Snippet;
     board: Snippet;
     low?: Snippet;
+    panel?: Snippet;
     message?: Snippet;
     backdrop?: Snippet;
+    news?: Snippet;
   }
 
-  let { exit, corner, rope, time, score, status, rail, board, low, message, backdrop }: Props =
-    $props();
+  let {
+    exit,
+    corner,
+    figures,
+    rope,
+    time,
+    score,
+    status,
+    rail,
+    board,
+    low,
+    panel,
+    message,
+    backdrop,
+    news,
+  }: Props = $props();
 
   const isNarrow = $derived(layout.isPhone || layout.isTall);
 </script>
 
-<main class={{ shared: rail, telling: message }}>
+<main class={{ shared: rail, telling: message, plain: !rope }}>
   {#if backdrop}<div class="backdrop">{@render backdrop()}</div>{/if}
   <div class="table">
     <header>
       <Mark {exit} />
       {#if layout.isStacked}
         <div class="clock">
-          {@render time()}
+          {@render time?.()}
           {#if rail}{@render score?.()}{/if}
         </div>
       {/if}
       <div class="corner">{@render corner?.()}</div>
     </header>
 
-    <div class="figures">
-      {#if rope}<div class="rope">{@render rope()}</div>{/if}
-      <div class="counts">
-        {#if !layout.isStacked}{@render time()}{/if}
-        {#if !layout.isStacked || !rail}{@render score?.()}{/if}
-        {@render status?.()}
-        {#if isNarrow}{@render rail?.()}{/if}
+    {#if panel}<div class="panel">{@render panel()}</div>{/if}
+    {#if !panel || layout.isTurned}
+      <div class="figures">
+        {@render figures?.()}
+        {#if rope}<div class="rope">{@render rope()}</div>{/if}
+        {#if rail && layout.isStacked}
+          <div class="others">{@render status?.()}{@render rail()}</div>
+        {:else}
+          <div class="counts">
+            {#if !layout.isStacked}{@render time?.()}{/if}
+            {@render score?.()}
+            {@render status?.()}
+            {#if isNarrow}{@render rail?.()}{/if}
+          </div>
+        {/if}
+        {#if news && isNarrow}<div class="news">{@render news()}</div>{/if}
       </div>
-    </div>
+    {/if}
 
-    <div class="place"><div class="square">{@render board()}</div></div>
-    <div class="low">{@render (message ?? low)?.()}</div>
+    <div class="place">
+      <div class="square">{@render board()}</div>
+      {#if news && !isNarrow}<div class="news">{@render news()}</div>{/if}
+    </div>
+    {#if !panel}<div class="low">{@render (message ?? low)?.()}</div>{/if}
     {#if rail && !isNarrow}<div class="rail">{@render rail()}</div>{/if}
   </div>
 </main>
@@ -125,6 +154,16 @@
     mask-image: linear-gradient(to right, transparent, #000 clamp(0px, var(--gap), 130 * var(--u)));
   }
 
+  .rope,
+  .counts,
+  .others {
+    transition: opacity 0.3s ease;
+  }
+
+  .figures:has(:global([data-news])) > :is(.rope, .others) {
+    opacity: 0;
+  }
+
   .rope > :global(*) {
     height: 100%;
   }
@@ -146,9 +185,25 @@
     translate: 0 -50%;
   }
 
+  .shared.plain .counts {
+    right: auto;
+    left: 0;
+    align-items: flex-start;
+  }
+
+  .panel {
+    --part: panel;
+
+    grid-row: 2 / 4;
+    grid-column: 1;
+    min-height: 0;
+    padding-top: calc(28 * var(--u));
+  }
+
   .place {
     --part: place;
 
+    position: relative;
     grid-area: place;
     display: grid;
     place-items: center;
@@ -160,6 +215,16 @@
     position: relative;
     width: var(--board);
     height: var(--board);
+  }
+
+  .news {
+    position: absolute;
+    top: calc(100% + 42 * var(--u));
+    left: 50%;
+    width: max-content;
+    max-width: 100%;
+    pointer-events: none;
+    translate: -50%;
   }
 
   .low {
@@ -218,6 +283,14 @@
       translate: -50%;
     }
 
+    .clock {
+      transition: opacity 0.25s ease;
+    }
+
+    &:has(:global([data-said='true'] > *)) .clock {
+      opacity: 0;
+    }
+
     .corner {
       margin-right: calc(-8 * var(--u));
     }
@@ -239,15 +312,34 @@
       gap: 0;
     }
 
-    .shared .counts {
+    .others {
+      position: absolute;
+      inset: 0 calc(6 * var(--u)) 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
       gap: calc(4 * var(--u));
+      container-type: size;
+    }
+
+    .panel {
+      grid-row: 3 / 5;
+      padding: calc(12 * var(--u)) calc(8 * var(--u)) 0;
     }
 
     .low {
       min-height: calc(202 * var(--u));
     }
 
-    .telling .counts {
+    .news {
+      top: 50%;
+      width: 100%;
+      max-width: none;
+      translate: -50% -50%;
+    }
+
+    .telling :is(.counts, .others) {
       display: none;
     }
 
@@ -292,6 +384,13 @@
       mask-image: none;
     }
 
+    .shared .rope {
+      top: 0;
+      left: calc(-1 * var(--gap));
+      height: calc(118 * var(--u));
+      mask-image: none;
+    }
+
     .counts {
       top: auto;
       right: auto;
@@ -302,8 +401,25 @@
       translate: none;
     }
 
+    .figures:has(:global([data-news])) .counts {
+      opacity: 0;
+    }
+
+    .news {
+      width: 100%;
+      max-width: none;
+      top: 50%;
+      translate: -50% -50%;
+    }
+
     .low {
       min-height: 0;
+    }
+
+    .panel {
+      grid-area: low;
+      align-self: stretch;
+      padding: 0;
     }
   }
 </style>

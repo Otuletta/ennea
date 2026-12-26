@@ -4,7 +4,7 @@ import type { DayState } from '../../daily/record.svelte';
 import type { Level } from '../../engine';
 import { clock } from '../formats';
 import type { Purpose } from '../shapes';
-import { date, monthName, weekdays, yearOf } from './formats';
+import { date, dayName, monthName, weekdays, yearOf } from './formats';
 import { LEVELS, text } from './general';
 
 const STATES: Record<DayState, string> = {
@@ -16,11 +16,11 @@ const STATES: Record<DayState, string> = {
 const VERBS: Record<Purpose, string> = { play: 'Jugar', resume: 'Seguir', see: 'Ver' };
 
 export const dailyText = {
-  title: 'Diario',
   calendar: 'Calendario',
   previousMonth: 'Mes anterior',
   nextMonth: 'Mes siguiente',
   date,
+  dayName: (day: number) => capital(dayName(day)),
   month: (month: number) => capital(monthName(month)),
   year: yearOf,
   weekdays,
@@ -28,6 +28,17 @@ export const dailyText = {
     `${date(day)}, ${isForgiven ? 'salvado por el comodín' : STATES[state]}`,
   level: (day: number, level: Level) => `${date(day)}, ${LEVELS[level].toLowerCase()}`,
 
+  about: (day: number, isToday: boolean, level: Level, state: DayState, isForgiven: boolean) =>
+    [
+      isToday ? 'Hoy' : capital(dayName(day)),
+      LEVELS[level],
+      isForgiven ? 'salvado por el comodín' : state !== 'open' && STATES[state],
+    ]
+      .filter(Boolean)
+      .join(', '),
+  today: 'Hoy',
+  verbs: VERBS,
+  solved: 'Resuelto',
   open: (day: number, isToday: boolean, purpose: Purpose) =>
     `${VERBS[purpose]} el ${isToday ? 'de hoy' : date(day)}`,
   isSolved: (day: number) => `${date(day)}, resuelto`,
@@ -39,9 +50,8 @@ export const dailyText = {
       ? 'Tienes un comodín al mes: si faltas un día, la racha sigue.'
       : `El comodín de este mes ya salvó tu racha el día ${dateOf(savedOn).getUTCDate()}.`,
 
-  medal: (month: number) => `Medalla de ${monthName(month)}`,
   medalProgress: (solved: number, days: number) =>
-    solved === days ? 'Todos los días resueltos' : `${solved} de ${days} días`,
+    solved === days ? 'Medalla ganada' : `${solved} de ${days} días para la medalla`,
   towardsMedal: (month: number, solved: number) => {
     const days = daysOf(month).length;
     return solved === days

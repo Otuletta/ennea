@@ -4,7 +4,7 @@ export interface Spark {
   id: number;
   kind: 'glint' | 'award' | 'ping';
   cell: number;
-  tint: string;
+  color: number;
   award?: Award;
 }
 

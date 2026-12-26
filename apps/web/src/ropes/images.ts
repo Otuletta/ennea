@@ -8,7 +8,7 @@ export type RopeName =
   | `knot-${Level}`
   | `loosening-${Level}`
   | `rival-${number}`
-  | `${'day' | 'end' | 'free' | 'path'}-${Orientation}`
+  | `${'day' | 'day-tied' | 'end' | 'free' | 'path' | 'path-tied'}-${Orientation}`
   | 'challenge'
   | 'entrance'
   | 'lasso'

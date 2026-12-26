@@ -34,26 +34,21 @@
 
 <style>
   i {
-    position: absolute;
-    z-index: 1;
-    top: calc(-8 * var(--u));
-    right: calc(-8 * var(--u));
     display: grid;
     place-items: center;
-    width: calc(32 * var(--u));
-    height: calc(32 * var(--u));
+    width: max(24px, calc(34 * var(--u)));
+    height: max(24px, calc(34 * var(--u)));
     border-radius: 50%;
-    background: var(--wrong);
-    color: var(--sheet-solid);
+    background: var(--fill);
+    color: var(--on);
   }
 
   .inline {
-    position: static;
     display: inline-grid;
     width: 1.3em;
     height: 1.3em;
     vertical-align: top;
     background: none;
-    color: var(--wrong);
+    color: inherit;
   }
 </style>

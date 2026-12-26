@@ -1,203 +1,159 @@
 <script lang="ts">
-  import Actions from '../../components/Actions.svelte';
-  import Icon from '../../components/Icon.svelte';
-  import Options from '../../components/Options.svelte';
-  import Panel from '../../components/Panel.svelte';
+  import type { Snippet } from 'svelte';
+  import type { Player } from '@sudoku/model';
+
+  import Frame from '../../components/Frame.svelte';
+  import MatchOptions from '../../components/MatchOptions.svelte';
   import Pill from '../../components/Pill.svelte';
-  import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import Switch from '../../components/Switch.svelte';
-  import ShareButton from '../../components/ShareButton.svelte';
-  import { Sharing } from '../../components/sharing.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
-  import { friends } from '../../friends/friends.svelte';
-  import { layout } from '../../layout/layout.svelte';
   import type { Room } from '../../room/room.svelte';
-  import { COPY_LABELS, LEVELS, MODES, MODE_DETAILS, powersText, text } from '../../text';
+  import Hanging, { type Hung } from '../../ropes/Hanging.svelte';
+  import { text } from '../../text';
   import ChatButton from './chat/ChatButton.svelte';
   import CopyCode from './CopyCode.svelte';
-  import InviteList from './InviteList.svelte';
-  import Seats from './Seats.svelte';
-  import Setup from './Setup.svelte';
-  import SetupSheet from './SetupSheet.svelte';
 
-  let { room, onleave }: { room: Room; onleave: () => void } = $props();
+  interface Props {
+    room: Room;
+    panel?: Snippet;
+    oninvite: () => void;
+    onleave: () => void;
+  }
 
-  const link = new Sharing();
-
-  let isChoosing = $state(false);
-  let isInviting = $state(false);
-  let failed = $state(false);
+  let { room, panel, oninvite, onleave }: Props = $props();
 
   const obstacle = $derived.by(() => {
     if (room.unready.length > 0) return text.waitingFor(room.unready.map(({ name }) => name));
     return room.needsRivals ? text.needsRivals : null;
   });
-
-  const detail = $derived(
-    room.settings.mode === 'duel' && room.players.length > 2
-      ? text.duelInTeams
-      : MODE_DETAILS[room.settings.mode],
+  const isWaitingForHost = $derived(
+    !room.isHost && room.me?.ready === true && room.host !== undefined,
   );
-  const waitsForHost = $derived(!room.isHost && room.me?.ready && room.host !== undefined);
-  const status = $derived.by(() => {
-    if (failed) return text.notOpened;
-    if (layout.isPhone && link.state !== 'idle') return COPY_LABELS[link.state];
-    return waitsForHost ? text.waitingForHost(room.host!.name) : text.share;
-  });
+  const seats = $derived(text.seatsTaken(room.players.length, room.seats));
+  const ropes = $derived<Hung[]>(
+    room.players.map((player) => ({
+      id: player.id,
+      name: player === room.me ? text.you : player.name,
+      color: room.colorOf(player),
+      isTied: player.ready || player === room.host,
+      detail: statusOf(player),
+      isAway: player.presence === 'offline',
+      label: [player.name, statusOf(player), offerFor(player)].filter(Boolean).join(', '),
+      onpick: actionFor(player),
+    })),
+  );
 
-  function startInviting() {
-    failed = false;
-    isInviting = true;
+  function actionFor(player: Player): (() => void) | undefined {
+    if (player !== room.me) return () => room.openPerson(player.id);
+    return room.canGoAlone ? () => room.goAlone() : undefined;
+  }
+
+  function offerFor(player: Player): string {
+    return player === room.me && room.canGoAlone ? text.goAlone : '';
+  }
+
+  function statusOf(player: Player): string {
+    if (player.presence === 'offline') return text.offline;
+    if (player === room.host) return text.hosting;
+    return player.ready ? text.isReady : '';
   }
 </script>
 
-<Scene under={240}>
-  {#snippet panel()}
-    <Panel hero={room.code}>
-      {#snippet label()}
-        <div class="room">{text.room} <CopyCode code={room.code} /></div>
-      {/snippet}
-      <div>{status}</div>
-      {#snippet beside()}
-        {#if layout.isPhone}
-          <ShareButton
-            isCopied={link.state === 'done'}
-            onshare={() => link.share({ title: text.invited(room.code), url: location.href })}
-          />
-        {:else}
-          <div class="copy">
-            <Pill onclick={() => link.copy(location.href)}>
-              <Icon name={link.state === 'done' ? 'check' : 'link'} size={22} />
-              <span aria-live="polite">
-                {link.state === 'idle' ? text.copyLink : COPY_LABELS[link.state]}
-              </span>
-            </Pill>
-          </div>
-        {/if}
-      {/snippet}
-    </Panel>
-  {/snippet}
+<Frame exit={{ label: text.leaveRoom, act: onleave }} tall={panel !== undefined}>
+  {#snippet picture()}<Hanging {ropes} label={text.players} />{/snippet}
 
-  {#snippet slab()}
-    {#if isInviting}
-      <InviteList code={room.code} onfail={() => (failed = true)} />
-    {:else}
-      <Seats {room} oninvite={friends.accepted.length > 0 ? startInviting : undefined} />
-    {/if}
-  {/snippet}
+  {#if panel}
+    <div class="panel">{@render panel()}</div>
+  {:else}
+    <div class="room">
+      <div class="code">
+        <CopyCode code={room.code} />
+        <span class="seats">{seats}</span>
+      </div>
+      <MatchOptions
+        mode={room.settings.mode}
+        level={room.settings.level}
+        powers={room.settings.powers}
+        details={room.players.length > 2 ? { duel: text.duelInTeams } : undefined}
+        disabled={!room.isHost}
+        onchange={(change) => room.configure(change)}
+      />
+      {#if isWaitingForHost}
+        <p role="status">{text.waitingForHost(room.host!.name)}</p>
+      {/if}
+    </div>
+  {/if}
 
-  {#snippet deck()}
-    {#if layout.isTurned}{@render setup()}{/if}
-    <Actions>
-      {#if isInviting}
-        <Pill large main onclick={() => (isInviting = false)}>{text.backToRoom}</Pill>
-      {:else if room.isHost}
-        <Pill large main disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
+  {#snippet actions()}
+    {#if !panel}
+      {#if room.isHost}
+        <Pill main disabled={obstacle !== null} onclick={() => room.send({ type: 'start' })}>
           {obstacle ?? text.start}
         </Pill>
       {:else}
-        <Pill large main={!room.me?.ready} onclick={() => room.toggleReady()}>
+        <Pill main={!room.me?.ready} onclick={() => room.toggleReady()}>
           {room.me?.ready ? text.notReady : text.ready}
         </Pill>
       {/if}
-    </Actions>
-  {/snippet}
-
-  {#snippet side()}
-    {#if layout.isPhone}
-      {#if !layout.isTurned}{@render setup()}{/if}
-    {:else}
-      <div class="settings">
-        <Options
-          label={text.mode}
-          options={MODES}
-          value={room.settings.mode}
-          disabled={!room.isHost}
-          onpick={(mode) => room.configure({ mode })}
-        />
-        <p>{detail}</p>
-        <Options
-          label={text.level}
-          options={LEVELS}
-          value={room.settings.level}
-          disabled={!room.isHost}
-          onpick={(level) => room.configure({ level })}
-        />
-        <div class="powers">
-          <Switch
-            label={powersText.powers}
-            title={powersText.settingDetail}
-            isOn={room.settings.powers}
-            disabled={!room.isHost}
-            onchange={(powers) => room.configure({ powers })}
-          />
-        </div>
-      </div>
+      <Pill onclick={oninvite}>{text.invite}</Pill>
+      <ChatButton {room} filled />
     {/if}
   {/snippet}
-
-  {#snippet corner()}
-    <ChatButton {room} />
-    <RoundButton icon="leave" label={text.leaveRoom} onclick={onleave} />
-    <ThemeButton />
-  {/snippet}
-</Scene>
-
-{#snippet setup()}
-  <Setup {room} {detail} onopen={() => (isChoosing = true)} />
-{/snippet}
-
-{#if isChoosing && layout.isPhone && room.isHost}
-  <SetupSheet {room} onclose={() => (isChoosing = false)} />
-{/if}
+</Frame>
 
 <style>
   .room {
+    display: grid;
+    justify-items: start;
+    gap: calc(18 * var(--u));
+    width: calc(440 * var(--u));
+  }
+
+  .panel {
+    width: calc(430 * var(--u));
+    height: 100%;
+    padding: calc(40 * var(--u)) 0 0;
+  }
+
+  .code {
     display: flex;
     align-items: center;
-    gap: calc(14 * var(--u));
+    gap: calc(8 * var(--u));
   }
 
-  .copy {
-    margin-top: calc(20 * var(--u));
-  }
-
-  .settings {
-    text-align: right;
+  .seats {
+    display: none;
   }
 
   p {
-    max-width: calc(250 * var(--u));
-    margin: calc(8 * var(--u)) 0 calc(38 * var(--u)) auto;
-    font-size: max(13px, calc(16 * var(--u)));
-    line-height: 1.4;
-    color: var(--soft);
-    text-wrap: balance;
+    margin: 0;
+    font-size: max(14px, calc(22 * var(--u)));
+    line-height: 1.35;
   }
 
-  .powers {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: calc(24 * var(--u));
-  }
-
-  :global([data-layout='tall']) {
-    .powers {
-      position: absolute;
-      top: calc(34 * var(--u));
-      right: 0;
-      margin: 0;
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
+    .room {
+      justify-items: stretch;
+      gap: 0;
+      width: auto;
     }
 
-    .settings {
-      position: relative;
-      width: 100%;
-      text-align: left;
+    .code {
+      gap: 0;
+    }
+
+    .seats {
+      display: block;
+      margin-left: auto;
+      font-size: max(13px, calc(16 * var(--u)));
+      color: var(--soft);
     }
 
     p {
-      display: none;
+      font-size: max(13px, calc(16 * var(--u)));
     }
+  }
+
+  :global([data-layout~='turned']) .room {
+    gap: 0;
+    width: calc(300 * var(--u));
   }
 </style>

@@ -5,17 +5,18 @@
     title: string;
     detail?: string;
     small?: boolean;
+    isAlert?: boolean;
     children?: Snippet;
   }
 
-  let { title, detail, small = false, children }: Props = $props();
+  let { title, detail, small = false, isAlert = false, children }: Props = $props();
 
   const longest = $derived(Math.max(...title.split(' ').map((word) => word.length)));
 </script>
 
 <div class={['title', { small }]} style:--letters={longest}>
   <h1>{title}</h1>
-  {#if detail}<p>{detail}</p>{/if}
+  {#if detail}<p role={isAlert ? 'alert' : undefined}>{detail}</p>{/if}
   {@render children?.()}
 </div>
 
@@ -45,6 +46,7 @@
     font-size: max(14px, calc(25 * var(--u)));
     line-height: 1.35;
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {

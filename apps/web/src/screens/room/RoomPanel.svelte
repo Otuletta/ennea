@@ -13,10 +13,11 @@
     step?: string;
     onback?: () => void;
     onclose: () => void;
+    aside?: Snippet;
     children: Snippet;
   }
 
-  let { title, step, onback, onclose, children }: Props = $props();
+  let { title, step, onback, onclose, aside, children }: Props = $props();
 
   const focusEachStep: Attachment<HTMLElement> = (panel) => {
     if (step) panel.focus();
@@ -29,8 +30,8 @@
   }
 </script>
 
-{#if layout.isPhone}
-  <Sheet {title} {onback} {onclose}>{@render children()}</Sheet>
+{#if layout.name !== 'wide'}
+  <Sheet {title} {onback} {onclose} {aside}>{@render children()}</Sheet>
 {:else}
   <div
     class="panel"
@@ -39,59 +40,57 @@
     aria-label={title}
     onkeydown={closeWithEscape}
     {@attach focusEachStep}
-    transition:rise={{ duration: 260 }}
+    in:rise={{ duration: 260 }}
   >
-    <header class={{ nested: onback }}>
+    <header>
       {#if onback}<RoundButton icon="back" label={text.back} onclick={onback} />{/if}
       <h2>{title}</h2>
+      {@render aside?.()}
       <RoundButton icon="close" label={text.close} onclick={onclose} />
     </header>
-    {@render children()}
+    <div class="content">{@render children()}</div>
   </div>
 {/if}
 
 <style>
   .panel {
-    position: fixed;
-    z-index: 3;
-    top: calc(106 * var(--u));
-    right: calc(34 * var(--u));
-    width: max(290px, calc(326 * var(--u)));
-    padding: calc(12 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
-    border-radius: calc(34 * var(--u));
-    background: var(--sheet);
-    backdrop-filter: blur(20px);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px var(--hair),
-      0 calc(24 * var(--u)) calc(60 * var(--u)) var(--shade);
+    display: flex;
+    flex-direction: column;
+    gap: calc(22 * var(--u));
+    width: 100%;
+    height: 100%;
     outline: none;
   }
 
   header {
     display: flex;
+    flex: none;
     align-items: center;
-    padding-left: calc(14 * var(--u));
+    margin-right: calc(-14 * var(--u));
   }
 
-  .nested {
-    padding-left: 0;
+  header:has(:global(button[aria-label]:first-child)) {
+    margin-left: calc(-14 * var(--u));
   }
 
   h2 {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: max(17px, calc(23 * var(--u)));
-    font-weight: 500;
-    line-height: 1.2;
+    font-size: calc(44 * var(--u));
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
 
-  :global([data-layout='tall']) .panel {
-    top: calc(92 * var(--u));
-    right: calc(20 * var(--u));
-    width: max(300px, calc(380 * var(--u)));
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
 </style>

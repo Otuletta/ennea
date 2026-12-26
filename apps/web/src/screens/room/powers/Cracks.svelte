@@ -1,51 +1,69 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
   import { fade } from 'svelte/transition';
 
-  const CRACKS = [
-    'M0 1.2 1.1 1.5 1.7 2.6 2.9 2.9M1.1 1.5 2 .9M1.7 2.6 1.4 3.7',
-    'M9 7.6 7.8 7.2 7.3 6 6 5.8M7.8 7.2 7 8.1M7.3 6 7.8 4.9',
-    'M6.9 0 6.6 1.2 7.5 2.1 7.2 3.2M6.6 1.2 5.5 1.6',
-    'M1.8 9 2.2 7.7 1.3 6.8 1.6 5.6M2.2 7.7 3.4 7.4',
-    'M9 1.9 8.1 2.4M0 5.2 .8 4.8M4.4 9 4.6 8.1',
-  ];
+  import { cracksFrom } from '../../../effects/drawn';
+  import { columnOf, middleOf, rowOf } from '../../../play/cells';
+
+  const GROWTH = 18_000;
+
+  let { cell }: { cell: number } = $props();
+
+  const origin = untrack(() => cell);
+  const x = middleOf(columnOf(origin));
+  const y = middleOf(rowOf(origin));
+  const lines = cracksFrom(x, y);
+
+  function spread(_: Element) {
+    return {
+      duration: GROWTH,
+      easing: cubicOut,
+      css: (t: number) =>
+        `clip-path: circle(${8 + t * 44}% at ${(x / 9) * 100}% ${(y / 9) * 100}%)`,
+    };
+  }
 </script>
 
-<div class="ice" aria-hidden="true" transition:fade={{ duration: 500 }}>
-  <svg viewBox="0 0 9 9">
-    {#each CRACKS as crack, index (crack)}
-      <path d={crack} pathLength="1" style:--order={index} />
-    {/each}
-  </svg>
-</div>
+<div class="ice" aria-hidden="true" transition:fade={{ duration: 900 }}></div>
+<svg viewBox="0 0 9 9" aria-hidden="true" in:spread out:fade={{ duration: 500 }}>
+  <path class="deep" d={lines} />
+  <path d={lines} />
+</svg>
 
 <style>
-  .ice {
+  .ice,
+  svg {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    box-shadow:
-      inset 0 0 calc(80 * var(--u)) var(--frost),
-      inset 0 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--mine) 50%, transparent);
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
 
+  .ice {
+    border-radius: calc(0.2 * var(--b));
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--rime) 10%, transparent) 70%,
+      color-mix(in srgb, var(--rime) 52%, transparent) 140%
+    );
+  }
+
   svg {
-    width: 100%;
-    height: 100%;
+    clip-path: circle(52% at 50% 50%);
+    fill: none;
+    stroke-linejoin: round;
   }
 
   path {
-    fill: none;
-    stroke: var(--mine);
-    stroke-width: 0.032;
-    stroke-linejoin: round;
-    stroke-dasharray: 1;
-    animation: crack 5s steps(9) calc(var(--order) * 2.6s) backwards;
+    stroke: var(--crack);
+    stroke-width: 0.034;
   }
 
-  @keyframes crack {
-    from {
-      stroke-dashoffset: 1;
-    }
+  .deep {
+    stroke: var(--ground);
+    stroke-width: 0.06;
+    transform: translate(0.03px, 0.04px);
   }
 </style>

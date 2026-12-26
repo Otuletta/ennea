@@ -20,7 +20,6 @@ export interface Particle extends Point {
   growth?: number;
   alpha?: number;
   mark?: string;
-  isLight?: boolean;
 }
 
 export interface Flight {
@@ -64,7 +63,6 @@ export class Swarm {
         growth: 0,
         alpha: 1,
         mark: '',
-        isLight: false,
         ...particle,
         age: -delay,
       });
@@ -112,7 +110,7 @@ export class Swarm {
     }
     for (const flight of this.#flying) {
       const angle = (flight.head.angle ?? 0) + (flight.head.spin ?? 0) * (flight.age / 1000);
-      const head = { mark: '', isLight: false, ...flight.head, ...positionOf(flight), angle };
+      const head = { mark: '', ...flight.head, ...positionOf(flight), angle };
       paint(context, head, head.size, 1);
     }
   }
@@ -129,13 +127,12 @@ function positionOf({ from, to, arc, age, life }: Flying): Point {
 
 function paint(
   context: CanvasRenderingContext2D,
-  particle: Pick<Living, 'x' | 'y' | 'angle' | 'shape' | 'color' | 'mark' | 'isLight'>,
+  particle: Pick<Living, 'x' | 'y' | 'angle' | 'shape' | 'color' | 'mark'>,
   size: number,
   opacity: number,
 ): void {
   context.save();
   context.globalAlpha = Math.max(0, Math.min(1, opacity));
-  context.globalCompositeOperation = particle.isLight ? 'lighter' : 'source-over';
   context.translate(particle.x, particle.y);
   context.rotate(particle.angle);
   painters[particle.shape](context, size, particle.color, particle.mark);

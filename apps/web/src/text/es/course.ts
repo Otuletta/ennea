@@ -1,7 +1,6 @@
 import { EXERCISES, LESSONS, type Technique } from '@sudoku/model';
 
-import { levelOf, stageOf } from '../stages';
-import { LEVELS } from './general';
+import { stageOf } from '../stages';
 import { techniqueName } from './lessons';
 
 const SUMMARIES: Partial<Record<Technique, string>> = {
@@ -38,26 +37,28 @@ const total = LESSONS.length;
 
 export const courseText = {
   learn: 'Aprender',
-  title: 'Camino',
+  backToPath: 'Volver al camino',
   progress: (learnt: number) =>
     learnt === total ? `Ya sabes las ${total} técnicas.` : `Sabes ${learnt} de ${total} técnicas.`,
-  howItWorks: 'Cada etapa enseña una técnica y abre la siguiente.',
-  goal: (isWon: boolean): string => (isWon ? 'Camino completo' : 'Final del camino'),
+  learntOf: (learnt: number) => `${learnt} de ${total}`,
+  knots: (left: number): string => {
+    if (left === 0) return 'Camino completo';
+    return left === 1 ? 'Queda un nudo por soltar' : `Quedan ${left} nudos por soltar`;
+  },
 
   name: (lesson: Technique) => LONGER_NAMES[lesson] ?? techniqueName(lesson),
   summary: (lesson: Technique) => SUMMARIES[lesson] ?? '',
-  stage: (lesson: Technique) =>
-    `Etapa ${stageOf(lesson)} de ${total}, ${LEVELS[levelOf(lesson)].toLowerCase()}`,
   state: (lesson: Technique, isLearnt: boolean, isOpen: boolean) => {
     const state = isLearnt ? 'aprendida' : isOpen ? 'abierta' : 'cerrada';
     return `Etapa ${stageOf(lesson)}, ${courseText.name(lesson)}, ${state}`;
   },
 
-  start: (stage: number) => `Empezar la etapa ${stage}`,
-  repeat: (stage: number) => `Repasar la etapa ${stage}`,
+  start: 'Empezar',
+  repeat: 'Repasar',
+  open: (stage: number, isLearnt: boolean) =>
+    `${isLearnt ? 'Repasar' : 'Empezar'} la etapa ${stage}`,
   locked: (stage: number) => `Antes, termina la etapa ${stage - 1}`,
 
-  example: 'Mira',
   count: (proven: number) => `${proven}/${EXERCISES}`,
   task: 'Úsala y pon un número.',
   skip: 'Ya me la sé',
@@ -71,12 +72,15 @@ export const courseText = {
   hintSeen: { title: 'Así sale', body: 'Con pista no cuenta. Prueba con otra.' },
   missed: { title: 'Ahí no va', body: 'Mira cómo sale o prueba con otra.' },
   strayed: { title: 'Casi', body: 'Es correcto, pero sale con otra técnica.' },
-  proven: (proven: number) => ({ title: 'Eso es', body: `Llevas ${proven} de ${EXERCISES}.` }),
+  proven: (proven: number) => ({
+    title: 'Eso es',
+    body: `Llevas ${proven} de ${EXERCISES}. Cada una suelta un nudo.`,
+  }),
   learnt: (lesson: Technique) => ({
     title: 'Aprendida',
     body:
       stageOf(lesson) === total
-        ? 'Era la última. Has completado el camino.'
-        : `Se abre la etapa ${stageOf(lesson) + 1}.`,
+        ? 'Era la última. La cuerda entera queda libre.'
+        : `La cuerda está libre. Se abre la etapa ${stageOf(lesson) + 1}.`,
   }),
 };

@@ -8,11 +8,12 @@ interface Finding {
 }
 
 class Search {
+  mode = $state<Mode>('race');
   level = $state<Level>('medium');
   #latest: Finding | null = null;
 
-  start(mode: Mode): Promise<string> {
-    return this.find({ mode, level: this.level, powers: false });
+  start(): Promise<string> {
+    return this.find({ mode: this.mode, level: this.level, powers: false });
   }
 
   async find(settings: Settings): Promise<string> {

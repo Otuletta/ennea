@@ -1,17 +1,22 @@
 <script lang="ts">
   import type { Room } from '../../../room/room.svelte';
+  import { penOf } from '../../../ropes/colors';
   import { text } from '../../../text';
   import ReactionFace from './ReactionFace.svelte';
 
   let { room }: { room: Room } = $props();
 
   const rows = $derived(
-    room.talk.remarks.map((remark, index, all) => ({
-      ...remark,
-      isMine: remark.player === room.you,
-      isFirst: remark.player !== all[index - 1]?.player,
-      tint: room.teams.tintOfPlayer(remark.player),
-    })),
+    room.talk.remarks.map((remark, index, all) => {
+      const isMine = remark.player === room.you;
+      return {
+        ...remark,
+        name: isMine ? text.you : remark.name,
+        isMine,
+        isFirst: remark.player !== all[index - 1]?.player,
+        pen: penOf(room.teams.colorOfPlayer(remark.player)),
+      };
+    }),
   );
 
   function stayAtTheEnd(log: HTMLElement) {
@@ -20,15 +25,11 @@
 </script>
 
 <div class="log" role="log" aria-label={text.chat} tabindex="-1" {@attach stayAtTheEnd}>
-  {#each rows as { key, name, text: said, reaction, isMine, isFirst, tint } (key)}
-    <div class={['row', { mine: isMine, first: isFirst }]}>
-      {#if isFirst && !isMine}<b style:color={tint}>{name}</b>{/if}
-      {#if reaction}
-        <span class="face"><ReactionFace {reaction} /></span>
-      {:else}
-        <p>{said}</p>
-      {/if}
-    </div>
+  {#each rows as { key, name, text: said, reaction, isMine, isFirst, pen } (key)}
+    <p class={{ mine: isMine, first: isFirst }}>
+      {#if isFirst}<b style:color={pen}>{name}</b>{/if}
+      {#if reaction}<ReactionFace {reaction} />{:else}{said}{/if}
+    </p>
   {:else}
     <p class="empty">{text.nothingSaid}</p>
   {/each}
@@ -39,79 +40,42 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: calc(4 * var(--u));
     min-height: 0;
-    padding: calc(4 * var(--u)) calc(14 * var(--u));
-    overflow: hidden auto;
+    padding: calc(4 * var(--u)) 0;
+    overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: none;
+    font-size: max(15px, calc(22 * var(--u)));
+    line-height: 1.35;
     outline: none;
-    scrollbar-width: thin;
-    scrollbar-color: var(--rule) transparent;
-    user-select: text;
-    -webkit-user-select: text;
   }
 
-  .log > :global(:first-child) {
+  .log > :first-child {
     margin-top: auto;
-  }
-
-  .row {
-    display: grid;
-    flex: none;
-    justify-items: start;
-    max-width: 88%;
-  }
-
-  .first {
-    margin-top: calc(8 * var(--u));
-  }
-
-  .mine {
-    align-self: flex-end;
-    justify-items: end;
-  }
-
-  b {
-    margin: 0 0 calc(3 * var(--u)) calc(2 * var(--u));
-    font-size: max(12px, calc(15 * var(--u)));
-    font-weight: 650;
   }
 
   p {
     margin: 0;
-    padding: calc(8 * var(--u)) calc(14 * var(--u));
-    border-radius: calc(20 * var(--u));
-    background: var(--chip);
-    font-size: max(14px, calc(18 * var(--u)));
-    line-height: 1.3;
     overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
-  .mine p {
-    background: var(--lens);
-    color: var(--lens-ink);
+  .first:not(:first-child) {
+    margin-top: calc(9 * var(--u));
   }
 
-  .face {
-    font-size: max(28px, calc(36 * var(--u)));
+  b {
+    margin-right: 0.45em;
   }
 
   .empty {
-    align-self: center;
-    margin-bottom: auto;
-    background: none;
+    margin: auto;
     color: var(--soft);
-    text-align: center;
-    text-wrap: balance;
   }
 
-  :global([data-layout~='phone']) {
-    b {
-      font-size: max(13px, calc(18 * var(--u)));
-    }
-
-    p {
-      font-size: max(15px, calc(21 * var(--u)));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .log {
+    padding: calc(4 * var(--u)) calc(8 * var(--u));
+    font-size: max(15px, calc(17 * var(--u)));
   }
 </style>

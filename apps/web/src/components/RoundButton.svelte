@@ -40,7 +40,7 @@
     place-items: center;
     width: max(44px, calc(60 * var(--u)));
     height: max(44px, calc(60 * var(--u)));
-    border-radius: 50%;
+    border-radius: 999px;
     transition:
       background 0.2s ease,
       opacity 0.2s ease;

@@ -1,95 +1,89 @@
 <script lang="ts">
   import { CODE_LENGTH } from '@sudoku/model';
 
-  import AccountButton from '../../components/AccountButton.svelte';
-  import Actions from '../../components/Actions.svelte';
-  import CodeKeys from '../../components/CodeKeys.svelte';
-  import Logo from '../../components/Logo.svelte';
-  import ModeChoices from '../../components/ModeChoices.svelte';
-  import NameField from '../../components/NameField.svelte';
-  import Options from '../../components/Options.svelte';
-  import Panel from '../../components/Panel.svelte';
+  import Frame from '../../components/Frame.svelte';
+  import MatchOptions from '../../components/MatchOptions.svelte';
   import Pill from '../../components/Pill.svelte';
-  import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
+  import Title from '../../components/Title.svelte';
   import { CodeEntry } from '../../components/code-entry.svelte';
-  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
   import { search } from '../../room/search.svelte';
-  import { LEVELS, text } from '../../text';
-  import WaysIn from './WaysIn.svelte';
-
-  let { isSearching }: { isSearching: boolean } = $props();
+  import Pair from '../../ropes/Pair.svelte';
+  import { text } from '../../text';
+  import { transition } from '../../theme/transition';
+  import EnterCode from './EnterCode.svelte';
+  import PlayingAs from './PlayingAs.svelte';
 
   const entry = new CodeEntry(CODE_LENGTH, (code) => router.go({ screen: 'room', code }));
   const opening = new Opening();
 
-  const isTypingCode = $derived(layout.isPhone && !isSearching && entry.isOpen);
-  const advice = $derived(isSearching ? text.chooseSearch : text.onlineAdvice);
+  function openCode() {
+    transition('screen', () => (entry.isOpen = true));
+  }
 
-  function goBack(event: KeyboardEvent) {
-    if (event.key === 'Escape' && isSearching) router.go({ screen: 'online' });
+  function typeCode(event: KeyboardEvent) {
+    if (entry.isOpen || event.target instanceof HTMLInputElement) return;
+    if (event.metaKey || event.ctrlKey || !/^[1-9]$/.test(event.key)) return;
+    event.preventDefault();
+    entry.type(Number(event.key));
   }
 </script>
 
-<svelte:window onkeydown={goBack} />
+<svelte:window onkeydown={typeCode} />
 
-<Scene fluid>
-  {#snippet mark()}<Logo />{/snippet}
+{#if entry.isOpen}
+  <EnterCode {entry} onclose={() => transition('screen', () => entry.close())} />
+{:else}
+  <Frame grounded>
+    {#snippet picture()}<Pair hold="apart" />{/snippet}
+    {#snippet corner()}<PlayingAs />{/snippet}
 
-  {#snippet panel()}
-    <Panel hero={text.online} size="large">
+    <div class="welcome">
       <div role={opening.hasFailed ? 'alert' : undefined}>
-        {opening.hasFailed ? text.notOpened : advice}
+        <Title
+          title={text.online}
+          detail={opening.hasFailed ? text.notOpened : text.onlineAdvice}
+        />
       </div>
-      {#snippet beside()}<NameField />{/snippet}
-    </Panel>
-  {/snippet}
-
-  {#snippet slab()}
-    {#if isSearching}
-      <ModeChoices onpick={(mode) => opening.enter(() => search.start(mode))} />
-    {:else}
-      <WaysIn
-        {entry}
-        onsearch={() => router.go({ screen: 'search' })}
-        oncreate={() => opening.enter(createRoom)}
+      <MatchOptions
+        mode={search.mode}
+        level={search.level}
+        toRight
+        onchange={({ mode = search.mode, level = search.level }) => {
+          search.mode = mode;
+          search.level = level;
+        }}
       />
-    {/if}
-  {/snippet}
+    </div>
 
-  {#snippet deck()}
-    {#if isSearching}
-      <Actions>
-        <Pill large onclick={() => router.go({ screen: 'online' })}>{text.back}</Pill>
-      </Actions>
-    {:else if isTypingCode}
-      <Actions>
-        <Pill large onclick={() => entry.close()}>{text.back}</Pill>
-        <Pill large disabled={entry.code === ''} onclick={() => entry.erase()}>{text.erase}</Pill>
-      </Actions>
-    {/if}
-  {/snippet}
+    {#snippet actions()}
+      <Pill main whole disabled={opening.isBusy} onclick={() => opening.enter(() => search.start())}>
+        {text.findMatch}
+      </Pill>
+      <Pill disabled={opening.isBusy} onclick={() => opening.enter(createRoom)}>
+        {text.createRoom}
+      </Pill>
+      <Pill class="aside" onclick={openCode}>{text.haveCode}</Pill>
+    {/snippet}
+  </Frame>
+{/if}
 
-  {#snippet side()}
-    {#if isSearching}
-      <Options
-        label={text.level}
-        options={LEVELS}
-        value={search.level}
-        onpick={(level) => (search.level = level)}
-      />
-    {:else if isTypingCode}
-      <CodeKeys onpress={(digit) => entry.type(digit)} />
-    {/if}
-  {/snippet}
+<style>
+  .welcome {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
 
-  {#snippet corner()}
-    <RoundButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
-    <AccountButton />
-    <ThemeButton />
-  {/snippet}
-</Scene>
+  :global(:not([data-layout='tall'], [data-layout~='upright']) .aside) {
+    margin-left: auto;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(6 * var(--u));
+  }
+</style>

@@ -74,7 +74,7 @@ export const painters: Record<Shape, Painter> = {
   },
   glyph(context, size, color, mark) {
     context.fillStyle = color;
-    context.font = `500 ${size}px 'Urbanist Variable', sans-serif`;
+    context.font = `500 ${size}px Livvic, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText(mark, 0, 0);

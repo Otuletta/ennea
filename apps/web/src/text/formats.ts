@@ -12,9 +12,10 @@ export function formatsIn(language: Language) {
     const format = new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' });
     return (day: number) => format.format(dateOf(day));
   };
-  const [monthAt, yearAt, weekdayAt] = [
+  const [monthAt, yearAt, weekdayAt, initialAt] = [
     inUtc({ month: 'long' }),
     inUtc({ year: 'numeric' }),
+    inUtc({ weekday: 'long' }),
     inUtc({ weekday: 'narrow' }),
   ];
   const numeral = (value: number) => numerals.format(value);
@@ -27,7 +28,8 @@ export function formatsIn(language: Language) {
     date: inUtc({ day: 'numeric', month: 'long' }),
     monthName: (month: number) => monthAt(daysOf(month)[0]!),
     yearOf: (month: number) => yearAt(daysOf(month)[0]!),
-    weekdays: WEEK.map(weekdayAt),
+    dayName: (day: number) => `${weekdayAt(day)} ${dateOf(day).getUTCDate()}`,
+    weekdays: WEEK.map(initialAt),
   };
 }
 

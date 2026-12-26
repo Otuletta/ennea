@@ -16,6 +16,6 @@
 
 {#if game}
   <SoloScreen {game}>
-    {#snippet onward()}<Pill large main onclick={search}>{text.findMatch}</Pill>{/snippet}
+    {#snippet onward()}<Pill main onclick={search}>{text.findMatch}</Pill>{/snippet}
   </SoloScreen>
 {/if}

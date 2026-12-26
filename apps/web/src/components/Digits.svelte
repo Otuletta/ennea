@@ -60,15 +60,13 @@
         },
       ]}
       data-square={cell}
-      style:--by={play.tintOf(cell)}
+      style:--by={play.inkOf(cell)}
       style:--wash={play.washOf(cell)}
       style:left="{shiftOf(columnOf(cell))}%"
       style:top="{shiftOf(rowOf(cell))}%"
       style:--after="{won ? Math.round(distance(cell, lastPlaced) * 70) : 0}ms"
     >
-      {#if isBlank}
-        <!-- the board stays empty while the game is stopped -->
-      {:else if square.kind === 'notes'}
+      {#if square.kind === 'notes' && !isBlank}
         {#if square.value.length > 0}
           <div class="notes" out:dissolve>
             {#each DIGITS as digit (digit)}
@@ -86,7 +84,7 @@
         {#if play.ghosts.has(cell)}
           <span class="digit ghost" in:land out:dissolve>{play.ghosts.get(cell)}</span>
         {/if}
-      {:else}
+      {:else if square.kind !== 'notes' && !isBlank}
         {#key `${play.round}.${square.value}`}
           <span
             class={[
@@ -147,7 +145,7 @@
 
   .aimed {
     background: var(--wash, var(--chosen));
-    box-shadow: inset 0 0 0 calc(0.034 * var(--b)) var(--chosen-rim);
+    box-shadow: inset 0 0 0 calc((0.034 + 0.02 * var(--focus, 0)) * var(--b)) var(--chosen-rim);
   }
 
   .aimed[style*='--wash'] {
@@ -164,6 +162,10 @@
 
   .mine {
     color: var(--by, var(--mine));
+  }
+
+  .square[style*='--wash'] .mine {
+    color: inherit;
   }
 
   .digit.wrong {

@@ -18,9 +18,9 @@ function outward(speed: number): { vx: number; vy: number; angle: number } {
   return { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle };
 }
 
-export function explosion(at: Point, unit: number, { fire, smoke, isDark }: Palette): Particle[] {
+export function explosion(at: Point, unit: number, { fire, smoke }: Palette): Particle[] {
   return [
-    { ...at, shape: 'glow', size: unit * 3.4, color: fire[0]!, life: 260, isLight: isDark },
+    { ...at, shape: 'glow', size: unit * 3.4, color: fire[0]!, life: 260 },
     { ...at, shape: 'ring', size: unit * 0.4, growth: 9, color: fire[1]!, life: 620 },
     { ...at, shape: 'ring', size: unit * 0.3, growth: 7, color: fire[2]!, life: 780, delay: 70 },
     ...times(26, () => ({
@@ -45,7 +45,6 @@ export function explosion(at: Point, unit: number, { fire, smoke, isDark }: Pale
       drag: 4.2,
       color: oneOf(fire),
       life: between(380, 860),
-      isLight: isDark,
     })),
     ...times(30, () => ({
       ...at,
@@ -61,7 +60,7 @@ export function explosion(at: Point, unit: number, { fire, smoke, isDark }: Pale
   ];
 }
 
-export function flames(area: Area, unit: number, { fire, isDark }: Palette): Particle[] {
+export function flames(area: Area, unit: number, { fire }: Palette): Particle[] {
   const isOnSide = Math.random() < 0.34;
   const x = isOnSide
     ? oneOf([area.left + unit * 0.05, area.left + area.width - unit * 0.05])
@@ -80,7 +79,6 @@ export function flames(area: Area, unit: number, { fire, isDark }: Palette): Par
       color: fire[heat < 0.2 ? 0 : heat < 0.55 ? 1 : 2]!,
       alpha: 0.8,
       life: between(420, 900),
-      isLight: isDark,
     },
     ...(Math.random() < 0.16 ? [ember({ x, y }, unit, fire)] : []),
   ];
@@ -90,7 +88,7 @@ export function burning(
   at: Point,
   digit: string,
   unit: number,
-  { fire, smoke, isDark }: Palette,
+  { fire, smoke }: Palette,
 ): Particle[] {
   return [
     {
@@ -114,7 +112,6 @@ export function burning(
       color: oneOf(fire),
       life: between(380, 860),
       delay: between(0, 260),
-      isLight: isDark,
     })),
     ...times(9, () => ember(at, unit, fire)),
     ...times(5, () => ({
@@ -279,18 +276,6 @@ export function rising(area: Area, unit: number, { gold }: Palette): Particle {
   };
 }
 
-export function fuse(at: Point, unit: number, { fire }: Palette): Particle {
-  return {
-    ...at,
-    ...outward(between(0.4, 1.7) * unit),
-    gravity: unit * 3,
-    shape: 'dot',
-    size: unit * between(0.016, 0.034),
-    color: oneOf(fire.slice(0, 3)),
-    life: between(200, 460),
-  };
-}
-
 export function toppling(from: Point, to: Point, unit: number, { boon }: Palette): Particle[] {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const count = Math.max(3, Math.round(distance / (unit * 0.34)));
@@ -307,7 +292,7 @@ export function toppling(from: Point, to: Point, unit: number, { boon }: Palette
   }));
 }
 
-export function sweeping(area: Area, unit: number, { boon, isDark }: Palette): Particle[] {
+export function sweeping(area: Area, unit: number, { boon }: Palette): Particle[] {
   return times(26, (index) => ({
     x: area.left - unit * 0.4,
     y: area.top + ((index + 0.5) / 26) * area.height,
@@ -315,13 +300,12 @@ export function sweeping(area: Area, unit: number, { boon, isDark }: Palette): P
     shape: 'glow',
     size: unit * 0.62,
     color: boon[1]!,
-    alpha: isDark ? 0.34 : 0.5,
+    alpha: 0.42,
     life: 640,
-    isLight: isDark,
   }));
 }
 
-export function glimmer(at: Point, unit: number, color: string, isDark: boolean): Particle {
+export function glimmer(at: Point, unit: number, color: string): Particle {
   return {
     x: at.x + between(-0.1, 0.1) * unit,
     y: at.y + between(-0.1, 0.1) * unit,
@@ -331,7 +315,6 @@ export function glimmer(at: Point, unit: number, color: string, isDark: boolean)
     color,
     alpha: 0.6,
     life: 360,
-    isLight: isDark,
   };
 }
 

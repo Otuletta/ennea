@@ -1,18 +1,21 @@
 <script lang="ts">
   import Scoreboard, { type ScoreboardRow } from '../../components/Scoreboard.svelte';
+  import { colorOf } from '../../friends/color';
   import type { Week } from '../../friends/week.svelte';
+  import { OWN_COLOR } from '../../room/teams';
   import { numeral, text, weekText } from '../../text';
 
   let { week }: { week: Week } = $props();
 
   const table = $derived(week.view?.table ?? []);
+  const most = $derived(Math.max(1, ...table.map(({ points }) => points)));
   const rows: ScoreboardRow[] = $derived(
-    table.map(({ id, name, points, games, isYou }) => ({
+    table.map(({ id, name, points, isYou }) => ({
       id,
-      place: points === 0 ? null : table.filter((other) => other.points > points).length + 1,
+      color: isYou ? OWN_COLOR : colorOf(id),
       name: isYou ? text.you : name || text.nameless,
-      detail: weekText.games(games),
       score: numeral(points),
+      share: points / most,
       isYours: isYou,
     })),
   );

@@ -2,6 +2,9 @@ export const PRIVACY = {
   updated: 'Actualizada el 26 de diciembre de 2026',
   summary:
     'ennea guarda lo justo para que puedas jugar. No tiene anuncios ni rastreadores, y no vende tus datos a nadie.',
+  previous: 'Anterior',
+  next: 'Siguiente',
+  backToList: 'Volver a la lista',
   sections: [
     {
       title: 'Si juegas sin cuenta',
@@ -47,7 +50,7 @@ export const PRIVACY = {
       ],
     },
     {
-      title: 'Si alguien denuncia a otra persona',
+      title: 'Si alguien denuncia',
       paragraphs: [
         'Nos llega un correo con el motivo, lo que cuente quien denuncia, el nombre y el identificador de cuenta de ambos, si la tienen, el código de la sala y lo último que escribió en el chat la persona denunciada. A ella no se le avisa.',
         'Leemos ese correo para decidir qué hacer. En la base de datos solo queda, durante un día, que hubo una denuncia en esa sala, para que nadie envíe la misma muchas veces.',

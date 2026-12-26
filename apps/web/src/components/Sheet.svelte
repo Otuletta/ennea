@@ -14,10 +14,11 @@
     title: string;
     onback?: () => void;
     onclose: () => void;
+    aside?: Snippet;
     children: Snippet;
   }
 
-  let { title, onback, onclose, children }: Props = $props();
+  let { title, onback, onclose, aside, children }: Props = $props();
 
   let grabbedAt = $state<number | null>(null);
   let drag = $state(0);
@@ -66,7 +67,7 @@
     style:translate="0 {drag}px"
     transition:rise={{ duration: 420, distance: 640 }}
   >
-    <header
+    <header class={{ deeper: onback }}
       role="presentation"
       onpointerdown={grab}
       onpointermove={pull}
@@ -75,6 +76,7 @@
     >
       {#if onback}<RoundButton icon="back" label={text.back} onclick={onback} />{/if}
       <h2 id="sheet-title">{title}</h2>
+      {@render aside?.()}
       <RoundButton icon="close" label={text.close} onclick={onclose} />
     </header>
     <div class="content">{@render children()}</div>
@@ -133,7 +135,7 @@
     touch-action: none;
   }
 
-  header:has(:global(button:nth-of-type(2))) {
+  .deeper {
     padding-left: calc(8 * var(--u));
   }
 

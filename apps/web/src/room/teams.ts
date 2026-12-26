@@ -1,6 +1,5 @@
 import type { Player, PlayerId, Roster, TeamId } from '@sudoku/model';
 
-import { tintOf } from '../ropes/colors';
 import { list } from '../text';
 
 export interface Side {
@@ -9,11 +8,9 @@ export interface Side {
   players: Player[];
   isMine: boolean;
   color: number;
-  tint: string;
 }
 
 export const OWN_COLOR = 0;
-export const OWN_TINT = tintOf(OWN_COLOR);
 
 export class Teams {
   readonly sides: Side[];
@@ -36,7 +33,6 @@ export class Teams {
         players,
         isMine: team === mine,
         color,
-        tint: tintOf(color),
       };
     });
     for (const { players, isMine, color } of this.sides) {
@@ -60,10 +56,6 @@ export class Teams {
 
   colorOfPlayer(id: PlayerId): number {
     return this.#colors.get(id) ?? OWN_COLOR;
-  }
-
-  tintOfPlayer(id: PlayerId): string {
-    return tintOf(this.colorOfPlayer(id));
   }
 
   nameOf(id: PlayerId): string {

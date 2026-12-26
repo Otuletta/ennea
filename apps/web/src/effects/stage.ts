@@ -1,4 +1,4 @@
-import { columnOf, rowOf } from '../play/cells';
+import { columnOf, middleOf as middleOfLine, rowOf } from '../play/cells';
 import * as bursts from './bursts';
 import type { Area } from './bursts';
 import type { Cue, Lost, Place } from './cues';
@@ -10,7 +10,7 @@ const LONGEST_FRAME = 50;
 const FLIGHT = 720;
 const GUSTS = { every: 60, lasts: 1_500 };
 
-export type Upkeep = 'burn' | 'fever' | 'fuse';
+export type Upkeep = 'burn' | 'fever';
 
 interface Emitter {
   every: number;
@@ -45,13 +45,6 @@ export class Stage {
 
   keepFever(isOn: boolean): void {
     this.#keep('fever', isOn, 70, (board, unit) => bursts.rising(board, unit, this.#palette()));
-  }
-
-  keepFuse(cell: number | null): void {
-    this.#keep('fuse', cell !== null, 34, (board, unit) => {
-      const { x, y } = centerOf(cell!, board);
-      return bursts.fuse({ x: x + unit * 0.24, y: y - unit * 0.42 }, unit, this.#palette());
-    });
   }
 
   close(): void {
@@ -177,7 +170,7 @@ export class Stage {
       arc: Math.min(unit * 2.4, Math.hypot(target.x - origin.x, target.y - origin.y) * 0.3),
       life: FLIGHT,
       head: { shape: 'badge', mark: icon, size: unit * 0.42, color, spin: isHarm ? 5 : 0 },
-      trail: (at) => bursts.glimmer(at, unit, color, palette.isDark),
+      trail: (at) => bursts.glimmer(at, unit, color),
       land: (at) => {
         const colors = isHarm ? [palette.harm, palette.fire[1]!] : palette.gold;
         this.#swarm.add(...bursts.sparkling(at, unit * 0.8, colors, 16));
@@ -264,7 +257,10 @@ function middleOf({ left, top, width, height }: Area): Point {
 
 function centerOf(cell: number, { left, top, width }: Area): Point {
   const unit = width / 9;
-  return { x: left + (columnOf(cell) + 0.5) * unit, y: top + (rowOf(cell) + 0.5) * unit };
+  return {
+    x: left + middleOfLine(columnOf(cell)) * unit,
+    y: top + middleOfLine(rowOf(cell)) * unit,
+  };
 }
 
 function shake(strength: number): void {

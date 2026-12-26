@@ -4,6 +4,9 @@ export const PRIVACY: typeof es.PRIVACY = {
   updated: 'Updated on December 26, 2026',
   summary:
     'ennea keeps only what it needs for you to play. It has no ads and no trackers, and it does not sell your data to anyone.',
+  previous: 'Previous',
+  next: 'Next',
+  backToList: 'Back to the list',
   sections: [
     {
       title: 'If you play without an account',
@@ -49,7 +52,7 @@ export const PRIVACY: typeof es.PRIVACY = {
       ],
     },
     {
-      title: 'If someone reports another person',
+      title: 'If someone sends a report',
       paragraphs: [
         'We get an email with the reason, whatever the person reporting tells us, the name and account identifier of both, if they have one, the code of the room and the last things the reported person wrote in the chat. They are not told.',
         'We read that email to decide what to do. The database only remembers, for a day, that there was a report in that room, so that nobody sends the same one many times.',

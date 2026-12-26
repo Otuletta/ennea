@@ -140,10 +140,8 @@
     outline: none;
   }
 
-  .cells:focus-visible {
-    border-radius: calc(0.2 * var(--b));
-    outline: 2px solid var(--rule);
-    outline-offset: calc(0.1 * var(--b));
+  .board:has(.cells:focus-visible) {
+    --focus: 1;
   }
 
   .row {

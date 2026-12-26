@@ -30,23 +30,24 @@
 
 <style>
   .summary {
-    max-height: min(calc(620 * var(--u)), 70dvh);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--rule) transparent;
+    display: grid;
+    gap: calc(22 * var(--u));
   }
 
   p {
-    margin: calc(10 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
-    font-size: max(13px, calc(16 * var(--u)));
+    margin: 0;
+    font-size: max(13px, calc(18 * var(--u)));
     line-height: 1.4;
     color: var(--soft);
     text-wrap: pretty;
   }
 
-  :global([data-layout~='phone']) .summary {
-    max-height: calc(100dvh - 130 * var(--u));
-    padding: 0 calc(8 * var(--u));
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .summary {
+    gap: calc(14 * var(--u));
+    padding: 0 calc(14 * var(--u));
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) p {
+    font-size: max(13px, calc(14.5 * var(--u)));
   }
 </style>

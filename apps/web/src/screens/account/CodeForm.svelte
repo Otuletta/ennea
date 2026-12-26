@@ -3,7 +3,6 @@
 
   import CodeField from '../../components/CodeField.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
-  import { rise } from '../../components/transitions';
   import { text } from '../../text';
 
   let { failed, onanswer }: { failed: boolean; onanswer: (code: string) => void } = $props();
@@ -18,9 +17,8 @@
   $effect(() => field.focus());
 </script>
 
-<div class="code" in:rise|global={{ delay: 120 }}>
-  <p>{text.askCode}</p>
-  <CodeSlots {code} round />
+<div class="code">
+  <div class="slots"><CodeSlots {code} /></div>
   <CodeField
     bind:this={field}
     bind:code
@@ -34,24 +32,16 @@
 <style>
   .code {
     position: relative;
-    font-size: calc(46 * var(--u));
+    display: grid;
+    justify-items: center;
+    padding: calc(6 * var(--u)) 0 calc(14 * var(--u));
   }
 
-  p {
-    margin: 0 0 calc(26 * var(--u));
-    font-size: max(16px, calc(26 * var(--u)));
-    font-weight: 500;
+  .slots {
+    zoom: 0.48;
   }
 
-  :global([data-layout~='phone']) {
-    .code {
-      font-size: calc(35 * var(--u));
-    }
-
-    p {
-      margin-bottom: calc(16 * var(--u));
-      font-size: max(15px, calc(21 * var(--u)));
-      font-weight: 600;
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .slots {
+    zoom: 1;
   }
 </style>

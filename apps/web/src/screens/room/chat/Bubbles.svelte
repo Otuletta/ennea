@@ -3,19 +3,16 @@
 
   import { rise } from '../../../components/transitions';
   import type { Room } from '../../../room/room.svelte';
+  import { penOf } from '../../../ropes/colors';
   import ReactionFace from './ReactionFace.svelte';
 
-  let { room }: { room: Room } = $props();
+  let { room, isInMatch }: { room: Room; isInMatch: boolean } = $props();
 </script>
 
-<div class="bubbles" aria-live="polite">
+<div class={['bubbles', { match: isInMatch }]} data-said={isInMatch} aria-live="polite">
   {#each room.talk.bubbles as { key, player, name, text, reaction } (key)}
-    <div
-      class={['bubble', { reaction }]}
-      animate:flip={{ duration: 240 }}
-      transition:rise={{ duration: 280 }}
-    >
-      <b style:color={room.teams.tintOfPlayer(player)}>{name}</b>
+    <div class="bubble" animate:flip={{ duration: 240 }} transition:rise={{ duration: 280 }}>
+      <b style:color={penOf(room.teams.colorOfPlayer(player))}>{name}</b>
       {#if reaction}<ReactionFace {reaction} />{:else}<p>{text}</p>{/if}
     </div>
   {/each}
@@ -25,83 +22,96 @@
   .bubbles {
     position: fixed;
     z-index: 3;
-    top: calc(106 * var(--u));
-    right: calc(64 * var(--u));
+    top: calc(132 * var(--u));
+    left: calc(50vw - 640 * var(--u));
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: calc(8 * var(--u));
-    max-width: max(230px, calc(290 * var(--u)));
+    max-width: calc(440 * var(--u));
     pointer-events: none;
   }
 
   .bubble {
-    padding: calc(10 * var(--u)) calc(18 * var(--u));
-    border-radius: calc(24 * var(--u));
-    background: var(--sheet-solid);
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px var(--hair),
-      0 calc(14 * var(--u)) calc(34 * var(--u)) var(--shade);
-  }
-
-  .reaction {
     display: flex;
-    align-items: center;
-    gap: calc(10 * var(--u));
-    font-size: max(26px, calc(34 * var(--u)));
+    align-items: baseline;
+    gap: 0.6em;
+    max-width: 100%;
+    padding: calc(9 * var(--u)) calc(22 * var(--u));
+    border-radius: calc(26 * var(--u));
+    background: var(--sheet);
+    box-shadow: 0 calc(8 * var(--u)) calc(26 * var(--u)) var(--shade);
+    font-size: max(14px, calc(20 * var(--u)));
+    line-height: 1.35;
   }
 
   b {
-    display: block;
-    font-size: max(12px, calc(15 * var(--u)));
-    font-weight: 650;
-    line-height: 1.3;
+    flex: none;
+    white-space: nowrap;
   }
 
   p {
-    display: -webkit-box;
+    min-width: 0;
     margin: 0;
     overflow: hidden;
-    font-size: max(14px, calc(18 * var(--u)));
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  :global([data-layout='tall']) .bubbles {
-    top: calc(92 * var(--u));
-    right: calc(28 * var(--u));
+  .match {
+    top: calc(50dvh - 420 * var(--u));
+    left: calc(50vw - 250 * var(--u));
+    align-items: center;
+    width: calc(680 * var(--u));
+    max-width: none;
   }
 
-  :global([data-layout~='phone']) {
-    .bubbles {
-      top: calc(var(--top) + var(--bar) + 4 * var(--u));
-      right: var(--right);
-      max-width: calc(300 * var(--u));
-    }
-
-    b {
-      font-size: max(12px, calc(17 * var(--u)));
-    }
-
-    p {
-      font-size: max(14px, calc(20 * var(--u)));
-    }
-  }
-
-  :global([data-layout~='phone']) .bubble:nth-last-child(n + 3) {
+  .match .bubble:not(:last-child) {
     display: none;
   }
 
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .bubbles {
+    top: calc(var(--top) + 2 * var(--u));
+    left: calc(76 * var(--u));
+    align-items: center;
+    width: calc(100vw - 140 * var(--u));
+    max-width: none;
+
+    & .bubble {
+      padding: calc(9 * var(--u)) calc(16 * var(--u));
+      font-size: max(14px, calc(15.5 * var(--u)));
+    }
+
+    & .bubble:not(:last-child) {
+      display: none;
+    }
+  }
+
   :global([data-layout~='turned']) .bubbles {
-    top: auto;
-    right: auto;
-    bottom: var(--bottom);
-    left: var(--left);
+    top: calc(68 * var(--u));
+    left: calc(50vw - 372 * var(--u));
     align-items: flex-start;
-    max-width: calc(220 * var(--u));
+    width: calc(176 * var(--u));
+
+    & .bubble {
+      flex-wrap: wrap;
+      gap: 0 0.5em;
+      padding: calc(8 * var(--u)) calc(14 * var(--u));
+      border-radius: calc(18 * var(--u));
+      font-size: max(13px, calc(14 * var(--u)));
+    }
+
+    & .bubble:not(:last-child) {
+      display: none;
+    }
+
+    & p {
+      display: -webkit-box;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
   }
 </style>

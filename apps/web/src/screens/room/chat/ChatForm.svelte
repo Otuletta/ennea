@@ -30,37 +30,37 @@
     {@attach focusWithKeyboard}
   />
   <button aria-label={text.send} title={text.send} disabled={disabled || !talk.draft.trim()}>
-    <Icon name="send" size={22} />
+    <Icon name="send" size={24} />
   </button>
 </form>
 
 <style>
   p {
     margin: 0;
-    font-size: max(13px, calc(16 * var(--u)));
-    text-align: center;
-    color: var(--amber);
+    font-size: max(13px, calc(18 * var(--u)));
+    line-height: 1.3;
+    color: var(--wrong);
   }
 
   form {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: calc(6 * var(--u));
     padding: calc(5 * var(--u));
-    border-radius: calc(40 * var(--u));
+    border-radius: 999px;
     background: var(--chip);
   }
 
   form:focus-within {
-    box-shadow: inset 0 0 0 1px var(--rule);
+    box-shadow: inset 0 0 0 2px var(--chosen-rim);
   }
 
   input {
     flex: 1;
     min-width: 0;
-    height: max(40px, calc(46 * var(--u)));
-    padding-left: calc(14 * var(--u));
-    font-size: max(16px, calc(18 * var(--u)));
+    height: max(44px, calc(56 * var(--u)));
+    padding-left: calc(20 * var(--u));
+    font-size: max(16px, calc(21 * var(--u)));
     outline: none;
     user-select: text;
     -webkit-user-select: text;
@@ -75,37 +75,31 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: max(40px, calc(46 * var(--u)));
-    height: max(40px, calc(46 * var(--u)));
+    width: max(44px, calc(56 * var(--u)));
+    height: max(44px, calc(56 * var(--u)));
     border-radius: 50%;
-    background: var(--lens);
-    color: var(--lens-ink);
+    background: var(--fill);
+    color: var(--on);
     transition:
-      transform 0.28s var(--bounce),
-      opacity 0.2s ease;
+      opacity 0.2s ease,
+      scale 0.2s ease;
   }
 
   button:disabled {
     background: none;
-    color: var(--soft);
+    color: inherit;
+    opacity: 0.5;
   }
 
   button:enabled:active {
-    transform: scale(0.92);
+    scale: 0.94;
   }
 
-  :global([data-layout~='phone']) {
-    input,
-    button {
-      height: max(44px, calc(60 * var(--u)));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) :is(input, button) {
+    height: 44px;
+  }
 
-    input {
-      font-size: max(16px, calc(21 * var(--u)));
-    }
-
-    button {
-      width: max(44px, calc(60 * var(--u)));
-    }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
+    width: 44px;
   }
 </style>

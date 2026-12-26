@@ -27,7 +27,7 @@ export interface News {
 export interface Target {
   player: PlayerId;
   name: string;
-  tint: string;
+  color: number;
   detail: string;
   isReachable: boolean;
 }
@@ -91,7 +91,7 @@ export class Arsenal {
           const hand = this.#hands.get(id);
           if (id === you || presence !== 'online' || !hand) return [];
           const reach = held === 'theft' ? this.#purseOf(hand) : this.#healthOf(hand, isMine);
-          return [{ player: id, name, tint: teams.tintOfPlayer(id), ...reach }];
+          return [{ player: id, name, color: teams.colorOfPlayer(id), ...reach }];
         }),
       )
       .sort((a, b) => Number(b.isReachable) - Number(a.isReachable));

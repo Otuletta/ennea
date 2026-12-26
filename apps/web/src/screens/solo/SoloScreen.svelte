@@ -10,6 +10,7 @@
   import { Replay } from '../../replay/replay.svelte';
   import { identity } from '../../room/identity.svelte';
   import { Opening } from '../../room/opening.svelte';
+  import { OWN_COLOR } from '../../room/teams';
   import { soloCommand } from '../../solo/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { challengeText } from '../../text';
@@ -54,7 +55,7 @@
 
   function openReview() {
     const { progress, stalls } = game.review();
-    const track = { id: 0, name: '', tint: 'var(--mine)', solves: progress, stalls };
+    const track = { id: 0, name: '', color: OWN_COLOR, solves: progress, stalls };
     transition('screen', () => (replay = new Replay(game.board, [track])));
   }
 

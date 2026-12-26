@@ -42,6 +42,7 @@
     height: 100dvh;
     overflow: clip;
     container-type: size;
+    isolation: isolate;
   }
 
   .picture {
@@ -149,7 +150,6 @@
 
     .actions > :global(button) {
       flex: 1 1 0;
-      min-width: 0;
     }
 
     .actions > :global(button.main) {

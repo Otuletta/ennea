@@ -3,6 +3,7 @@ import { CENTER } from '../play/cells';
 import { digitBehind } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 import { momentsIn, type Moment } from './moments';
+import { penOf, washOf } from '../ropes/colors';
 import { isStanding, type Solved, type Track } from './track';
 
 export const SPEEDS = [1, 2, 4, 8, 16];
@@ -10,12 +11,14 @@ const LONGEST_FRAME = 100;
 
 interface Options {
   sharesBoard?: boolean;
+  isWashed?: boolean;
   turn?: Solved | null;
 }
 
 export class Replay extends Play {
   readonly #givens: Square[];
   readonly #sharesBoard: boolean;
+  readonly #isWashed: boolean;
   readonly #turn: Solved | null;
   #frame = 0;
 
@@ -40,7 +43,7 @@ export class Replay extends Play {
   );
   readonly #shown = $derived.by(() => {
     return this.#visible
-      .flatMap(({ solves, tint }) => solves.map((solve) => ({ ...solve, tint })))
+      .flatMap(({ solves, color }) => solves.map((solve) => ({ ...solve, color })))
       .filter((solve) => isStanding(solve, this.at))
       .sort((a, b) => a.at - b.at);
   });
@@ -49,18 +52,19 @@ export class Replay extends Play {
     for (const { cell, digit } of this.#shown) board[cell] = { kind: 'filled', value: digit };
     return board;
   });
-  readonly #tints = $derived(new Map(this.#shown.map(({ cell, tint }) => [cell, tint])));
+  readonly #colors = $derived(new Map(this.#shown.map(({ cell, color }) => [cell, color])));
 
   constructor(
     board: Square[],
     tracks: Track[],
-    { sharesBoard = false, turn = null }: Options = {},
+    { sharesBoard = false, isWashed = false, turn = null }: Options = {},
   ) {
     super();
     this.#givens = board.map((square) =>
       square.kind === 'given' ? square : { kind: 'notes', value: [] },
     );
     this.#sharesBoard = sharesBoard;
+    this.#isWashed = isWashed;
     this.#turn = turn;
     this.tracks = tracks;
     this.watched = tracks[0]?.id ?? 0;
@@ -70,8 +74,14 @@ export class Replay extends Play {
     this.seek(this.duration);
   }
 
-  override tintOf(cell: number): string | null {
-    return this.#sharesBoard ? (this.#tints.get(cell) ?? null) : null;
+  override inkOf(cell: number): string | null {
+    const color = this.#colorOf(cell);
+    return color === null ? null : penOf(color);
+  }
+
+  override washOf(cell: number): string | null {
+    const color = this.#isWashed ? this.#colorOf(cell) : null;
+    return color === null ? null : washOf(color);
   }
 
   seek(at: number): void {
@@ -145,6 +155,10 @@ export class Replay extends Play {
     return this.hint && digitBehind(this.hint);
   }
 
+  #colorOf(cell: number): number | null {
+    return this.#sharesBoard ? (this.#colors.get(cell) ?? null) : null;
+  }
+
   #run(): void {
     if (this.at >= this.duration) this.seek(0);
     this.running = true;
@@ -161,8 +175,8 @@ export class Replay extends Play {
   }
 
   #celebrate(from: number): void {
-    for (const { at, cell, tint, award } of this.#shown) {
-      if (at > from && award) this.sparks.add({ kind: 'award', cell, tint, award });
+    for (const { at, cell, color, award } of this.#shown) {
+      if (at > from && award) this.sparks.add({ kind: 'award', cell, color, award });
     }
   }
 }

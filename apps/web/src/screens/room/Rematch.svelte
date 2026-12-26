@@ -13,7 +13,7 @@
 </script>
 
 <Pill
-  large
+  whole
   main={!room.wantsRematch}
   aria-pressed={room.wantsRematch}
   disabled={!room.canRepeat}

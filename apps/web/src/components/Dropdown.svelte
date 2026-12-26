@@ -6,12 +6,13 @@
   import Sheet from './Sheet.svelte';
   import { rise } from './transitions';
 
+  const MARGIN = 24;
+
   interface Props {
     shown: string;
     label: string;
     title: string;
     disabled?: boolean;
-    above?: boolean;
     toRight?: boolean;
     open?: boolean;
     children: Snippet;
@@ -22,7 +23,6 @@
     label,
     title,
     disabled = false,
-    above = false,
     toRight = false,
     open = $bindable(false),
     children,
@@ -32,6 +32,11 @@
   let trigger: HTMLButtonElement;
 
   const isSheet = $derived(layout.isPhone || layout.isTall);
+
+  function keepInside(popover: HTMLElement) {
+    const room = innerHeight - MARGIN - trigger.getBoundingClientRect().bottom;
+    popover.style.marginTop = `${Math.min(0, room - popover.offsetHeight)}px`;
+  }
 
   function closeFromOutside(event: PointerEvent) {
     if (open && !dropdown.contains(event.target as Node)) open = false;
@@ -68,7 +73,11 @@
   {#if open && isSheet}
     <Sheet {title} onclose={() => (open = false)}>{@render children()}</Sheet>
   {:else if open}
-    <div class={['popover', { above, right: toRight }]} transition:rise={{ duration: 200 }}>
+    <div
+      class={['popover', { right: toRight }]}
+      transition:rise={{ duration: 200 }}
+      {@attach keepInside}
+    >
       {@render children()}
     </div>
   {/if}
@@ -111,18 +120,13 @@
     top: calc(100% + 6 * var(--u));
     left: calc(-22 * var(--u));
     width: max(300px, calc(440 * var(--u)));
-    max-height: calc(560 * var(--u));
+    max-height: calc(100dvh - 48px);
     padding: calc(10 * var(--u));
     overflow-y: auto;
     scrollbar-width: none;
     border-radius: calc(36 * var(--u));
     background: var(--sheet);
     box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) var(--shade);
-  }
-
-  .above {
-    top: auto;
-    bottom: calc(100% + 6 * var(--u));
   }
 
   .right {

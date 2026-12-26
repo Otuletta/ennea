@@ -1,160 +1,208 @@
 <script lang="ts">
   import { LESSONS, type Technique } from '@sudoku/model';
-  import type { Snippet } from 'svelte';
 
-  import Icon from '../../components/Icon.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { learntLessons } from '../../lessons/learnt.svelte';
+  import { keepShown, ropeImage } from '../../ropes/images';
+  import Rope from '../../ropes/Rope.svelte';
   import { courseText } from '../../text';
-
-  const COLUMNS = 5;
-  const ROWS = Math.ceil((LESSONS.length + 1) / COLUMNS);
+  import { theme } from '../../theme/theme.svelte';
+  import { FLAT, UPRIGHT, columnOf, rowOf, stretchesOf } from './path';
 
   let { lesson = $bindable() }: { lesson: Technique } = $props();
 
-  const isComplete = $derived(learntLessons.next === null);
-  const reached = $derived(
-    learntLessons.next ? LESSONS.indexOf(learntLessons.next) : LESSONS.length,
-  );
+  const shape = $derived(layout.isStacked ? UPRIGHT : FLAT);
+  const tied = $derived(`path-tied-${shape.image}` as const);
+  const isTied = (index: number) => !learntLessons.has(LESSONS[index]!);
+  const stretches = $derived(stretchesOf(isTied, shape));
 
-  function placeOf(index: number): { row: number; column: number } {
-    const row = Math.floor(index / COLUMNS);
-    const along = index % COLUMNS;
-    return { row, column: row % 2 === 0 ? along : COLUMNS - 1 - along };
-  }
+  $effect(() => keepShown(tied));
 
-  function trailTo(last: number): string {
-    return Array.from({ length: last + 1 }, (_, index) => placeOf(index))
-      .map(({ row, column }) => `${column + 0.5},${row + 0.5}`)
-      .join(' ');
-  }
+  const units = (amount: number) => `calc(${amount.toFixed(3)} * var(--un))`;
+  const middleOf = (column: number) => (column - (shape.columns - 1) / 2) * shape.pitch.x;
 </script>
 
-{#snippet spot(index: number, content: Snippet)}
-  {const { row, column } = $derived(placeOf(index))}
-  <div class="spot" style:grid-area="{row + 1} / {column + 1}">{@render content()}</div>
-{/snippet}
-
-<div class="path" style:--rows={ROWS} style:--columns={COLUMNS}>
-  <svg viewBox="0 0 {COLUMNS} {ROWS}" preserveAspectRatio="none" aria-hidden="true">
-    <polyline points={trailTo(LESSONS.length)} />
-    <polyline class="walked" points={trailTo(reached)} />
-  </svg>
+<div
+  class={['path', shape.image]}
+  style:--pitch-x={shape.pitch.x}
+  style:--pitch-y={shape.pitch.y}
+  style:--width={units(shape.size.width)}
+  style:--height={units(shape.size.height)}
+>
+  <div
+    class="rope"
+    role="img"
+    aria-label={courseText.knots(LESSONS.length - learntLessons.count)}
+    style:left={units(-shape.origin.x)}
+    style:top={units(-shape.origin.y)}
+  >
+    <Rope name="path-{shape.image}" />
+    {#each stretches as { row, from, to } (`${row}-${from}`)}
+      {const before = $derived(from === 0 ? 0.8 : 0.2)}
+      {const after = $derived(to === shape.columns - 1 ? 0.8 : 0.2)}
+      {const left = $derived(shape.origin.x + middleOf(from) - shape.pitch.x / 2 - before)}
+      {const top = $derived(shape.origin.y + row * shape.pitch.y)}
+      <i
+        style:left={units(left)}
+        style:top={units(top)}
+        style:width={units((to - from + 1) * shape.pitch.x + before + after)}
+        style:background-image="url({ropeImage(tied, theme.painted)})"
+        style:background-position="{units(-left)}
+        calc(var(--above) - {units(top)})"
+      ></i>
+    {/each}
+  </div>
 
   {#each LESSONS as at, index (at)}
     {const isLearnt = $derived(learntLessons.has(at))}
-    {const isOpen = $derived(learntLessons.isOpen(at))}
-    {#snippet stage()}
-      <button
-        class={{ learnt: isLearnt, open: isOpen && !isLearnt }}
-        aria-label={courseText.state(at, isLearnt, isOpen)}
-        aria-pressed={at === lesson}
-        onclick={() => (lesson = at)}
-      >
-        {index + 1}
-      </button>
-    {/snippet}
-    {@render spot(index, stage)}
-  {/each}
-
-  {#snippet goal()}
-    <div
-      class={['goal', { learnt: isComplete }]}
-      role="img"
-      aria-label={courseText.goal(isComplete)}
+    <button
+      class={{ tied: !isLearnt }}
+      aria-label={courseText.state(at, isLearnt, learntLessons.isOpen(at))}
+      aria-pressed={at === lesson}
+      style:left={units(middleOf(columnOf(index, shape)))}
+      style:top={units(rowOf(index, shape) * shape.pitch.y)}
+      onclick={() => (lesson = at)}
     >
-      <Icon name="medal" size={34} />
-    </div>
-  {/snippet}
-  {@render spot(LESSONS.length, goal)}
+      <span>{index + 1}</span>
+    </button>
+  {/each}
 </div>
 
 <style>
   .path {
-    --fill: color-mix(in srgb, var(--sea) 92%, var(--ink));
+    --un: calc(35 * var(--u));
+    --above: calc(1.1 * var(--un));
+    --label: calc(38 * var(--u));
 
     position: absolute;
-    inset: calc(18 * var(--u));
-    display: grid;
-    grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--columns), minmax(0, 1fr));
+    top: calc(50cqh - 279 * var(--u));
+    left: calc(50cqw + 243 * var(--u));
   }
 
-  svg {
+  .rope {
     position: absolute;
-    inset: 0;
+    width: var(--width);
+    height: var(--height);
+  }
+
+  .rope > :global(img) {
     width: 100%;
     height: 100%;
-    fill: none;
-    stroke: var(--rule);
-    stroke-width: max(3px, calc(5 * var(--u)));
-    stroke-linejoin: round;
   }
 
-  polyline {
-    vector-effect: non-scaling-stroke;
+  i {
+    position: absolute;
+    height: calc(var(--pitch-y) * 0.74 * var(--un));
+    margin-top: calc(-1 * var(--above));
+    background-repeat: no-repeat;
+    background-size: var(--width) var(--height);
+    mask:
+      linear-gradient(
+        to right,
+        transparent,
+        #000 calc(0.45 * var(--un)) calc(100% - 0.45 * var(--un)),
+        transparent
+      ),
+      linear-gradient(transparent, #000 calc(0.3 * var(--un)) 72%, transparent);
+    mask-composite: intersect;
   }
 
-  .walked {
-    stroke: var(--mine);
+  button {
+    position: absolute;
+    width: calc(var(--pitch-x) * var(--un));
+    height: calc(var(--pitch-y) * 0.93 * var(--un));
+    margin: calc(-1.25 * var(--un)) 0 0 calc(var(--pitch-x) / -2 * var(--un));
+    pointer-events: auto;
   }
 
-  .spot {
-    position: relative;
+  span {
+    position: absolute;
+    top: calc(1.85 * var(--un));
+    left: 50%;
     display: grid;
     place-items: center;
-    container-type: size;
-  }
-
-  button,
-  .goal {
-    display: grid;
-    place-items: center;
-    width: min(72cqw, 72cqh);
-    height: min(72cqw, 72cqh);
-    border-radius: 50%;
-    background: var(--fill);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    color: var(--soft);
-    font-size: max(15px, calc(26 * var(--u)));
-    font-weight: 450;
+    min-width: calc(46 * var(--u));
+    height: var(--label);
+    padding: 0 calc(8 * var(--u));
+    border-radius: 999px;
+    font-size: max(13px, calc(25 * var(--u)));
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    translate: -50%;
     transition:
-      background 0.2s ease,
-      color 0.2s ease,
-      scale 0.2s ease;
+      background 0.25s ease,
+      color 0.25s ease;
   }
 
-  .open {
-    box-shadow: inset 0 0 0 2px var(--mine);
-    color: var(--mine);
-    font-weight: 650;
+  .tied span {
+    top: calc(3.05 * var(--un));
   }
 
-  .learnt {
-    background: var(--mine);
-    box-shadow: none;
-    color: var(--sky);
-    font-weight: 650;
-  }
-
-  .goal.learnt {
-    background: var(--amber);
-    color: var(--amber-ink);
-  }
-
-  button[aria-pressed='true'] {
-    background: var(--focus);
-    box-shadow: 0 0 0 max(3px, calc(5 * var(--u))) var(--focus-rim);
-    color: var(--focus-ink);
+  button:focus-visible {
+    outline-offset: calc(-6 * var(--u));
+    border-radius: calc(24 * var(--u));
   }
 
   @media (hover: hover) {
-    button:hover {
-      scale: 1.06;
+    button:hover span {
+      background: var(--chip);
     }
   }
 
-  :global([data-layout~='phone']) .path {
-    inset: calc(8 * var(--u));
+  button[aria-pressed='true'] span {
+    background: var(--fill);
+    color: var(--on);
+  }
+
+  .upright {
+    --un: min(
+      calc(24 * var(--u)),
+      calc((100cqh - var(--top) - var(--bottom) - max(322 * var(--u), 222px)) / 19.2)
+    );
+    --above: calc(0.85 * var(--un));
+    --label: max(18px, calc(21 * var(--u)));
+
+    top: calc(var(--top) + 82 * var(--u));
+    left: 50cqw;
+
+    & i {
+      height: calc(var(--pitch-y) * 0.93 * var(--un));
+    }
+
+    & button {
+      height: calc(var(--pitch-y) * var(--un));
+      margin-top: calc(-0.8 * var(--un));
+    }
+
+    & span {
+      top: calc(1.35 * var(--un));
+      min-width: calc(34 * var(--u));
+      padding: 0 calc(5 * var(--u));
+      font-size: max(13px, calc(15.5 * var(--u)));
+    }
+
+    & .tied span {
+      top: calc(2.42 * var(--un));
+    }
+  }
+
+  :global([data-layout='tall']) .upright {
+    --un: min(
+      calc(30 * var(--u)),
+      calc((100cqh - var(--top) - var(--bottom) - max(322 * var(--u), 222px)) / 19.2)
+    );
+  }
+
+  :global([data-layout~='turned']) .path {
+    --un: calc(19 * var(--u));
+    --label: calc(20 * var(--u));
+
+    top: calc(50cqh - 160 * var(--u));
+    left: calc(50cqw + 124 * var(--u));
+
+    & span {
+      min-width: calc(32 * var(--u));
+      font-size: max(13px, calc(15 * var(--u)));
+    }
   }
 </style>

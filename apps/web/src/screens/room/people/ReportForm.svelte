@@ -54,66 +54,73 @@
 <style>
   form {
     display: grid;
-    gap: calc(10 * var(--u));
-    padding: 0 calc(4 * var(--u)) calc(4 * var(--u));
+    gap: calc(16 * var(--u));
+  }
+
+  p {
+    margin: 0;
+    font-size: max(15px, calc(22 * var(--u)));
+    line-height: 1.4;
+  }
+
+  .failure {
+    color: var(--wrong);
   }
 
   fieldset {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(8 * var(--u));
+    display: grid;
+    gap: calc(4 * var(--u));
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
   }
 
   legend {
-    margin: 0 calc(10 * var(--u)) calc(8 * var(--u));
-    padding: 0;
-    font-size: max(13px, calc(17 * var(--u)));
-    line-height: 1.4;
+    padding: 0 0 calc(8 * var(--u));
+    font-size: max(14px, calc(21 * var(--u)));
     color: var(--soft);
   }
 
   label {
-    display: grid;
-    place-items: center;
-    min-height: max(40px, calc(44 * var(--u)));
-    padding: 0 calc(16 * var(--u));
-    border-radius: calc(30 * var(--u));
+    display: flex;
+    align-items: center;
+    min-height: max(44px, calc(52 * var(--u)));
+    padding: 0 calc(24 * var(--u));
+    border-radius: 999px;
     background: var(--chip);
-    font-size: max(14px, calc(17 * var(--u)));
-    font-weight: 550;
+    font-size: max(15px, calc(21 * var(--u)));
     cursor: pointer;
     transition:
       background 0.2s ease,
       color 0.2s ease;
   }
 
-  .picked {
-    background: var(--lens);
-    color: var(--lens-ink);
+  label:has(:focus-visible) {
+    outline: 2px solid var(--chosen-rim);
+    outline-offset: 2px;
   }
 
-  label:has(:focus-visible) {
-    outline: 2px solid var(--focus-rim);
-    outline-offset: 2px;
+  .picked {
+    background: var(--fill);
+    color: var(--on);
   }
 
   input {
     position: absolute;
     opacity: 0;
-    pointer-events: none;
   }
 
   textarea {
-    padding: calc(12 * var(--u)) calc(16 * var(--u));
+    box-sizing: border-box;
+    width: 100%;
+    padding: calc(16 * var(--u)) calc(24 * var(--u));
     border: 0;
-    border-radius: calc(24 * var(--u));
+    border-radius: calc(28 * var(--u));
     background: var(--chip);
     color: inherit;
     font: inherit;
-    font-size: max(16px, calc(18 * var(--u)));
+    font-size: max(16px, calc(21 * var(--u)));
     line-height: 1.35;
     outline: none;
     resize: none;
@@ -121,49 +128,22 @@
     -webkit-user-select: text;
   }
 
-  textarea:focus {
-    box-shadow: inset 0 0 0 1px var(--rule);
-  }
-
   textarea::placeholder {
     color: var(--soft);
     opacity: 1;
   }
 
-  p {
-    margin: calc(4 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
-    font-size: max(14px, calc(18 * var(--u)));
-    line-height: 1.4;
-    color: var(--soft);
-    text-wrap: pretty;
+  textarea:focus {
+    box-shadow: inset 0 0 0 2px var(--chosen-rim);
   }
 
-  .failure {
-    margin-block: 0;
-    color: var(--wrong);
-    user-select: text;
-    -webkit-user-select: text;
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) :is(form, p) {
+    gap: calc(12 * var(--u));
+    padding: 0 calc(10 * var(--u));
+    font-size: max(15px, calc(17 * var(--u)));
   }
 
-  :global([data-layout~='phone']) {
-    form {
-      gap: calc(14 * var(--u));
-      padding: 0 calc(14 * var(--u));
-      transition: margin-bottom 0.2s ease;
-    }
-
-    label,
-    legend {
-      font-size: max(14px, calc(20 * var(--u)));
-    }
-
-    p {
-      margin-inline: calc(22 * var(--u));
-      font-size: max(15px, calc(21 * var(--u)));
-    }
-
-    .failure {
-      margin-inline: calc(10 * var(--u));
-    }
+  :global([data-layout~='turned']) fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 </style>

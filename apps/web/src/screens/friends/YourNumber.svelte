@@ -1,102 +1,105 @@
 <script lang="ts">
   import Icon from '../../components/Icon.svelte';
-  import Pill from '../../components/Pill.svelte';
-  import ShareButton from '../../components/ShareButton.svelte';
   import { Sharing } from '../../components/sharing.svelte';
-  import { rise } from '../../components/transitions';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { addressOf } from '../../navigation/router.svelte';
   import { COPY_LABELS, text } from '../../text';
 
+  let { titled = false }: { titled?: boolean } = $props();
+
   const link = new Sharing();
 
   const number = $derived(friends.view?.number ?? '');
   const url = $derived(addressOf({ screen: 'friends', number }));
+  const label = $derived(layout.isPhone ? text.shareLink : text.copyLink);
+
+  function share() {
+    if (layout.isPhone) void link.share({ title: text.addMe, url });
+    else void link.copy(url);
+  }
 </script>
 
 {#if number}
-  <section in:rise|global={{ delay: 120 }}>
-    <div>
-      <h2>{text.yourNumber}</h2>
-      <output aria-label={number}>
-        {#each number.match(/.{3}/g) as group, index (index)}<span>{group}</span>{/each}
-      </output>
-    </div>
-    {#if layout.isPhone}
-      <ShareButton
-        isCopied={link.state === 'done'}
-        onshare={() => link.share({ title: text.addMe, url })}
-      />
-    {:else}
-      <Pill onclick={() => link.copy(url)}>
-        <Icon name={link.state === 'done' ? 'check' : 'link'} size={22} />
-        <span aria-live="polite">
-          {link.state === 'idle' ? text.copyLink : COPY_LABELS[link.state]}
-        </span>
-      </Pill>
-    {/if}
-  </section>
+  <div class={['yours', { titled }]}>
+    {#if titled}<h2>{text.yourNumber}</h2>{/if}
+    <output aria-label={number}>{number.match(/.{3}/g)?.join(' ')}</output>
+    <button aria-label={label} title={label} onclick={share}>
+      <Icon name={link.state === 'done' ? 'check' : layout.isPhone ? 'share' : 'link'} size={28} />
+    </button>
+    <span aria-live="polite">{link.state === 'idle' ? '' : COPY_LABELS[link.state]}</span>
+  </div>
 {/if}
 
 <style>
-  section {
+  .yours {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: calc(22 * var(--u));
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: max(16px, calc(19 * var(--u)));
+  }
+
+  .titled {
+    margin-top: calc(18 * var(--u));
+    font-size: calc(34 * var(--u));
   }
 
   h2 {
-    margin: 0 0 calc(6 * var(--u));
-    font-size: max(13px, calc(16 * var(--u)));
-    font-weight: inherit;
-    text-align: right;
+    flex-basis: 100%;
+    margin: 0;
+    font-size: max(13px, calc(22 * var(--u)));
+    line-height: 1.2;
     color: var(--soft);
   }
 
   output {
-    display: flex;
-    gap: 0.3em;
-    font-size: calc(46 * var(--u));
-    font-weight: 300;
-    line-height: 1.1;
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    white-space: nowrap;
     user-select: all;
     -webkit-user-select: all;
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    section {
-      flex: 1;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
+  button {
+    display: grid;
+    place-items: center;
+    width: max(44px, calc(54 * var(--u)));
+    height: max(44px, calc(54 * var(--u)));
+    border-radius: 50%;
+    transition: background 0.2s ease;
+  }
 
-    h2 {
-      text-align: left;
+  @media (hover: hover) {
+    button:hover {
+      background: var(--chip);
     }
   }
 
-  :global([data-layout~='upright']) {
-    section {
-      margin-top: calc(16 * var(--u));
-      padding: 0 calc(5 * var(--u)) 0 calc(15 * var(--u));
-    }
+  span {
+    font-size: max(13px, calc(20 * var(--u)));
+    color: var(--soft);
+  }
 
-    output {
-      font-size: calc(48 * var(--u));
+  .yours:not(.titled) span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .titled {
+    margin-top: calc(10 * var(--u));
+    font-size: calc(24 * var(--u));
+
+    & h2 {
+      font-size: max(13px, calc(15 * var(--u)));
     }
   }
 
-  :global([data-layout~='turned']) {
-    section {
-      gap: calc(12 * var(--u));
-    }
+  :global([data-layout~='turned']) .titled {
+    margin-top: calc(6 * var(--u));
+    font-size: calc(22 * var(--u));
 
-    output {
-      font-size: calc(36 * var(--u));
+    & h2 {
+      font-size: max(12px, calc(14 * var(--u)));
     }
   }
 </style>

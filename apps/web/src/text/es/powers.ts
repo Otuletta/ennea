@@ -46,6 +46,9 @@ export const RESCUE: Description = {
 export const powersText = {
   powers: 'Poderes',
   withPowers: (name: string) => `${name}, con poderes`,
+  on: 'Con poderes',
+  off: 'Sin poderes',
+  offDetail: 'Un fallo solo te congela unos segundos.',
   settingDetail: 'Al fallar te toca un castigo. Con 8 aciertos seguidos ganas un poder.',
   inThisGame: 'En esta partida',
   hazards: 'Al fallar',
@@ -58,7 +61,7 @@ export const powersText = {
   charge: (charge: number, needed: number) => `${charge} de ${needed} aciertos`,
   chargeShort: (charge: number, needed: number) => `${charge}/${needed}`,
   use: (name: string) => `Usar ${name}`,
-  about: 'Ver los poderes de esta partida',
+  about: 'Ver los poderes',
   armed: (name: string) => `${name} en marcha`,
   armedAlready: 'Ya tienes uno en marcha.',
   pickEmptyCell: 'Elige antes una casilla vacía.',

@@ -2,8 +2,8 @@
   import { FRIEND_NUMBER_LENGTH } from '@sudoku/model';
 
   import CodeField from '../../components/CodeField.svelte';
+  import CodeKeys from '../../components/CodeKeys.svelte';
   import CodeSlots from '../../components/CodeSlots.svelte';
-  import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
   import { text } from '../../text';
   import type { FriendDesk } from './friend-desk.svelte';
@@ -23,52 +23,54 @@
 
 <svelte:window onkeydown={type} />
 
-<div class="add" role="status" in:rise>
-  <h2>{text.theirNumber}</h2>
-  <CodeSlots code={desk.entry.code} length={FRIEND_NUMBER_LENGTH} grouped />
-  {#if !layout.isPhone}
-    <CodeField
-      bind:code={desk.entry.code}
-      length={FRIEND_NUMBER_LENGTH}
-      aria-label={text.theirNumber}
-      onkeydown={submit}
-      {@attach (field: HTMLElement) => field.focus()}
-    />
-  {/if}
+<div class="add">
+  <div class="number" role="status">
+    <CodeSlots code={desk.entry.code} length={FRIEND_NUMBER_LENGTH} />
+    {#if !layout.isPhone}
+      <CodeField
+        bind:code={desk.entry.code}
+        length={FRIEND_NUMBER_LENGTH}
+        aria-label={text.theirNumber}
+        onkeydown={submit}
+        {@attach (field: HTMLElement) => field.focus()}
+      />
+    {/if}
+  </div>
+  <CodeKeys onpress={(digit) => desk.entry.type(digit)} onerase={() => desk.entry.erase()} />
 </div>
 
 <style>
   .add {
     position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    top: 50%;
+    right: 0;
+    display: grid;
     gap: calc(34 * var(--u));
-    font-size: calc(39 * var(--u));
+    width: calc(700 * var(--u));
+    translate: 0 -50%;
   }
 
-  .add :global(.next) {
-    background: var(--lens);
+  .number {
+    position: relative;
+    justify-self: center;
   }
 
-  h2 {
-    margin: 0;
-    font-size: calc(52 * var(--u));
-    font-weight: 300;
-    line-height: 1.12;
-    letter-spacing: -0.02em;
-  }
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .add {
+    position: static;
+    flex: 1;
+    grid-template-rows: 1fr auto;
+    gap: 0;
+    min-height: 0;
+    width: auto;
+    translate: none;
 
-  :global([data-layout~='phone']) {
-    .add {
-      gap: calc(22 * var(--u));
-      font-size: calc(28.5 * var(--u));
+    & .number {
+      align-self: center;
     }
+  }
 
-    h2 {
-      font-size: calc(42 * var(--u));
-    }
+  :global([data-layout~='turned']) .add {
+    gap: calc(26 * var(--u));
+    width: calc(384 * var(--u));
   }
 </style>

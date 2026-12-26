@@ -10,7 +10,7 @@ export interface Solved extends Progress {
 export interface Track {
   id: number;
   name: string;
-  tint: string;
+  color: number;
   solves: Solved[];
   stalls: Stall[];
 }

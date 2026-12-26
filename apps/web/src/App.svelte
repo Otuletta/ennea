@@ -17,6 +17,8 @@
   import CourseScreen from './screens/lessons/CourseScreen.svelte';
   import LessonScreen from './screens/lessons/LessonScreen.svelte';
   import RoomScreen from './screens/room/RoomScreen.svelte';
+  import Records from './screens/records/Records.svelte';
+  import Settings from './screens/settings/Settings.svelte';
   import SoloScreen from './screens/solo/SoloScreen.svelte';
   import { currentGame } from './solo/current-game.svelte';
   import { text } from './text';
@@ -66,9 +68,13 @@
 {:else if route.screen === 'recorded'}
   <RecordedScreen />
 {:else if route.screen === 'online' || route.screen === 'search'}
-  <Online isSearching={route.screen === 'search'} />
+  <Online />
 {:else if route.screen === 'friends'}
   <Friends number={route.number} />
+{:else if route.screen === 'records'}
+  <Records />
+{:else if route.screen === 'settings'}
+  <Settings />
 {:else if route.screen === 'account'}
   <AccountScreen />
 {:else if route.screen === 'privacy'}

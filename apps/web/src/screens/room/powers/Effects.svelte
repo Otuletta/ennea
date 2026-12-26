@@ -13,7 +13,7 @@
 
   $effect(() => {
     if (prefersReducedMotion.current) return;
-    const opened = new Stage(canvas, () => paletteFor(theme.painted === 'dark'));
+    const opened = new Stage(canvas, () => paletteFor(theme.painted));
     stage = opened;
     const stop = arsenal.cues.listen((cue) => opened.play(cue));
     return () => {
@@ -25,11 +25,9 @@
 
   const isBurning = $derived(isPlaying && arsenal.trouble?.type === 'burn');
   const hasFever = $derived(isPlaying && arsenal.feverLeft > 0);
-  const fuse = $derived(isPlaying ? arsenal.bomb : null);
 
   $effect(() => stage?.keepBurning(isBurning));
   $effect(() => stage?.keepFever(hasFever));
-  $effect(() => stage?.keepFuse(fuse));
 </script>
 
 <canvas bind:this={canvas} aria-hidden="true"></canvas>

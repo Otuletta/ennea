@@ -4,18 +4,15 @@
   import type { Person } from '@sudoku/model';
 
   import { account } from '../../account/account.svelte';
-  import AccountButton from '../../components/AccountButton.svelte';
-  import CodeKeys from '../../components/CodeKeys.svelte';
-  import Logo from '../../components/Logo.svelte';
-  import Panel from '../../components/Panel.svelte';
+  import Frame from '../../components/Frame.svelte';
   import RoundButton from '../../components/RoundButton.svelte';
-  import Scene from '../../components/Scene.svelte';
-  import ThemeButton from '../../components/ThemeButton.svelte';
+  import Title from '../../components/Title.svelte';
   import { friends } from '../../friends/friends.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
+  import Entrance from '../../ropes/Entrance.svelte';
   import { text, weekText } from '../../text';
   import AccountGate from './AccountGate.svelte';
   import AddFriend from './AddFriend.svelte';
@@ -31,8 +28,17 @@
   const opening = new Opening();
 
   const isMember = $derived(account.profile !== null);
+  const isResting = $derived(desk.step === 'list' || desk.step === 'week');
+  const isLonely = $derived(
+    desk.step === 'list' && friends.view !== null && friends.people.length === 0,
+  );
   const problem = $derived(opening.hasFailed ? text.notOpened : desk.problem);
-  const advice = $derived((isMember && desk.message) || text.friendsAdvice);
+  const detail = $derived(problem || desk.message || (isLonely ? text.addAdvice : ''));
+  const title = $derived.by(() => {
+    if (desk.step === 'adding') return text.addFriend;
+    if (desk.step === 'week') return weekText.title;
+    return isLonely ? text.noFriends : text.friends;
+  });
 
   $effect.pre(() => {
     if (number) untrack(() => desk.add(number));
@@ -51,42 +57,44 @@
   }
 </script>
 
-<Scene fluid>
-  {#snippet mark()}<Logo />{/snippet}
+{#if !isMember}
+  <AccountGate advice={number ? text.linkNeedsAccount : text.friendsNeedAccount} />
+{:else}
+  <Frame>
+    {#snippet picture()}
+      {#if isLonely}<div style:--lift={40}><Entrance /></div>{/if}
+    {/snippet}
 
-  {#snippet panel()}
-    <Panel hero={isMember && desk.step === 'week' ? weekText.title : text.friends} size="large">
-      <div role={problem ? 'alert' : undefined}>{problem || advice}</div>
-    </Panel>
-  {/snippet}
+    {#snippet corner()}
+      {#if layout.isStacked && isResting}
+        {#if !isLonely}<YourNumber />{/if}
+      {:else if layout.isStacked}
+        <RoundButton icon="close" label={text.back} onclick={() => desk.back()} />
+      {/if}
+    {/snippet}
 
-  {#snippet slab()}
-    {#if isMember && desk.step === 'adding'}
+    <div class={{ adding: desk.step === 'adding' }}>
+      <Title {title} {detail} isAlert={problem !== ''} small>
+        {#if isResting && (isLonely || !layout.isStacked)}<YourNumber titled />{/if}
+      </Title>
+    </div>
+
+    {#if desk.step === 'adding'}
       <AddFriend {desk} />
-    {:else if isMember && desk.step === 'week'}
+    {:else if desk.step === 'week'}
       <WeekTable week={desk.week} />
-    {:else if isMember}
+    {:else if !isLonely}
       <FriendList {desk} isOpening={opening.isBusy} oninvite={invite} />
-    {:else if account.status !== 'loading'}
-      <AccountGate advice={number ? text.linkNeedsAccount : text.friendsNeedAccount} />
     {/if}
-  {/snippet}
 
-  {#snippet deck()}
-    {#if isMember}<FriendActions {desk} isOpening={opening.isBusy} oninvite={invite} />{/if}
-  {/snippet}
+    {#snippet actions()}
+      <FriendActions {desk} isOpening={opening.isBusy} oninvite={invite} />
+    {/snippet}
+  </Frame>
+{/if}
 
-  {#snippet side()}
-    {#if isMember && layout.isPhone && desk.step === 'adding'}
-      <CodeKeys around={625} onpress={(digit) => desk.entry.type(digit)} />
-    {:else if isMember}
-      <YourNumber />
-    {/if}
-  {/snippet}
-
-  {#snippet corner()}
-    <RoundButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
-    <AccountButton />
-    <ThemeButton />
-  {/snippet}
-</Scene>
+<style>
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .adding {
+    padding-top: calc(16 * var(--u));
+  }
+</style>

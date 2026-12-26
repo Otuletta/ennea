@@ -1,47 +1,32 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-
   import { dissolve, land } from '../../components/transitions';
   import { text } from '../../text';
 
-  let { milliseconds, children }: { milliseconds: number; children?: Snippet } = $props();
+  let { milliseconds }: { milliseconds: number } = $props();
 
   const seconds = $derived(Math.max(1, Math.ceil(milliseconds / 1000)));
 </script>
 
-<div class={['countdown', { shared: children }]}>
-  <div class="number" role="timer" aria-label={text.startsIn(seconds)}>
-    {#key seconds}
-      <span in:land={{ duration: 620 }} out:dissolve={{ duration: 320 }}>{seconds}</span>
-    {/key}
-  </div>
-  {@render children?.()}
+<div role="timer" aria-label={text.startsIn(seconds)}>
+  {#key seconds}
+    <span in:land={{ duration: 620 }} out:dissolve={{ duration: 320 }}>{seconds}</span>
+  {/key}
 </div>
 
 <style>
-  .countdown {
+  div {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: calc(30 * var(--u));
-  }
-
-  .number {
+    inset: calc(100% / 3);
     display: grid;
     place-items: center;
+    border-radius: calc(0.3 * var(--b));
+    background: var(--ground);
   }
 
   span {
     grid-area: 1 / 1;
-    font-size: calc(330 * var(--u));
-    font-weight: 150;
+    font-size: calc(2.5 * var(--b));
     line-height: 1;
-    text-shadow: var(--glow);
-  }
-
-  .shared span {
-    font-size: calc(170 * var(--u));
+    letter-spacing: -0.03em;
   }
 </style>

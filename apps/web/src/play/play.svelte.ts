@@ -51,7 +51,7 @@ export abstract class Play {
 
   abstract fillNotes(): void;
 
-  tintOf(_cell: number): string | null {
+  inkOf(_cell: number): string | null {
     return null;
   }
 

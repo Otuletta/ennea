@@ -25,8 +25,15 @@
   --mine: #efb994;
   --wrong: #ffb3bc;
   --coral: #d79a85;
-  --frost: rgb(208 224 234 / 0.3);
-  --night: rgb(12 18 24 / 0.62);
+  --night: rgb(6 10 13 / 0.78);
+  --ice: rgb(96 128 146 / 0.66);
+  --rime: rgb(201 221 232 / 0.5);
+  --crack: #cfe1ea;
+  --cloud: #4a5c68;
+  --cloud-lit: #6b7f8b;
+  --sand: #cdbb90;
+  --ember: #cb9476;
+  --flame: #df8560;
   --wash-strength: 50%;
 
   --tint-0: #cd8c78;
@@ -86,8 +93,15 @@
   --mine: #883f2c;
   --wrong: #921f3c;
   --coral: #c78674;
-  --frost: rgb(255 255 255 / 0.6);
-  --night: rgb(27 53 75 / 0.42);
+  --night: rgb(24 42 56 / 0.7);
+  --ice: rgb(205 224 235 / 0.8);
+  --rime: rgb(255 255 255 / 0.9);
+  --crack: #7d98a8;
+  --cloud: #dbe5eb;
+  --cloud-lit: #f8fbfc;
+  --sand: #ecd49f;
+  --ember: #ecb393;
+  --flame: #df8560;
   --wash-strength: 62%;
 
   --tint-0: #e8a28c;

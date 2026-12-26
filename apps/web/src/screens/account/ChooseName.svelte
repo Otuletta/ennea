@@ -4,15 +4,12 @@
   import { LONGEST_NAME } from '@sudoku/model';
 
   import { account } from '../../account/account.svelte';
-  import Actions from '../../components/Actions.svelte';
+  import Field from '../../components/Field.svelte';
   import Pill from '../../components/Pill.svelte';
   import { text } from '../../text';
-  import Entrance from './Entrance.svelte';
-  import Question from './Question.svelte';
+  import AccountFrame from './AccountFrame.svelte';
 
   let { suggestion }: { suggestion: string } = $props();
-
-  const FORM = 'name-form';
 
   let name = $state(untrack(() => suggestion));
   let isBusy = $state(false);
@@ -20,7 +17,8 @@
 
   const isValid = $derived(name.trim().length > 0);
 
-  async function choose() {
+  async function choose(event: SubmitEvent) {
+    event.preventDefault();
     if (!isValid || isBusy) return;
     isBusy = true;
     failed = false;
@@ -34,25 +32,27 @@
   }
 </script>
 
-<Entrance hero={text.hello} writing>
-  {#snippet status()}
-    <div role={failed ? 'alert' : undefined}>{failed ? text.notOpened : text.whoSeesName}</div>
-  {/snippet}
+<AccountFrame
+  title={text.hello}
+  detail={failed ? text.notOpened : `${text.chooseName} ${text.whoSeesName}`}
+  isAlert={failed}
+>
+  <form onsubmit={choose}>
+    <Field
+      aria-label={text.chooseName}
+      placeholder={text.yourName}
+      maxlength={LONGEST_NAME}
+      autocomplete="nickname"
+      focused
+      required
+      bind:value={name}
+    />
+    <Pill main disabled={!isValid || isBusy} type="submit">{text.useName}</Pill>
+  </form>
+</AccountFrame>
 
-  <Question
-    form={FORM}
-    question={text.chooseName}
-    maxlength={LONGEST_NAME}
-    autocomplete="nickname"
-    bind:value={name}
-    onanswer={choose}
-  />
-
-  {#snippet deck()}
-    <Actions>
-      <Pill large main={isValid} disabled={!isValid || isBusy} type="submit" form={FORM}>
-        {text.useName}
-      </Pill>
-    </Actions>
-  {/snippet}
-</Entrance>
+<style>
+  form {
+    display: contents;
+  }
+</style>

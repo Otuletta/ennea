@@ -44,7 +44,7 @@
   <div class="rope"><Rope name="end-flat" /></div>
   <div
     bind:this={rail}
-    class="rail"
+    class="track"
     role="slider"
     tabindex="0"
     aria-label={text.timeline}
@@ -85,7 +85,7 @@
     translate: 0 -50%;
   }
 
-  .rail {
+  .track {
     position: relative;
     height: 100%;
     cursor: pointer;
@@ -93,7 +93,7 @@
     touch-action: none;
   }
 
-  .rail::before {
+  .track::before {
     content: '';
     position: absolute;
     inset: 0 calc(-1 * var(--reach));
@@ -125,7 +125,7 @@
     translate: -50% -50%;
   }
 
-  .rail:focus-visible span {
+  .track:focus-visible span {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }

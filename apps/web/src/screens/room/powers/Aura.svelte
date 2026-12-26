@@ -1,77 +1,93 @@
 <script lang="ts">
-  import { fade } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { fade, scale } from 'svelte/transition';
 
   import type { Arsenal } from '../../../room/arsenal.svelte';
+  import Rope from '../../../ropes/Rope.svelte';
 
   let { arsenal }: { arsenal: Arsenal } = $props();
 
-  const auras = $derived([
-    ...(arsenal.feverLeft > 0 ? ['fever'] : []),
-    ...arsenal.armed.filter((boost) => boost !== 'domino'),
-  ]);
+  const isShielded = $derived(arsenal.armed.includes('shield'));
+  const isMirrored = $derived(arsenal.armed.includes('mirror'));
+
+  function lay(_: Element) {
+    return {
+      duration: prefersReducedMotion.current ? 0 : 1_300,
+      easing: cubicOut,
+      css: (t: number) => `clip-path: inset(${(1 - t) * 100}% 0 0 0)`,
+    };
+  }
 </script>
 
-{#each auras as aura, index (aura)}
-  <div
-    class={['aura', aura]}
-    aria-hidden="true"
-    style:--inset={index}
-    transition:fade={{ duration: 420 }}
-  ></div>
-{/each}
+{#if arsenal.feverLeft > 0}
+  <div class="fever" aria-hidden="true" transition:fade={{ duration: 800 }}></div>
+{/if}
+{#if isShielded}
+  <div class="shield" in:lay out:scale={{ start: 1.06, duration: 700 }}><Rope name="ring" /></div>
+{/if}
+{#if isMirrored}
+  <div class="mirror" aria-hidden="true" transition:fade={{ duration: 420 }}><i></i></div>
+{/if}
 
 <style>
-  @property --turn {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 0deg;
-  }
-
-  .aura {
-    --width: calc(4 * var(--u));
-
+  div {
     position: absolute;
-    inset: calc(var(--inset) * 6 * var(--u));
-    padding: var(--width);
-    border-radius: calc((40 - var(--inset) * 6) * var(--u));
-    background: conic-gradient(
-      from var(--turn),
-      var(--dim),
-      var(--glare) 12%,
-      var(--dim) 26% 50%,
-      var(--glare) 62%,
-      var(--dim) 76%
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
     pointer-events: none;
-    animation: turn 3.4s linear infinite;
-  }
-
-  .shield {
-    --glare: var(--mine);
-    --dim: color-mix(in srgb, var(--mine) 34%, transparent);
-  }
-
-  .mirror {
-    --glare: var(--lens);
-    --dim: color-mix(in srgb, var(--rest) 40%, transparent);
-
-    animation-direction: reverse;
   }
 
   .fever {
-    --width: calc(6 * var(--u));
-    --glare: var(--gold);
-    --dim: var(--fire);
-
-    animation-duration: 1.3s;
+    z-index: -1;
+    inset: calc(-0.34 * var(--b));
+    border-radius: calc(0.6 * var(--b));
+    background: var(--ember);
+    filter: blur(calc(0.17 * var(--b)));
+    animation: breathe 2.6s ease-in-out infinite;
   }
 
-  @keyframes turn {
+  .shield {
+    inset: -9%;
+  }
+
+  .shield > :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .mirror {
+    inset: 0;
+    overflow: hidden;
+    border-radius: calc(0.2 * var(--b));
+  }
+
+  i {
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 46%;
+    background: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in srgb, var(--rime) 60%, transparent) 45%,
+      color-mix(in srgb, var(--rime) 26%, transparent) 60%,
+      transparent
+    );
+    animation: gleam 4.6s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes gleam {
+    from {
+      transform: translateX(-130%) skewX(-18deg);
+    }
+
+    34%,
     to {
-      --turn: 1turn;
+      transform: translateX(330%) skewX(-18deg);
     }
   }
 </style>

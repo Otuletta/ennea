@@ -24,7 +24,7 @@ import { MOST_PLAYERS, MOST_STRANGERS, TRAITS } from './modes';
 import { People } from './people.svelte';
 import { ServerClock } from './server-clock';
 import { Talk } from './talk.svelte';
-import { Teams } from './teams';
+import { OWN_COLOR, Teams } from './teams';
 
 export type PowersView = 'deck' | 'target';
 export type RoomEnd = 'missing' | 'full' | 'started' | 'replaced' | 'kicked' | 'left' | 'failed';
@@ -171,9 +171,9 @@ export class Room implements MatchLink {
     if (this.freeTeam !== undefined) this.joinTeam(this.freeTeam);
   }
 
-  tintOf({ id, team }: Player): string | undefined {
+  colorOf({ id, team }: Player): number {
     const areSides = TRAITS[this.settings.mode].hasRivals;
-    return areSides ? this.teams.of(team)?.tint : this.teams.tintOfPlayer(id);
+    return areSides ? (this.teams.of(team)?.color ?? OWN_COLOR) : this.teams.colorOfPlayer(id);
   }
 
   passHost(player: PlayerId): void {
@@ -209,7 +209,10 @@ export class Room implements MatchLink {
       this.powers = null;
       return;
     }
-    const view = usage === 'aiming' ? 'target' : 'deck';
+    this.showPowers(usage === 'aiming' ? 'target' : 'deck');
+  }
+
+  showPowers(view: PowersView): void {
     this.talk.close();
     this.people.close();
     this.powers = this.powers === view ? null : view;

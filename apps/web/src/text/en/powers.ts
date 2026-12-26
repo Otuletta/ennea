@@ -44,6 +44,9 @@ export const RESCUE: typeof es.RESCUE = {
 export const powersText: typeof es.powersText = {
   powers: 'Powers',
   withPowers: (name) => `${name}, with powers`,
+  on: 'With powers',
+  off: 'No powers',
+  offDetail: 'A mistake only freezes you for a few seconds.',
   settingDetail: 'A mistake brings a punishment. 8 correct digits in a row earn a power.',
   inThisGame: 'In this game',
   hazards: 'For a mistake',
@@ -56,7 +59,7 @@ export const powersText: typeof es.powersText = {
   charge: (charge, needed) => `${charge} of ${needed} correct`,
   chargeShort: (charge, needed) => `${charge}/${needed}`,
   use: (name) => `Use ${name}`,
-  about: 'See the powers of this game',
+  about: 'See the powers',
   armed: (name) => `${name} is on`,
   armedAlready: 'You already have one on.',
   pickEmptyCell: 'Choose an empty cell first.',

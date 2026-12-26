@@ -1,8 +1,7 @@
 import { EXERCISES, LESSONS, type Technique } from '@sudoku/model';
 
 import type * as es from '../es';
-import { levelOf, stageOf } from '../stages';
-import { LEVELS } from './general';
+import { stageOf } from '../stages';
 import { techniqueName } from './lessons';
 
 const SUMMARIES: Partial<Record<Technique, string>> = {
@@ -39,28 +38,29 @@ const total = LESSONS.length;
 
 export const courseText: typeof es.courseText = {
   learn: 'Learn',
-  title: 'Path',
+  backToPath: 'Back to the path',
   progress: (learnt) =>
     learnt === total
       ? `You know all ${total} techniques.`
       : `You know ${learnt} of ${total} techniques.`,
-  howItWorks: 'Each stage teaches one technique and opens the next.',
-  goal: (isWon) => (isWon ? 'Path complete' : 'End of the path'),
+  learntOf: (learnt) => `${learnt} of ${total}`,
+  knots: (left) => {
+    if (left === 0) return 'Path complete';
+    return left === 1 ? 'One knot left to untie' : `${left} knots left to untie`;
+  },
 
   name: (lesson) => LONGER_NAMES[lesson] ?? techniqueName(lesson),
   summary: (lesson) => SUMMARIES[lesson] ?? '',
-  stage: (lesson) =>
-    `Stage ${stageOf(lesson)} of ${total}, ${LEVELS[levelOf(lesson)].toLowerCase()}`,
   state: (lesson, isLearnt, isOpen) => {
     const state = isLearnt ? 'learned' : isOpen ? 'open' : 'locked';
     return `Stage ${stageOf(lesson)}, ${courseText.name(lesson)}, ${state}`;
   },
 
-  start: (stage) => `Start stage ${stage}`,
-  repeat: (stage) => `Repeat stage ${stage}`,
+  start: 'Start',
+  repeat: 'Repeat',
+  open: (stage, isLearnt) => `${isLearnt ? 'Repeat' : 'Start'} stage ${stage}`,
   locked: (stage) => `Finish stage ${stage - 1} first`,
 
-  example: 'Look',
   count: (proven) => `${proven}/${EXERCISES}`,
   task: 'Use it to place a digit.',
   skip: 'I know it',
@@ -74,12 +74,15 @@ export const courseText: typeof es.courseText = {
   hintSeen: { title: 'That is how', body: 'With a hint it does not count. Try another.' },
   missed: { title: 'Not there', body: 'See how it goes or try another.' },
   strayed: { title: 'Almost', body: 'It is right, but it takes another technique.' },
-  proven: (proven) => ({ title: 'That is it', body: `${proven} of ${EXERCISES} done.` }),
+  proven: (proven) => ({
+    title: 'That is it',
+    body: `${proven} of ${EXERCISES} done. Each one unties a knot.`,
+  }),
   learnt: (lesson) => ({
     title: 'Learned',
     body:
       stageOf(lesson) === total
-        ? 'That was the last one. You have finished the path.'
-        : `Stage ${stageOf(lesson) + 1} is open.`,
+        ? 'That was the last one. The whole rope is free.'
+        : `The rope is free. Stage ${stageOf(lesson) + 1} is open.`,
   }),
 };
