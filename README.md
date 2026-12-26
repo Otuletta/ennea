@@ -68,7 +68,7 @@ Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minut
 
 Before starting, the player chooses a level and how many mistakes end the game: 1, 3, 5, 10 or no limit. Three hints explain the next step. Notes can be taken by hand or filled in all at once with every digit that fits, and any move can be undone and redone.
 
-The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, which is kept on the device, and the result can be shared without giving the puzzle away.
+The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, which is kept on the device or, after signing in, in the account, and the result can be shared without giving the puzzle away.
 
 ## Multiplayer
 
