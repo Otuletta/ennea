@@ -7,7 +7,9 @@ import { mount } from 'svelte';
 import { account } from './account/account.svelte';
 import App from './App.svelte';
 import { loadEngine } from './engine';
+import { sound } from './sound/sound.svelte';
 
+sound.start();
 void account.load();
 await loadEngine();
 

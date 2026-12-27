@@ -5,12 +5,15 @@
   import { layout } from '../layout/layout.svelte';
   import { router } from '../navigation/router.svelte';
   import { tintOf } from '../room/colors';
+  import { sound } from '../sound/sound.svelte';
   import { text } from '../text';
   import Figures from './Figures.svelte';
   import { initialOf } from './glyphs';
   import { rise } from './transitions';
 
   let { invitation }: { invitation: Invitation } = $props();
+
+  $effect(() => sound.play('join'));
 
   function refuse() {
     friends.act({ type: 'dismiss', room: invitation.room }).catch(() => undefined);

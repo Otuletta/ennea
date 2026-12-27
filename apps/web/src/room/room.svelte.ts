@@ -15,6 +15,7 @@ import {
   type TeamId,
 } from '@sudoku/model';
 
+import { sound } from '../sound/sound.svelte';
 import { text } from '../text';
 import { socketUrl } from './api';
 import { Connection } from './connection';
@@ -326,7 +327,9 @@ export class Room implements MatchLink {
     this.talk.catchUp(said);
   }
 
-  #announceChanges(before: Roster, { rematch, host }: Roster): void {
+  #announceChanges(before: Roster, { rematch, host, players }: Roster): void {
+    const known = new Set(before.players.map(({ id }) => id));
+    if (players.some(({ id }) => id !== this.#you && !known.has(id))) sound.play('join');
     for (const player of this.isReviewing ? rematch : []) {
       if (player === this.#you || before.rematch.includes(player)) continue;
       this.talk.announce(player, this.teams.nameOf(player), text.wantsRematch);
@@ -345,7 +348,7 @@ export class Room implements MatchLink {
     }
     const refusedEntry = this.isOnline ? undefined : REFUSED_ENTRY[rejection.reason];
     if (refusedEntry) this.#finish(refusedEntry);
-    else this.match?.refuse(rejection);
+    else this.match?.turnDown(rejection);
   }
 
   #finish(end: RoomEnd): void {

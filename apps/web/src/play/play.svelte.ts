@@ -1,4 +1,5 @@
 import type { Hint, Square } from '../engine';
+import { sound } from '../sound/sound.svelte';
 import { CELLS, CENTER, DIGITS, columnOf, distance, rowOf } from './cells';
 import { cellsBehind, digitBehind, placementIn } from './hints';
 import { Sparks } from './sparks.svelte';
@@ -32,6 +33,10 @@ export abstract class Play {
   readonly digit: number | null = $derived(this.findDigit());
   readonly lit: ReadonlySet<number> | null = $derived(this.findLit());
   readonly remaining = $derived(CELLS.filter((cell) => !this.isSettled(cell)).length);
+  readonly progress = $derived.by(() => {
+    const open = this.board.filter(({ kind }) => kind !== 'given').length;
+    return open === 0 ? 1 : 1 - this.remaining / open;
+  });
   readonly placed = $derived.by(() => {
     const counts = new Map(DIGITS.map((digit) => [digit, 0]));
     for (const cell of CELLS) {
@@ -94,6 +99,11 @@ export abstract class Play {
 
   endWave(id: number): void {
     this.waves = this.waves.filter((wave) => wave.id !== id);
+  }
+
+  protected refuse(): void {
+    this.refusals += 1;
+    sound.play('refuse');
   }
 
   protected findDarkness(): boolean {

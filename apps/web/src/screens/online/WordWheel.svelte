@@ -3,6 +3,7 @@
   import { prefersReducedMotion, Spring } from 'svelte/motion';
 
   import { layout } from '../../layout/layout.svelte';
+  import { sound } from '../../sound/sound.svelte';
 
   interface Props {
     label: string;
@@ -92,7 +93,9 @@
 
   function turnTo(index: number) {
     const { id } = words[near(index)]!;
-    if (id !== value) onturn(id);
+    if (id === value) return;
+    sound.play('turn');
+    onturn(id);
   }
 
   function roll(event: WheelEvent) {

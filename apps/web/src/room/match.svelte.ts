@@ -16,6 +16,7 @@ import type {
 
 import { CELLS, blockOf, cellsOf, columnOf, rowOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
+import { sound } from '../sound/sound.svelte';
 import { penOf, washOf } from './colors';
 import { Arsenal } from './arsenal.svelte';
 import { TRAITS } from './modes';
@@ -45,6 +46,7 @@ export class Match extends Play {
   #frozenAt = $state(0);
   #aimTimer: ReturnType<typeof setTimeout> | null = null;
   #aimedAt = 0;
+  #wasCut = false;
 
   readonly arsenal: Arsenal | null;
 
@@ -155,7 +157,9 @@ export class Match extends Play {
     if (this.standings) return;
     const wasWaiting = this.untilStart > 0;
     this.#now = this.#link.now();
-    if (wasWaiting && this.untilStart === 0) this.deal();
+    if (!wasWaiting || this.untilStart > 0) return;
+    this.deal();
+    sound.play('go');
   }
 
   update(contest: ContestView, standings: Standing[] | null, events: RoomEvent[]): void {
@@ -179,29 +183,39 @@ export class Match extends Play {
         this.#show(event);
         break;
       case 'mistakeMade':
-        if (event.player === this.#link.you) this.mistakes += 1;
+        if (event.player !== this.#link.you) break;
+        this.mistakes += 1;
+        sound.play('wrong');
+        if (event.frozenUntil !== null && !this.arsenal) sound.play('freeze', undefined, 0.1);
         break;
       case 'aimed':
         if (event.player === this.#link.you) break;
         this.aims = new Map(this.aims).set(event.player, event.cell);
         break;
       case 'pinged':
+        sound.play(event.player === this.#link.you ? 'turn' : 'message');
         this.sparks.add({
           kind: 'ping',
           cell: event.cell,
           color: this.#link.teams.colorOfPlayer(event.player),
         });
         break;
+      case 'teamsCut':
+        if (!event.teams.includes(this.mine?.team ?? -1)) break;
+        this.#wasCut = true;
+        sound.play('lose', undefined, 0.35);
+        break;
       case 'finished':
         this.#forgetInFlight();
         this.light(this.selected, this.phase === 'solved' ? CELLS : [], true);
+        if (!this.#wasCut) sound.play(this.phase === 'solved' ? 'win' : 'lose', undefined, 0.35);
         break;
     }
   }
 
-  refuse({ reason }: RoomRejection): void {
+  turnDown({ reason }: RoomRejection): void {
     if (reason !== 'cellTaken') this.#forgetInFlight();
-    if (HOLDS_BACK.has(reason)) this.refusals += 1;
+    if (HOLDS_BACK.has(reason)) this.refuse();
   }
 
   override inkOf(cell: number): string | null {
@@ -224,7 +238,7 @@ export class Match extends Play {
     if (asNote) {
       this.#link.send({ type: 'toggleNotes', cells: [this.selected], digit });
     } else if (this.frozenFor > 0 || this.#isLocked(this.selected)) {
-      this.refusals += 1;
+      this.refuse();
     } else if (this.#inFlight.get(this.selected) !== digit && !this.completed.has(digit)) {
       this.#inFlight = new Map(this.#inFlight).set(this.selected, digit);
       this.#link.send({ type: 'place', cell: this.selected, digit });
@@ -265,11 +279,17 @@ export class Match extends Play {
     return this.#inFlight;
   }
 
-  #show({ player, team, cell, digit, award }: RoomEvent & { type: 'cellSolved' }): void {
+  #show({ player, team, cell, digit, award, by }: RoomEvent & { type: 'cellSolved' }): void {
     const isOwn = player === this.#link.you;
     const isMine = team === this.#link.teams.mine?.team;
     this.#inFlight = new Map([...this.#inFlight].filter(([other]) => other !== cell));
-    if (digit !== null) this.light(cell, this.#completedBy(cell, digit));
+    const completed = digit === null ? [] : this.#completedBy(cell, digit);
+    this.light(cell, completed);
+    if (digit !== null && isMine && by === null) {
+      if (!isOwn) sound.play('matePlaces', { digit });
+      else if (completed.length > 0) sound.play('complete', { digit });
+      else sound.play('place', { digit, streak: award?.multiplier });
+    }
     const color = this.#link.teams.colorOfPlayer(player);
     if (isMine && award) this.sparks.add({ kind: 'award', cell, color, award });
     else if (!isOwn) this.sparks.add({ kind: 'glint', cell, color });

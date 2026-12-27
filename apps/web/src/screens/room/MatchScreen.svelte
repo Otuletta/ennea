@@ -14,6 +14,8 @@
   import { hasSystemKey, playCommand, runKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
+  import { hearPowers } from '../../sound/powers';
+  import { sound } from '../../sound/sound.svelte';
   import { LEVELS, MODES, clock, text } from '../../text';
   import ChatButton from './chat/ChatButton.svelte';
   import Countdown from './Countdown.svelte';
@@ -50,10 +52,26 @@
   const isEliminated = $derived(match.mine?.eliminated ?? false);
   const isOut = $derived(verdict !== null || isEliminated);
   const left = $derived(match.untilEnd === null ? null : Math.ceil(match.untilEnd / 1000));
+  const isDulled = $derived(
+    isPlaying && (match.frozenFor > 0 || arsenal?.foggedBlock != null || arsenal?.isDark === true),
+  );
 
   $effect(() => {
     const timer = setInterval(() => match.tick(), TICK);
     return () => clearInterval(timer);
+  });
+
+  $effect(() => {
+    if (isPlaying) return sound.accompany(() => match.progress);
+  });
+
+  $effect(() => {
+    sound.veil(isDulled);
+    return () => sound.veil(false);
+  });
+
+  $effect(() => {
+    if (arsenal) return hearPowers(arsenal.cues);
   });
 
   function commandFor(event: KeyboardEvent) {

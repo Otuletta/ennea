@@ -4,6 +4,7 @@
 
   import { figureOf } from '../../components/figures';
   import { layout, type LayoutName } from '../../layout/layout.svelte';
+  import { sound } from '../../sound/sound.svelte';
   import { rowOf, type Frame, type Pick } from './row';
 
   const FRAMES: Record<LayoutName, Frame> = {
@@ -39,6 +40,7 @@
     }),
   );
   let shownSize = untrack(() => frame.size);
+  let shownPick = untrack(() => pick);
 
   $effect(() => {
     if (!isFirst) return;
@@ -46,6 +48,13 @@
       setTimeout(() => void drop.set(0), DROP.wait + index * DROP.step),
     );
     return () => timers.forEach(clearTimeout);
+  });
+
+  $effect(() => {
+    if (pick === shownPick) return;
+    shownPick = pick;
+    const standing = untrack(() => row.toSorted((one, other) => one.x - other.x));
+    sound.play('row', { standing });
   });
 
   $effect(() => {

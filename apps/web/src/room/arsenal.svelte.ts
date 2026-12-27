@@ -235,6 +235,11 @@ export class Arsenal {
       });
     }
     if (player !== you) return;
+    this.cues.give({
+      kind: 'strike',
+      hazard,
+      from: from === null ? 'nobody' : from === you ? 'you' : 'rival',
+    });
     const { name, detail } = HAZARDS[hazard];
     this.sender = from === null || from === you ? null : teams.nameOf(from);
     this.#tell(

@@ -11,6 +11,7 @@
   import { OWN_COLOR } from '../../room/teams';
   import { soloCommand } from '../../solo/keyboard';
   import type { SoloGame } from '../../solo/solo-game.svelte';
+  import { sound } from '../../sound/sound.svelte';
   import { challengeText } from '../../text';
   import { transition } from '../../theme/transition';
   import SoloEnding from './SoloEnding.svelte';
@@ -47,6 +48,11 @@
     if (hasEnded) return;
     const timer = setTimeout(() => transition('screen', () => (hasEnded = true)), LAST_LOOK);
     return () => clearTimeout(timer);
+  });
+
+  $effect(() => {
+    if (game.phase === 'playing' && !replay && !isNaming)
+      return sound.accompany(() => game.progress);
   });
 
   $effect(() => () => game.pause());

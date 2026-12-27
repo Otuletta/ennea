@@ -3,6 +3,7 @@
 
   import { layout } from '../layout/layout.svelte';
   import Bar from './Bar.svelte';
+  import SoundButton from './SoundButton.svelte';
   import ThemeButton from './ThemeButton.svelte';
   import { rise } from './transitions';
 
@@ -63,6 +64,7 @@
 >
   <Bar>
     {@render corner?.()}
+    {#if !review}<SoundButton />{/if}
     {#if !layout.isTurned}<ThemeButton />{/if}
   </Bar>
 

@@ -3,6 +3,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 import type { Level, Mode } from '@sudoku/model';
 
 import { LEVELS, MODES } from '../src/text/es';
+import { listenTo } from './ear';
 import { Extra } from './extra';
 import { solve } from './solver';
 import { Table } from './table';
@@ -70,6 +71,7 @@ export class Party {
 
   async guest(name: string): Promise<Guest> {
     const context = await this.#browser.newContext({ baseURL: this.#address });
+    await listenTo(context);
     await context.addInitScript((own) => localStorage.setItem('sudoku.name', own), name);
     const page = await context.newPage();
     watch(page, this.#problems);

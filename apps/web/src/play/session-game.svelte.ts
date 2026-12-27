@@ -8,6 +8,7 @@ import type {
   Square,
   Status,
 } from '../engine';
+import { soundOut } from '../sound/moves';
 import { CELLS, cellsOf } from './cells';
 import { placementIn } from './hints';
 import { Play, type Phase } from './play.svelte';
@@ -110,7 +111,7 @@ export abstract class SessionGame extends Play {
   protected apply(action: Action): void {
     const outcome = this.session.apply(action);
     if (outcome.type === 'rejected') {
-      this.#refuse(outcome.rejection);
+      this.#turnDown(outcome.rejection);
       return;
     }
     if (!HINT_SAFE.has(action.type)) {
@@ -119,6 +120,7 @@ export abstract class SessionGame extends Play {
     }
     this.sync();
     this.#light(outcome.events);
+    soundOut(outcome.events);
     for (const event of outcome.events) this.react(event);
   }
 
@@ -136,8 +138,8 @@ export abstract class SessionGame extends Play {
     }
   }
 
-  #refuse({ reason }: Rejection): void {
-    if (reason === 'nothingToChange' || reason === 'cellLocked') this.refusals += 1;
+  #turnDown({ reason }: Rejection): void {
+    if (reason === 'nothingToChange' || reason === 'cellLocked') this.refuse();
   }
 
   #light(events: GameEvent[]): void {

@@ -1,5 +1,6 @@
 import type { ChatLine, ClientMessage, PlayerId, Reaction } from '@sudoku/model';
 
+import { sound } from '../sound/sound.svelte';
 import { tidy } from '../text/tidy';
 
 const BUBBLE_TIME = 4_500;
@@ -142,6 +143,7 @@ export class Talk {
   }
 
   #show(remark: Remark): void {
+    if (!this.#isMine(remark.player)) sound.play('message');
     if (this.isOpen) return;
     this.bubbles = [...this.bubbles, remark].slice(-MOST_BUBBLES);
     setTimeout(() => {

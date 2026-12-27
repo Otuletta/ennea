@@ -21,11 +21,13 @@
   import { text } from '../../text';
   import { language } from '../../text/language.svelte';
   import { theme } from '../../theme/theme.svelte';
+  import Chimes from './Chimes.svelte';
+  import Volumes from './Volumes.svelte';
 
   const OWN_TINT = tintOf(OWN_COLOR);
   const SPOKEN: Record<Language, string> = { es: 'Ñ', en: 'W' };
 
-  const size = $derived(layout.isStacked ? 64 : layout.isTurned ? 58 : 318);
+  const size = $derived(layout.isStacked ? 64 : layout.isTurned ? 58 : 304);
   const themes = $derived<Segment<'light' | 'dark'>[]>([
     { id: 'light', title: text.themes.light },
     { id: 'dark', title: text.themes.dark },
@@ -120,6 +122,8 @@
   {/key}
 {/snippet}
 
+{#snippet chimes()}<Chimes size={size * 0.655} />{/snippet}
+
 {#snippet themeControl()}
   <Segments
     label={text.appearance}
@@ -153,12 +157,15 @@
 
 {#snippet nameControl()}<NameField />{/snippet}
 
-<Page title={text.settings}>
+{#snippet soundControl()}<Volumes />{/snippet}
+
+<Page title={text.settings} hasSound>
   <ul>
     {@render setting(text.appearance, sky, themeControl)}
     {@render setting(text.language, tongue, languageControl)}
+    {@render setting(text.sound, chimes, soundControl, true)}
     {@render setting(text.mistakeLimit, allowance, limitControl, true)}
-    {@render setting(layout.isUpright ? text.autoNotes : text.startWithNotes, notes, notesControl)}
+    {@render setting(text.autoNotes, notes, notesControl)}
     {@render setting(text.yourName, initial, nameControl)}
   </ul>
 
@@ -177,7 +184,7 @@
     right: calc(56 * var(--u));
     left: calc(56 * var(--u));
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: calc(26 * var(--u));
     margin: 0;
     padding: 0;
@@ -283,8 +290,8 @@
     }
 
     .broad {
-      flex-grow: 1.55;
-      row-gap: calc(12 * var(--u));
+      flex-grow: 1.8;
+      row-gap: calc(10 * var(--u));
     }
 
     .broad .control {
@@ -316,7 +323,7 @@
     ul {
       position: static;
       flex: 1;
-      grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0 calc(36 * var(--u));
       min-height: 0;

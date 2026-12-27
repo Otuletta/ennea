@@ -16,6 +16,7 @@ export type Cue =
   | { kind: 'topple'; from: number; cell: number }
   | { kind: 'block'; by: 'shield' | 'mirror' }
   | { kind: 'use'; power: Boost }
+  | { kind: 'strike'; hazard: Hazard; from: 'nobody' | 'rival' | 'you' }
   | {
       kind: 'fly';
       power: Boost | Hazard;
@@ -25,16 +26,14 @@ export type Cue =
     };
 
 export class Cues {
-  #listener: ((cue: Cue) => void) | null = null;
+  readonly #listeners = new Set<(cue: Cue) => void>();
 
   give(cue: Cue): void {
-    this.#listener?.(cue);
+    for (const listen of this.#listeners) listen(cue);
   }
 
   listen(listener: (cue: Cue) => void): () => void {
-    this.#listener = listener;
-    return () => {
-      if (this.#listener === listener) this.#listener = null;
-    };
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
   }
 }

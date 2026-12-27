@@ -6,6 +6,7 @@
   import { layout } from '../../layout/layout.svelte';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
+  import { sound } from '../../sound/sound.svelte';
   import { LEVELS, MODES, MODE_DETAILS, text } from '../../text';
   import DealtDeck from './powers/DealtDeck.svelte';
 
@@ -26,6 +27,10 @@
     if (layout.isTall) return 520;
     if (layout.isStacked) return match.arsenal ? 380 : 500;
     return beside ? 620 : 860;
+  });
+
+  $effect(() => {
+    if (seconds > 0) sound.play('count');
   });
 </script>
 

@@ -15,6 +15,7 @@
   import { text } from '../text';
   import Bar from './Bar.svelte';
   import BarButton from './BarButton.svelte';
+  import SoundButton from './SoundButton.svelte';
   import ThemeButton from './ThemeButton.svelte';
 
   interface Props {
@@ -24,6 +25,7 @@
     isAlert?: boolean;
     isColumn?: boolean;
     isSplit?: boolean;
+    hasSound?: boolean;
     exit?: Exit;
     corner?: Snippet;
     aside?: Snippet;
@@ -39,6 +41,7 @@
     isAlert = false,
     isColumn = false,
     isSplit = false,
+    hasSound = false,
     exit,
     corner,
     aside,
@@ -56,6 +59,7 @@
   <Bar>
     {@render corner?.()}
     <BarButton icon={way.icon} label={way.label} onclick={way.act} />
+    {#if hasSound}<SoundButton />{/if}
     <ThemeButton />
   </Bar>
 
@@ -333,7 +337,7 @@
     .head {
       top: calc(4 * var(--u));
       right: max(env(safe-area-inset-right), calc(170 * var(--u)));
-      left: calc(max(env(safe-area-inset-left), 24 * var(--u)) + 44 * var(--u));
+      left: calc(max(env(safe-area-inset-left), 24 * var(--u)) + max(40px, 44 * var(--u)));
       z-index: 5;
       align-items: center;
       gap: calc(18 * var(--u));
