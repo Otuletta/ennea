@@ -29,6 +29,7 @@ export function formatsIn(language: Language) {
     monthName: (month: number) => monthAt(daysOf(month)[0]!),
     yearOf: (month: number) => yearAt(daysOf(month)[0]!),
     dayName: (day: number) => `${weekdayAt(day)} ${dateOf(day).getUTCDate()}`,
+    weekdayName: weekdayAt,
     weekdays: WEEK.map(initialAt),
   };
 }

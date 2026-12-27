@@ -5,7 +5,7 @@
 
   import { account } from '../../account/account.svelte';
   import NameForm from '../../components/NameForm.svelte';
-  import Notice from '../../components/Notice.svelte';
+  import Waiting from '../../components/Waiting.svelte';
   import { rise } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
@@ -19,20 +19,23 @@
   import Bubbles from './chat/Bubbles.svelte';
   import ChatPanel from './chat/ChatPanel.svelte';
   import Gathering from './Gathering.svelte';
-  import InvitePanel from './InvitePanel.svelte';
-  import LeavePanel from './LeavePanel.svelte';
+  import InviteScreen from './InviteScreen.svelte';
+  import LeaveScreen from './LeaveScreen.svelte';
   import Lobby from './Lobby.svelte';
   import MatchScreen from './MatchScreen.svelte';
   import PeoplePanel from './people/PeoplePanel.svelte';
   import PowersGuide from './powers/PowersGuide.svelte';
   import PowersPanel from './powers/PowersPanel.svelte';
   import Results from './Results.svelte';
+  import RoomLost from './RoomLost.svelte';
+  import RoomName from './RoomName.svelte';
 
   type Shown =
     | { screen: 'name' }
     | { screen: 'connecting' }
     | { screen: 'end' }
     | { screen: 'lobby' }
+    | { screen: 'invite' }
     | { screen: 'gathering' }
     | { screen: 'match'; match: Match }
     | { screen: 'results'; match: Match; recap: Recap };
@@ -54,7 +57,8 @@
     if (isSearching) return { screen: 'connecting' };
     if (room.end) return { screen: 'end' };
     if (room.stage === 'lobby') {
-      return { screen: room.access === 'world' ? 'gathering' : 'lobby' };
+      if (room.access === 'world') return { screen: 'gathering' };
+      return { screen: lobbyView === 'invite' ? 'invite' : 'lobby' };
     }
     if (!room.match) return { screen: 'connecting' };
     const { match, recap } = room;
@@ -63,17 +67,18 @@
   });
   let shown = $state.raw<Shown>(untrack(() => next));
 
-  const notice = $derived(room?.end ? text.ends[room.end] : { body: text.connecting });
   const canReturn = $derived(room?.end !== 'missing' && room?.end !== 'kicked');
   const canTalk = $derived(TALKATIVE.has(shown.screen));
+  const isAtStake = $derived(room?.match?.phase === 'playing' || room?.match?.phase === 'hidden');
   const view = $derived.by(() => {
     if (!room || !canTalk) return null;
-    if (isLeaving) return 'leave';
     if (room.people.view) return 'people';
     if (room.talk.isOpen) return 'chat';
-    if (room.powers && room.match?.arsenal) return 'powers';
-    return shown.screen === 'lobby' ? lobbyView : null;
+    return room.powers === 'target' && room.match?.arsenal ? 'powers' : null;
   });
+  const isReading = $derived(
+    canTalk && (room?.powers === 'deck' || (shown.screen === 'lobby' && lobbyView === 'guide')),
+  );
 
   $effect(() => {
     const upcoming = next;
@@ -86,6 +91,10 @@
     if (!finished) return;
     const timer = setTimeout(() => (savoured = true), SAVOUR);
     return () => clearTimeout(timer);
+  });
+
+  $effect(() => {
+    if (!isAtStake) isLeaving = false;
   });
 
   $effect(() => {
@@ -128,8 +137,12 @@
     if (event.code === 'KeyC' && !hasSystemKey(event)) runKey(event, () => room?.toggleTalk());
   }
 
+  function closeGuide() {
+    lobbyView = null;
+    if (room) room.powers = null;
+  }
+
   function askToLeave() {
-    const isAtStake = room?.match?.phase === 'playing' || room?.match?.phase === 'hidden';
     if (isAtStake) isLeaving = true;
     else leave();
   }
@@ -143,25 +156,23 @@
 <svelte:window onkeydown={openChat} />
 
 {#snippet panel()}
-  {#if room && view === 'leave'}
-    <LeavePanel onleave={leave} onclose={() => (isLeaving = false)} />
-  {:else if room && view === 'people'}
+  {#if room && view === 'people'}
     <PeoplePanel {room} />
   {:else if room && view === 'chat'}
     <ChatPanel {room} />
   {:else if room && view === 'powers'}
     <PowersPanel {room} arsenal={room.match!.arsenal!} />
-  {:else if view === 'invite'}
-    <InvitePanel {code} onclose={() => (lobbyView = null)} />
-  {:else if room && view === 'guide'}
-    <PowersGuide isRescue={room.mode === 'coop'} onclose={() => (lobbyView = null)} />
   {/if}
 {/snippet}
 
 {const inPlace = $derived(view && layout.name === 'wide' ? panel : undefined)}
 
 {#if shown.screen === 'name' || !room}
-  <NameForm title={search.settingsOf(code) ? text.findMatch : text.invited(code)} onenter={enter} />
+  {#if search.settingsOf(code)}
+    <NameForm title={text.findMatch} onenter={enter} />
+  {:else}
+    <RoomName {code} onenter={enter} />
+  {/if}
 {:else if shown.screen === 'lobby'}
   <Lobby
     {room}
@@ -170,6 +181,8 @@
     onpowers={() => (lobbyView = 'guide')}
     onleave={leave}
   />
+{:else if shown.screen === 'invite'}
+  <InviteScreen {code} onclose={() => (lobbyView = null)} />
 {:else if shown.screen === 'gathering'}
   <Gathering {room} onleave={leave} />
 {:else if shown.screen === 'match'}
@@ -183,11 +196,25 @@
     onleave={leave}
     onsearch={searchFor}
   />
+{:else if shown.screen === 'end' && room.end}
+  <RoomLost {...text.ends[room.end]} onreturn={canReturn ? open : undefined} />
 {:else}
-  <Notice {...notice} retry={canReturn ? { label: text.enter, act: open } : undefined} />
+  <Waiting title={text.connecting} />
+{/if}
+
+{#if room?.match && isLeaving && isAtStake}
+  <LeaveScreen {room} match={room.match} onleave={leave} onclose={() => (isLeaving = false)} />
 {/if}
 
 {#if view && !inPlace}{@render panel()}{/if}
+
+{#if room && isReading}
+  <PowersGuide
+    deck={room.match?.arsenal?.deck}
+    isRescue={room.mode === 'coop'}
+    onclose={closeGuide}
+  />
+{/if}
 
 {#if room && canTalk}
   <Bubbles {room} isInMatch={shown.screen === 'match'} />

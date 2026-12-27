@@ -1,3 +1,4 @@
 import { formatsIn } from '../formats';
 
-export const { count, date, dayName, list, monthName, numeral, weekdays, yearOf } = formatsIn('es');
+export const { count, date, dayName, list, monthName, numeral, weekdayName, weekdays, yearOf } =
+  formatsIn('es');

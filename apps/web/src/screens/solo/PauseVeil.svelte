@@ -7,7 +7,7 @@
 </script>
 
 <button class="veil" aria-label={text.resume} onclick={onresume}>
-  <span class="play" in:land={{ delay: 120 }} out:dissolve><Icon name="play" size={40} /></span>
+  <span class="play" in:land={{ delay: 120 }} out:dissolve><Icon name="playing" size={72} /></span>
 </button>
 
 <style>
@@ -28,12 +28,22 @@
   .play {
     display: grid;
     place-items: center;
-    width: calc(104 * var(--u));
-    height: calc(104 * var(--u));
+    width: calc(148 * var(--u));
+    height: calc(148 * var(--u));
     border-radius: 50%;
     background: var(--fill);
     color: var(--on);
     transition: transform 0.3s var(--bounce);
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .play {
+    width: calc(104 * var(--u));
+    height: calc(104 * var(--u));
+
+    & > :global(svg) {
+      width: 50%;
+      height: 50%;
+    }
   }
 
   @media (hover: hover) {

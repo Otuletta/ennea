@@ -1,11 +1,19 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  let { title, detail, children }: { title: string; detail?: string; children?: Snippet } =
-    $props();
+  interface Props {
+    title: string;
+    detail?: string;
+    wraps?: boolean;
+    children?: Snippet;
+  }
+
+  let { title, detail, wraps = false, children }: Props = $props();
+
+  const longest = $derived(Math.max(...title.split(' ').map((word) => word.length)));
 </script>
 
-<div class="lead" style:--letters={title.length}>
+<div class={['lead', { wraps }]} style:--letters={title.length} style:--longest={longest}>
   {#if children}
     {@render children()}
   {:else}
@@ -49,6 +57,19 @@
     white-space: nowrap;
   }
 
+  .wraps {
+    --size: calc(min(62, 620 / var(--longest)) * var(--u));
+
+    & > h1 {
+      line-height: 1.06;
+      white-space: normal;
+    }
+
+    & > p {
+      margin-top: calc(12 * var(--u));
+    }
+  }
+
   p {
     margin-top: calc(4 * var(--u));
     color: var(--soft);
@@ -72,8 +93,21 @@
     }
   }
 
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .wraps {
+    --size: calc(min(34, 600 / var(--letters)) * var(--u));
+
+    & > h1 {
+      line-height: calc(44 * var(--u));
+      white-space: nowrap;
+    }
+  }
+
   :global([data-layout='tall']) .lead {
     --size: calc(min(48, 520 / var(--letters)) * var(--u));
+  }
+
+  :global([data-layout='tall']) .wraps {
+    --size: calc(min(36, 600 / var(--letters)) * var(--u));
   }
 
   :global([data-layout~='turned']) {
@@ -88,6 +122,14 @@
     p {
       margin: 0;
       font-size: max(13px, calc(16 * var(--u)));
+    }
+
+    .wraps {
+      --size: calc(min(28, 210 / var(--longest)) * var(--u));
+
+      & > h1 {
+        line-height: 1.1;
+      }
     }
   }
 </style>

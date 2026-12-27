@@ -6,8 +6,10 @@
   import NameForm from '../../components/NameForm.svelte';
   import Notice from '../../components/Notice.svelte';
   import Pill from '../../components/Pill.svelte';
+  import Waiting from '../../components/Waiting.svelte';
+  import { router } from '../../navigation/router.svelte';
   import { identity } from '../../room/identity.svelte';
-  import { challengeText } from '../../text';
+  import { challengeText, text } from '../../text';
   import { transition } from '../../theme/transition';
   import SoloScreen from '../solo/SoloScreen.svelte';
   import Offer from './Offer.svelte';
@@ -17,7 +19,7 @@
 
   const challenge = untrack(() => new Challenge(code));
 
-  let shown = $state<'offer' | 'standings' | 'name' | 'game'>('offer');
+  let shown = $state<'offer' | 'standings' | 'name' | 'game' | 'review'>('offer');
 
   const isOffer = $derived.by(() => {
     if (shown !== 'offer') return false;
@@ -53,8 +55,11 @@
 
 <svelte:document onvisibilitychange={lookAgain} />
 
-{#if shown === 'game' && challenge.game}
-  <SoloScreen game={challenge.game}>
+{#if (shown === 'game' || shown === 'review') && challenge.game}
+  <SoloScreen
+    game={challenge.game}
+    onleavereview={shown === 'review' ? () => show('standings') : undefined}
+  >
     {#snippet onward()}
       <Pill main onclick={seeStandings}>{challengeText.seeStandings}</Pill>
     {/snippet}
@@ -65,15 +70,28 @@
   {#if isOffer}
     <Offer {challenge} view={challenge.view} onaccept={accept} onlook={() => show('standings')} />
   {:else}
-    <Standings {challenge} view={challenge.view} onaccept={accept} onback={() => show('offer')} />
+    <Standings
+      {challenge}
+      view={challenge.view}
+      onaccept={accept}
+      onback={() => show('offer')}
+      onreview={challenge.game?.isOver ? () => show('review') : undefined}
+    />
   {/if}
 {:else if challenge.state === 'loading'}
-  <Notice body={challengeText.opening} />
+  <Waiting title={challengeText.opening} />
 {:else if challenge.state === 'missing'}
-  <Notice {...challengeText.missing} />
+  <Notice {...challengeText.missing} scene="lost">
+    {#snippet actions()}
+      <Pill icon="online" onclick={() => router.go({ screen: 'online' })}>{text.online}</Pill>
+      <Pill main icon="playing" onclick={() => router.go({ screen: 'solo' })}>{text.playSolo}</Pill>
+    {/snippet}
+  </Notice>
 {:else}
-  <Notice
-    {...challengeText.failed}
-    retry={{ label: challengeText.tryAgain, act: () => void challenge.load() }}
-  />
+  <Notice {...challengeText.failed} scene="offline">
+    {#snippet actions()}
+      <Pill icon="replay" onclick={() => void challenge.load()}>{text.tryAgain}</Pill>
+      <Pill main icon="playing" onclick={() => router.go({ screen: 'solo' })}>{text.playSolo}</Pill>
+    {/snippet}
+  </Notice>
 {/if}

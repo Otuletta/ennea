@@ -33,6 +33,11 @@ export interface Roster {
   rematch: PlayerId[];
 }
 
+export interface RoomGlance {
+  settings: Settings;
+  players: (Pick<Player, 'name' | 'ready'> & { isHost: boolean })[];
+}
+
 export interface ChatLine {
   id: number;
   at: number;

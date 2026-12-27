@@ -12,7 +12,7 @@
 </script>
 
 <SharePill
-  shareLabel={text.shareLink}
+  shareLabel={challengeText.shareIt}
   copyLabel={text.copyLink}
   shared={() => ({ text: challengeText.share(race.puzzle.level, race.elapsed), url })}
   copied={() => url}

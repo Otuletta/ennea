@@ -1,32 +1,33 @@
 <script lang="ts">
   import { layout } from '../layout/layout.svelte';
   import { COPY_LABELS } from '../text';
-  import Icon from './Icon.svelte';
   import Pill from './Pill.svelte';
+  import type { IconName } from './icons';
   import { Sharing } from './sharing.svelte';
 
   interface Props {
-    shareLabel: string;
     copyLabel: string;
-    shared: () => ShareData;
     copied: () => string;
+    shareLabel?: string;
+    shared?: () => ShareData;
     main?: boolean;
+    icon?: IconName;
   }
 
-  let { shareLabel, copyLabel, shared, copied, main = true }: Props = $props();
+  let { copyLabel, copied, shareLabel, shared, main = true, icon }: Props = $props();
 
   const sharing = new Sharing();
 
-  const idle = $derived(layout.isPhone ? shareLabel : copyLabel);
-  const icon = $derived(layout.isPhone ? 'share' : 'copy');
+  const isShared = $derived(layout.isPhone && shared !== undefined);
+  const idle = $derived(isShared ? shareLabel : copyLabel);
+  const sign = $derived(icon ?? (isShared ? 'share' : 'link'));
 
   function share() {
-    if (layout.isPhone) sharing.share(shared());
+    if (isShared) sharing.share(shared!());
     else sharing.copy(copied());
   }
 </script>
 
-<Pill {main} onclick={share}>
-  <Icon name={sharing.state === 'done' ? 'check' : icon} size={26} />
+<Pill {main} icon={sharing.state === 'done' ? 'check' : sign} onclick={share}>
   <span aria-live="polite">{sharing.state === 'idle' ? idle : COPY_LABELS[sharing.state]}</span>
 </Pill>

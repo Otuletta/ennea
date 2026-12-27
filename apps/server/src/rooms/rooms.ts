@@ -1,9 +1,9 @@
-import { CODE_LENGTH, CloseCode, type RoomRequest } from '@sudoku/model';
+import { CODE_LENGTH, CloseCode, type RoomGlance, type RoomRequest } from '@sudoku/model';
 
 import type { Results } from '../accounts/results';
 import type { Recordings } from '../challenges/recordings';
 import { randomCode } from '../codes';
-import { InvalidRequest } from '../requests';
+import { InvalidRequest, NotFound } from '../requests';
 import type { Ledger, Opening } from '../storage/ledger';
 import type { Connection } from './connection';
 import { LiveRoom } from './live-room';
@@ -11,6 +11,7 @@ import { Replica } from './replica';
 import type { Social } from './social';
 
 const TRY_AGAIN_LATER = 1013;
+const BEFORE_ANY = -1;
 
 export class Rooms {
   readonly #ledger: Ledger;
@@ -37,6 +38,20 @@ export class Rooms {
     for (;;) {
       const opening = draw();
       if (await this.#ledger.open(opening)) return opening.code;
+    }
+  }
+
+  async glance(code: string): Promise<RoomGlance> {
+    const history = await this.#ledger.historyAfter(code, BEFORE_ANY);
+    if (!history?.snapshot) throw new NotFound('Nobody knows this room');
+    const replica = new Replica(history.snapshot);
+    try {
+      for (const entry of history.entries) replica.apply(entry);
+      const glance = replica.glance();
+      if (!glance) throw new NotFound('There is nobody to see in this room');
+      return glance;
+    } finally {
+      replica.discard();
     }
   }
 

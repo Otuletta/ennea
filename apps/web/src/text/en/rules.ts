@@ -41,6 +41,7 @@ export const rulesText: typeof es.rulesText = {
     ].join(' '),
   }),
 
+  skip: 'Skip',
   tryIt: 'Your turn',
   task: (kind) => `Only one digit is missing from ${THIS[kind]}. Place it.`,
   missed: (kind) => `That one is already in ${THIS[kind]}. Look for the missing one.`,

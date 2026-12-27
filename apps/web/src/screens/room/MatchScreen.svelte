@@ -18,7 +18,6 @@
   import ChatButton from './chat/ChatButton.svelte';
   import Countdown from './Countdown.svelte';
   import Frost from './Frost.svelte';
-  import MatchIntro from './MatchIntro.svelte';
   import MatchStatus from './MatchStatus.svelte';
   import MatchTools from './MatchTools.svelte';
   import MateLenses from './MateLenses.svelte';
@@ -26,6 +25,7 @@
   import Aura from './powers/Aura.svelte';
   import CellMarks from './powers/CellMarks.svelte';
   import Effects from './powers/Effects.svelte';
+  import Hearth from './powers/Hearth.svelte';
   import Herald from './powers/Herald.svelte';
   import Veils from './powers/Veils.svelte';
   import Rivals from './rivals/Rivals.svelte';
@@ -69,8 +69,6 @@
 
 {#snippet bulletin()}<Herald arsenal={arsenal!} />{/snippet}
 
-{#snippet intro()}<MatchIntro {room} {match} />{/snippet}
-
 {#snippet news()}
   {#if verdict}
     <Message title={verdict} body={text.earned(match.score)} delay={300} />
@@ -82,7 +80,7 @@
 {/snippet}
 
 <Table
-  message={isOut ? news : isWaiting ? intro : undefined}
+  message={isOut ? news : undefined}
   {panel}
   news={arsenal && isPlaying ? bulletin : undefined}
 >
@@ -115,6 +113,9 @@
 
   {#snippet board()}
     <Board play={match}>
+      {#snippet ground()}
+        {#if isPlaying && arsenal?.trouble?.type === 'burn'}<Hearth />{/if}
+      {/snippet}
       {#snippet layer()}
         <MateLenses {match} teams={room.teams} />
         <Sparks sparks={match.sparks} />
@@ -125,7 +126,6 @@
           <Veils {match} {arsenal} />
         {/if}
       {/snippet}
-      {#snippet veil()}<Countdown milliseconds={match.untilStart} />{/snippet}
     </Board>
     <Frost {match} />
     {#if arsenal && isPlaying}<Aura {arsenal} />{/if}
@@ -135,4 +135,6 @@
   {#snippet tools()}<MatchTools {room} {match} />{/snippet}
 </Table>
 
-{#if arsenal}<Effects {arsenal} {isPlaying} />{/if}
+{#if isWaiting}<Countdown {room} {match} beside={panel !== undefined} />{/if}
+
+{#if arsenal}<Effects {arsenal} />{/if}

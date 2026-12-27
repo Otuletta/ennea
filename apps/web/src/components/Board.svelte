@@ -11,17 +11,20 @@
 
   const SHAKE = [0, -9, 8, -6, 4, -2, 0];
   const NUDGE = [0, -3, 2, 0];
+  const FLICKER = 900;
 
   interface Props {
     play: Play;
+    ground?: Snippet;
     layer?: Snippet;
     cover?: Snippet;
     veil?: Snippet;
   }
 
-  let { play, layer, cover, veil }: Props = $props();
+  let { play, ground, layer, cover, veil }: Props = $props();
 
   let board: HTMLElement;
+  let isDim = $state(false);
 
   const hidden = $derived(play.phase === 'hidden');
   const eliminating = $derived(
@@ -37,6 +40,15 @@
 
   $effect(() => {
     if (play.refusals > 0) shake(NUDGE, 220);
+  });
+
+  $effect(() => {
+    const wait = prefersReducedMotion.current ? 0 : FLICKER;
+    const timer = play.isDark ? setTimeout(() => (isDim = true), wait) : 0;
+    return () => {
+      clearTimeout(timer);
+      isDim = false;
+    };
   });
 
   function shake(steps: number[], duration: number) {
@@ -69,10 +81,11 @@
   }
 </script>
 
-<div class="board" data-anchor="board" bind:this={board}>
+<div class={['board', { dim: isDim, bare: hidden }]} data-anchor="board" bind:this={board}>
   <div class="blocks" aria-hidden="true">
     {#each { length: 9 }, block (block)}<i></i>{/each}
   </div>
+  {@render ground?.()}
   <Digits {play} {aimed} isBlank={hidden} />
 
   <div class={['content', { veiled: hidden }]}>
@@ -118,6 +131,20 @@
     inset: 0;
   }
 
+  .dim {
+    --cell: var(--dim-cell);
+    --ink: var(--dim-ink);
+    --mine: var(--dim-mine);
+    --soft: var(--dim-ink);
+    --hairline: var(--dim-hairline);
+
+    color: var(--ink);
+  }
+
+  .bare {
+    --hairline: transparent;
+  }
+
   .blocks {
     display: grid;
     grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
@@ -133,6 +160,7 @@
       linear-gradient(var(--hairline), var(--hairline)) 0 calc(200% / 3) / 100% 1px no-repeat,
       var(--cell);
     box-shadow: 0 calc(0.07 * var(--b)) calc(0.26 * var(--b)) var(--lifted);
+    transition: background-color 0.12s ease;
   }
 
   .content {

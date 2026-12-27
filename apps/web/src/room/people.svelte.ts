@@ -5,7 +5,6 @@ export type ReportState = 'sending' | 'sent' | 'failed';
 
 export class People {
   readonly #send: (message: ClientMessage) => void;
-  #cameFromList = false;
   #bonds = $state.raw<ReadonlyMap<PlayerId, Acquaintance>>(new Map());
   #reports = $state.raw<ReadonlyMap<PlayerId, ReportState>>(new Map());
 
@@ -14,10 +13,6 @@ export class People {
 
   constructor(send: (message: ClientMessage) => void) {
     this.#send = send;
-  }
-
-  get canGoBack(): boolean {
-    return this.view === 'person' ? this.#cameFromList : this.view !== 'list';
   }
 
   bondWith(player: PlayerId): Acquaintance | undefined {
@@ -33,14 +28,13 @@ export class People {
   }
 
   look(player: PlayerId): void {
-    this.#cameFromList = this.view === 'list';
     this.chosen = player;
     this.view = 'person';
     this.#send({ type: 'meet', player });
   }
 
   back(): void {
-    this.view = this.view === 'person' ? 'list' : 'person';
+    this.view = 'person';
   }
 
   close(): void {

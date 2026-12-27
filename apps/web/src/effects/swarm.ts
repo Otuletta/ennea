@@ -1,14 +1,18 @@
-import { painters, type Shape } from './painters';
+import type { Look } from './look';
+import { pictureOf } from './pictures';
+import { puff, sheetWith, type Brush } from './strokes';
 
 export interface Point {
   x: number;
   y: number;
 }
 
+export type Shape = 'smoke' | 'dot' | 'crystal' | 'flake' | 'streak';
+
 export interface Particle extends Point {
   shape: Shape;
   size: number;
-  color: string;
+  color?: string;
   life: number;
   delay?: number;
   vx?: number;
@@ -19,41 +23,28 @@ export interface Particle extends Point {
   spin?: number;
   growth?: number;
   alpha?: number;
-  mark?: string;
-}
-
-export interface Flight {
-  from: Point;
-  to: Point;
-  arc: number;
-  life: number;
-  trail: (at: Point) => Particle;
-  head: Omit<Particle, 'x' | 'y' | 'life'>;
-  land?: (at: Point) => void;
 }
 
 interface Living extends Required<Omit<Particle, 'delay'>> {
   age: number;
 }
 
-interface Flying extends Flight {
-  age: number;
-}
-
-const MOST = 900;
+const MOST = 700;
+const PUFF = 160;
+const PUFFS = 3;
 
 export class Swarm {
   #living: Living[] = [];
-  #flying: Flying[] = [];
 
   get isEmpty(): boolean {
-    return this.#living.length === 0 && this.#flying.length === 0;
+    return this.#living.length === 0;
   }
 
   add(...particles: Particle[]): void {
     const room = MOST - this.#living.length;
     for (const { delay = 0, ...particle } of particles.slice(0, Math.max(0, room))) {
       this.#living.push({
+        color: '#fff',
         vx: 0,
         vy: 0,
         gravity: 0,
@@ -62,20 +53,14 @@ export class Swarm {
         spin: 0,
         growth: 0,
         alpha: 1,
-        mark: '',
         ...particle,
         age: -delay,
       });
     }
   }
 
-  launch(flight: Flight): void {
-    this.#flying.push({ ...flight, age: 0 });
-  }
-
   clear(): void {
     this.#living = [];
-    this.#flying = [];
   }
 
   advance(elapsed: number): void {
@@ -91,50 +76,58 @@ export class Swarm {
       particle.angle += particle.spin * seconds;
     }
     this.#living = this.#living.filter(({ age, life }) => age < life);
-
-    const landed = this.#flying.filter((flight) => {
-      flight.age += elapsed;
-      this.add(flight.trail(positionOf(flight)));
-      return flight.age >= flight.life;
-    });
-    this.#flying = this.#flying.filter((flight) => !landed.includes(flight));
-    landed.forEach(({ land, to }) => land?.(to));
   }
 
-  draw(context: CanvasRenderingContext2D): void {
+  draw(brush: Brush, look: Look): void {
     for (const particle of this.#living) {
       if (particle.age < 0) continue;
-      const progress = particle.age / particle.life;
-      const opacity = particle.alpha * Math.min(1, progress * 12) * (1 - progress) ** 0.8;
-      paint(context, particle, particle.size * (1 + particle.growth * progress), opacity);
-    }
-    for (const flight of this.#flying) {
-      const angle = (flight.head.angle ?? 0) + (flight.head.spin ?? 0) * (flight.age / 1000);
-      const head = { mark: '', ...flight.head, ...positionOf(flight), angle };
-      paint(context, head, head.size, 1);
+      const t = particle.age / particle.life;
+      const alpha = particle.alpha * Math.min(1, t * 12) * (1 - t) ** 0.8;
+      const size = particle.size * (1 + particle.growth * t);
+      if (alpha <= 0.004 || size <= 0) continue;
+      brush.save();
+      brush.globalAlpha = Math.min(1, alpha);
+      brush.translate(particle.x, particle.y);
+      brush.rotate(particle.angle);
+      painters[particle.shape](brush, size, particle.color, look, particle.life);
+      brush.restore();
     }
   }
 }
 
-function positionOf({ from, to, arc, age, life }: Flying): Point {
-  const t = Math.min(1, age / life);
-  const eased = t * t * (3 - 2 * t);
-  return {
-    x: from.x + (to.x - from.x) * eased,
-    y: from.y + (to.y - from.y) * eased - Math.sin(Math.PI * eased) * arc,
-  };
-}
+type Painter = (brush: Brush, size: number, color: string, look: Look, seed: number) => void;
 
-function paint(
-  context: CanvasRenderingContext2D,
-  particle: Pick<Living, 'x' | 'y' | 'angle' | 'shape' | 'color' | 'mark'>,
-  size: number,
-  opacity: number,
-): void {
-  context.save();
-  context.globalAlpha = Math.max(0, Math.min(1, opacity));
-  context.translate(particle.x, particle.y);
-  context.rotate(particle.angle);
-  painters[particle.shape](context, size, particle.color, particle.mark);
-  context.restore();
-}
+const painters: Record<Shape, Painter> = {
+  smoke(brush, size, _, look, seed) {
+    const kind = Math.floor(seed) % PUFFS;
+    const cloud = sheetWith(`puff/${look.isDark}/${kind}`, PUFF, (sheet) =>
+      puff(sheet, look, PUFF / 2, PUFF / 2, PUFF * 0.34, { seconds: 1, seed: kind * 1.7 + 1 }),
+    );
+    brush.drawImage(cloud, -size, -size, size * 2, size * 2);
+  },
+  dot(brush, size, color) {
+    brush.fillStyle = color;
+    brush.beginPath();
+    brush.arc(0, 0, size, 0, Math.PI * 2);
+    brush.fill();
+  },
+  crystal(brush, size, color) {
+    brush.fillStyle = color;
+    brush.beginPath();
+    brush.moveTo(0, -size * 1.5);
+    brush.lineTo(size * 0.45, 0);
+    brush.lineTo(0, size * 1.5);
+    brush.lineTo(-size * 0.45, 0);
+    brush.fill();
+  },
+  flake(brush, size) {
+    const flake = pictureOf('power/blizzard');
+    if (flake) brush.drawImage(flake, -size, -size, size * 2, size * 2);
+  },
+  streak(brush, size, color) {
+    brush.fillStyle = color;
+    brush.beginPath();
+    brush.ellipse(0, 0, size * 2.2, size * 0.8, 0, 0, Math.PI * 2);
+    brush.fill();
+  },
+};

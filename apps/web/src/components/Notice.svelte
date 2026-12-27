@@ -1,31 +1,58 @@
 <script lang="ts">
-  import { router } from '../navigation/router.svelte';
-  import { text } from '../text';
-  import Frame from './Frame.svelte';
-  import Pill from './Pill.svelte';
-  import Title from './Title.svelte';
-  import { rise } from './transitions';
+  import type { Snippet } from 'svelte';
 
-  const PATIENCE = 500;
+  import { layout } from '../layout/layout.svelte';
+  import { tintOf } from '../room/colors';
+  import { OWN_COLOR } from '../room/teams';
+  import Crowd from './Crowd.svelte';
+  import Page from './Page.svelte';
+  import Stage from './Stage.svelte';
+  import type { Figure } from './lineup';
 
   interface Props {
-    title?: string;
+    title: string;
     body: string;
-    retry?: { label: string; act: () => void };
+    scene: 'lost' | 'offline';
+    actions: Snippet;
   }
 
-  let { title, body, retry }: Props = $props();
+  let { title, body, scene, actions }: Props = $props();
+
+  const FALLEN: Figure[] = [
+    { glyph: '4', ink: 'navy', tilt: -8 },
+    { glyph: '8', ink: 'navy', lies: 1 },
+    { glyph: '2', look: 'dashed' },
+    { glyph: '6', ink: 'blue', lies: -1 },
+    { glyph: '1', look: 'dashed' },
+    { glyph: '7', look: 'dashed' },
+  ];
+  const ALONE: Figure[] = ['1', '2', '3', '4'].map((glyph, index) =>
+    index === 0 ? { glyph, color: tintOf(OWN_COLOR) } : { glyph, look: 'faint' },
+  );
+
+  const isCut = $derived(scene === 'offline' && !layout.isStacked);
 </script>
 
-<Frame>
-  <div role="status" in:rise|global={{ delay: title ? 0 : PATIENCE }}>
-    <Title title={title ?? body} detail={title ? body : undefined} small />
-  </div>
+<div class={{ cut: isCut }}>
+  <Page {title} detail={body} isAlert {actions}>
+    <Stage at={600}>
+      <Crowd
+        figures={isCut || scene === 'offline' ? ALONE : FALLEN}
+        wide={[1328, scene === 'offline' ? 372 : 330]}
+        stacked={[scene === 'offline' ? 300 : 340, 186]}
+        rows={2}
+      />
+    </Stage>
+  </Page>
+</div>
 
-  {#snippet actions()}
-    {#if title}
-      {#if retry}<Pill main onclick={retry.act}>{retry.label}</Pill>{/if}
-      <Pill main={!retry} onclick={() => router.go({ screen: 'home' })}>{text.home}</Pill>
-    {/if}
-  {/snippet}
-</Frame>
+<style>
+  .cut {
+    --line: linear-gradient(
+      90deg,
+      var(--rule) 0 19%,
+      transparent 19% 23.4%,
+      var(--rule) 23.4% 100%
+    );
+  }
+</style>

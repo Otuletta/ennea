@@ -1,5 +1,3 @@
-import type { WeekView } from '@sudoku/model';
-
 import type * as es from '../es';
 import { timeLeft } from '../formats';
 import { count, list, numeral } from './formats';
@@ -7,12 +5,22 @@ import { count, list, numeral } from './formats';
 export const weekText: typeof es.weekText = {
   title: 'This week',
   table: 'Table of the week',
-  advice: ({ endsAt, table, last }, now) => {
+  goal: ({ endsAt, table }, now) => {
     const goal =
       table.length > 1
         ? 'Whoever earns the most points from Monday to Sunday wins.'
         : 'Add friends and see who earns the most points from Monday to Sunday.';
-    return [goal, ending(endsAt - now), last && lastWeek(last)].filter(Boolean).join(' ');
+    return `${goal} ${ending(endsAt - now)}`;
+  },
+  games: (games) => count(games, 'game', 'games'),
+  last: ({ points, winners }) => {
+    const score = `with ${numeral(points)} points`;
+    const [first] = winners;
+    if (winners.length > 1) {
+      const tied = winners.map(({ name, isYou }) => (isYou ? 'you' : name));
+      return `Last week ${list(tied)} tied, ${score}.`;
+    }
+    return `Last week ${first!.isYou ? 'you' : first!.name} won, ${score}.`;
   },
 };
 
@@ -21,14 +29,4 @@ function ending(milliseconds: number): string {
   if (days > 0) return `${count(days, 'day', 'days')} left.`;
   if (hours > 0) return `${count(hours, 'hour', 'hours')} left.`;
   return 'Less than an hour left.';
-}
-
-function lastWeek({ points, winners }: NonNullable<WeekView['last']>): string {
-  const score = `with ${numeral(points)} points`;
-  const [first] = winners;
-  if (winners.length > 1) {
-    const tied = winners.map(({ name, isYou }) => (isYou ? 'you' : name));
-    return `Last week ${list(tied)} tied, ${score}.`;
-  }
-  return `Last week ${first!.isYou ? 'you' : first!.name} won, ${score}.`;
 }

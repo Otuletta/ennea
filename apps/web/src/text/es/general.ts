@@ -104,7 +104,6 @@ export const text = {
     ['Sudoku del día', isDone && 'resuelto', streak > 1 && `racha de ${streak} días`]
       .filter(Boolean)
       .join(', '),
-  dailyStreak: (days: number) => `Racha del día: ${count(days, 'día', 'días')}`,
   streak: (days: number) => (days > 1 ? `Llevas ${days} días seguidos.` : 'Mañana tienes otro.'),
   shareResult: 'Compartir',
   copyResult: 'Copiar resultado',
@@ -124,26 +123,25 @@ export const text = {
   board: 'Tablero',
   tools: 'Herramientas',
   digits: 'Números',
-  options: 'Opciones',
   playAnother: 'Otra partida',
   retry: 'Otra vez',
   won: 'Resuelto',
   lost: 'Casi',
   remaining: (cells: number) =>
     `${cells === 1 ? 'Queda' : 'Quedan'} ${count(cells, 'casilla', 'casillas')}`,
-  left: (cells: number) => `${cells === 1 ? 'Queda' : 'Quedan'} ${cells}`,
   mistakes: (made: number, limit: number | null) => {
     if (made === 0) return 'Sin fallos';
     const mistakes = count(made, 'fallo', 'fallos');
     return limit === null ? mistakes : `${mistakes} de ${limit}`;
   },
   summary: (mistakes: number, hints: number) => {
-    if (mistakes === 0 && hints === 0) return 'Sin fallos y sin pistas.';
-    if (hints === 0) return `Con ${count(mistakes, 'fallo', 'fallos')} y sin pistas.`;
-    if (mistakes === 0) return `Sin fallos y con ${count(hints, 'pista', 'pistas')}.`;
-    return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
+    if (mistakes === 0 && hints === 0) return 'Sin fallos y sin pistas';
+    if (hints === 0) return `Con ${count(mistakes, 'fallo', 'fallos')} y sin pistas`;
+    if (mistakes === 0) return `Sin fallos y con ${count(hints, 'pista', 'pistas')}`;
+    return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}`;
   },
-  outOfMistakes: (limit: number, time: string) => `${count(limit, 'fallo', 'fallos')} en ${time}.`,
+  outOfMistakes: (mistakes: number, left: number) =>
+    `${count(mistakes, 'fallo', 'fallos')} y ${count(left, 'casilla libre', 'casillas libres')}`,
   score: ({ total, multiplier, climb }: Score, counting: boolean, isRecord: boolean) => {
     const points = count(total, 'punto', 'puntos');
     if (!counting) return isRecord ? `${points}, récord` : points;
@@ -180,8 +178,6 @@ export const text = {
   friends: 'Amigos',
   moreWays: 'Más formas de jugar',
   levels: 'Niveles',
-  modes: 'Modos de juego',
-  onlineAdvice: 'Cualquiera puede entrar, sin cuenta.',
   playingAs: 'Juegas como',
   searching: 'Buscando',
   codeAdvice: 'Son seis cifras. Te las da quien creó la sala.',
@@ -190,18 +186,39 @@ export const text = {
   leavingIsFinal: 'No podrás volver a esta partida.',
   stay: 'Seguir jugando',
   leave: 'Salir',
-  needsAccount: 'Hace falta una cuenta',
   noAccounts: 'Las cuentas no están disponibles',
   onlineStaysOpen: 'Puedes jugar solo u online sin una.',
   createRoom: 'Crear sala',
   haveCode: 'Tengo un código',
+  withCode: 'Con código',
   roomCode: 'Código de la sala',
+  yes: 'Sí',
+  changeName: 'Cambiar nombre',
+  editName: 'Toca el nombre para cambiarlo.',
+  noAccountYet: 'Aún sin cuenta',
+  enterWith: (way: SignInWay) => `Entrar con ${WAYS[way]}`,
+  keepAccount: 'Conservar mi cuenta',
+  askDelete: '¿Borrar tu cuenta?',
+  cannotUndo: 'No se puede deshacer.',
+  paste: 'Pegar',
+  pasteCode: 'Pegar el código',
+  copyNumber: 'Copiar tu número',
+  seatsForFriends: 'Sitios para tus amigos',
+  playWithoutAccount: 'Jugar online sin cuenta',
+  solvedStat: 'Resueltos',
+  streakStat: 'Días seguidos',
+  pointsColumn: 'Puntos',
+  timeColumn: 'Tiempo',
+  winsColumn: (mode: RecordView['mode']): string => (mode === 'solo' ? 'Resueltos' : 'Ganadas'),
   yourName: 'Tu nombre',
   continueGame: 'Seguir la partida',
   no: 'No',
   tryAgain: 'Reintentar',
   notOpened: 'No se ha podido conectar. Prueba otra vez.',
 
+  playSolo: 'Jugar solo',
+  mistakesStat: (mistakes: number): string => (mistakes === 1 ? 'Fallo' : 'Fallos'),
+  hintsStat: (hints: number): string => (hints === 1 ? 'Pista' : 'Pistas'),
   yourFriends: 'Tus amigos',
   addFriend: 'Agregar amigo',
   addAdvice: 'Pasa tu número o agrega a alguien con el suyo.',
@@ -219,7 +236,7 @@ export const text = {
   onlineNow: (friends: number) => `${friends} en línea`,
   nameless: 'Sin nombre',
   personStatus: ({ bond, isOnline }: Person): string => {
-    if (bond === 'asks') return 'Solicitud';
+    if (bond === 'asks') return 'Quiere agregarte';
     if (bond === 'asked') return 'Pendiente';
     return isOnline ? 'En línea' : 'Desconectado';
   },
@@ -228,6 +245,7 @@ export const text = {
     if (bond === 'asked') return `${name} aún no ha aceptado tu solicitud.`;
     return isOnline ? `${name} está en línea.` : `${name} no está en línea ahora.`;
   },
+  declinePerson: (name: string) => `Rechazar a ${name}`,
   requestSent: (name: string) => `Solicitud enviada a ${name}.`,
   nowFriends: (name: string) => `${name} ya está entre tus amigos.`,
   alreadyAdded: 'Ya tenías a esta persona en tu lista.',
@@ -240,7 +258,6 @@ export const text = {
   invitePerson: (name: string) => `Invitar a ${name}`,
   inviteSent: 'Invitación enviada',
   inviteFriends: 'Invitar amigos',
-  isHere: 'En la sala',
   remove: 'Quitar',
   cancelRequest: 'Cancelar solicitud',
   askRemove: (name: string) => `¿Quitar a ${name} de tus amigos?`,
@@ -255,7 +272,6 @@ export const text = {
   whoSeesName: 'Lo verán tus amigos y quien juegue contigo. Puedes cambiarlo cuando quieras.',
   useName: 'Usar este nombre',
   whyAccount: 'Para tener amigos y guardar tus récords.',
-  ways: 'Formas de entrar',
   notSignedIn: 'No se ha podido entrar. Prueba otra vez.',
   openingAccount: 'Abriendo tu cuenta',
   codeByEmail: 'Te mandamos un código. Sin contraseñas.',
@@ -270,7 +286,7 @@ export const text = {
   back: 'Volver',
   signOut: 'Cerrar sesión',
   deleteAccount: 'Borrar cuenta',
-  deletesEverything: 'Se borran tu cuenta, tus resultados y tus amigos. No se puede deshacer.',
+  deletesEverything: 'Se borran tu cuenta, tus resultados y tus amigos.',
   deleteForever: 'Borrar para siempre',
   cancel: 'Cancelar',
   records: 'Récords',
@@ -280,21 +296,20 @@ export const text = {
   bestScores: 'Tus mejores puntos. Con una cuenta, también tus tiempos.',
   unplayed: 'Sin jugar',
 
+  replay: 'Repaso',
+  solvedOf: (solved: number, total: number) => `${solved} de ${total} casillas`,
+  paused: 'En pausa',
   review: 'Repasar',
   leaveReview: 'Salir del repaso',
   timeline: 'Momento de la partida',
   playReplay: 'Ver la partida',
   pauseReplay: 'Parar',
-  watch: 'Ver',
   moments: 'Momentos',
-  momentsOf: (name: string) => `Momentos de ${name}`,
   noMoments: 'Sin atascos.',
-  noMomentsOf: (name: string) => `${name}: sin atascos.`,
-  stuck: 'sin avanzar',
-  stalled: (time: string, lasted: string) => `${lasted} sin avanzar, ${time}`,
+  stalled: (lasted: string) => `${lasted} sin avanzar`,
   turningPoint: 'Momento decisivo',
-  move: ({ points, multiplier }: Award, name: string, time: string) =>
-    [`+${numeral(points * multiplier)}`, name, time].filter(Boolean).join(', '),
+  move: ({ points, multiplier }: Award, name: string) =>
+    [name, `+${numeral(points * multiplier)}`].filter(Boolean).join(', '),
   speed: (speed: number) => `Velocidad ×${speed}`,
 
   room: 'Sala',
@@ -308,6 +323,9 @@ export const text = {
   mode: 'Modo',
   level: 'Nivel',
   players: 'Jugadores',
+  isWaitingYou: (name: string) => `${name} te espera.`,
+  inviteToRoom: 'Invitar a la sala',
+  inRoom: 'En la sala',
   hosting: 'Líder',
   isReady: 'Listo',
   isPending: 'Aún no',
@@ -340,8 +358,7 @@ export const text = {
   askKick: (name: string) => `¿Expulsar a ${name}?`,
   kickIsFinal: 'Saldrá ahora mismo y no podrá volver a esta sala.',
   report: 'Denunciar',
-  reportPerson: (name: string) => `Denunciar a ${name}`,
-  reportWhy: '¿Qué ha pasado?',
+  reportWhyThem: (name: string) => `¿Qué ha pasado con ${name}?`,
   reportDetails: 'Cuéntanos más, si quieres',
   sendReport: 'Enviar denuncia',
   reportSent: 'Denuncia enviada',
@@ -361,10 +378,10 @@ export const text = {
   nobodyYet: 'Ahora mismo no hay nadie más buscando esto. Empezáis en cuanto llegue alguien.',
   startsSoon: (seconds: number) =>
     seconds > 0 ? `Empieza en ${seconds} s. Aún puede entrar más gente.` : 'Empieza ya.',
+  rival: 'Rival',
   stopSearching: 'Dejar de buscar',
   searchAnother: 'Buscar otra',
 
-  cellsSolved: (cells: number) => count(cells, 'casilla', 'casillas'),
   position: (place: number, sides: number) => `Puesto ${place} de ${sides}`,
   points: (points: number) => count(points, 'punto', 'puntos'),
   total: ({ total, time }: Score) =>
@@ -397,6 +414,10 @@ export const text = {
   defeat: (name: string) => `Gana ${name}`,
   teamDefeat: (names: string) => `Ganan ${names}`,
   tie: 'Empate',
+  wonBy: (points: number) => `Por ${count(points, 'punto', 'puntos')}`,
+  yourCells: (cells: number) => `${count(cells, 'casilla tuya', 'casillas tuyas')}`,
+  wantsAnother: 'Quiere revancha',
+  placeNow: (place: number, sides: number) => `Vas ${place}.º de ${sides}`,
   standings: 'Clasificación',
   rematch: 'Revancha',
   acceptRematch: 'Aceptar revancha',

@@ -1,160 +1,134 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
+  import Figures from '../../components/Figures.svelte';
+  import Icon from '../../components/Icon.svelte';
+  import { layout } from '../../layout/layout.svelte';
+
   interface Props {
     titles: string[];
-    last: number;
-    isBack: boolean;
+    last: number | null;
     onopen: (section: number) => void;
   }
 
-  let { titles, last, isBack, onopen }: Props = $props();
+  let { titles, last, onopen }: Props = $props();
+
+  const size = $derived(layout.isStacked ? (layout.isTall ? 34 : 29) : layout.isTurned ? 24 : 46);
 
   function comeBack(list: HTMLElement) {
-    if (isBack) list.querySelectorAll('button')[last]?.focus();
+    if (last !== null) list.querySelectorAll('button')[last]?.focus();
   }
 </script>
 
-<div class="scroller" style:--rows={titles.length} style:--last={last}>
-  <nav {@attach (list) => untrack(() => comeBack(list))}>
-    <div class="rope" aria-hidden="true">
-      <i></i>
-    </div>
-    {#each titles as title, index (index)}
-      <button onclick={() => onopen(index)}>{title}</button>
-    {/each}
-  </nav>
-</div>
+<ol {@attach (list) => untrack(() => comeBack(list))}>
+  {#each titles as title, index (index)}
+    <li>
+      <button onclick={() => onopen(index)}>
+        <i>
+          <Figures
+            figures={[{ glyph: String(index + 1), ink: index % 2 ? 'blue' : 'navy' }]}
+            {size}
+            still
+          />
+        </i>
+        <span>{title}</span>
+        <Icon name="forward" size={24} />
+      </button>
+    </li>
+  {/each}
+</ol>
 
 <style>
-  .scroller {
-    --row: max(44px, calc(72 * var(--u)));
-    --thick: calc(44 * var(--u));
-
+  ol {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(50cqw - 70 * var(--u));
-    display: flex;
-    flex-direction: column;
-    width: calc(710 * var(--u));
-    padding: calc(40 * var(--u)) 0;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    pointer-events: auto;
+    top: calc(104 * var(--u));
+    right: calc(56 * var(--u));
+    left: calc(520 * var(--u));
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  nav {
-    position: relative;
-    flex: none;
-    margin: auto 0;
-    padding-left: calc(110 * var(--u));
+  li:not(:last-child) {
+    border-bottom: 1px solid var(--rule);
   }
 
   button {
-    display: block;
+    display: flex;
+    align-items: center;
     width: 100%;
-    height: var(--row);
-    font-size: max(16px, calc(34 * var(--u)));
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+    height: calc(82 * var(--u));
+    font-size: max(16px, calc(26 * var(--u)));
+    line-height: 1.2;
     text-align: left;
-    white-space: nowrap;
-    transition: translate 0.25s var(--glide);
+  }
+
+  i {
+    flex: none;
+    width: calc(76 * var(--u));
+  }
+
+  span {
+    transition: translate 0.3s var(--glide);
+  }
+
+  button > :global(svg) {
+    flex: none;
+    margin-left: auto;
+    color: var(--soft);
   }
 
   @media (hover: hover) {
-    button:hover {
+    button:hover span {
       translate: calc(6 * var(--u));
     }
   }
 
-  .rope {
-    position: absolute;
-    top: 0;
-    bottom: calc(18 * var(--u));
-    left: calc(60 * var(--u));
-    width: 0;
-    border-left: 1px solid var(--rule);
-  }
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) ol {
+    position: static;
+    margin: auto 0;
 
-  i {
-    position: absolute;
-    top: calc((var(--last) + 0.5) * var(--row));
-    left: calc(-0.43 * var(--thick));
-    width: calc(0.86 * var(--thick));
-    height: calc(0.3 * var(--thick));
-    border-radius: calc(3 * var(--u));
-    background: var(--accent);
-    translate: 0 -50%;
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    .scroller {
-      --row: clamp(
-        44px,
-        calc((100cqh - var(--top) - var(--bottom) - 270 * var(--u)) / var(--rows)),
-        calc(70 * var(--u))
-      );
-      --thick: calc(30 * var(--u));
-      --head: calc(var(--top) + max(44px, 48 * var(--u)));
-
-      position: relative;
-      z-index: -1;
-      left: auto;
-      flex: 1 1 0;
-      width: auto;
-      min-height: 0;
-      margin: calc(-1 * var(--head)) calc(-24 * var(--u)) calc(6 * var(--u)) 0;
-      padding: calc(var(--head) + 14 * var(--u)) 0 calc(20 * var(--u));
-      mask:
-        linear-gradient(#000 calc(100% - 22 * var(--u)), transparent) right / calc(70 * var(--u))
-          100% no-repeat,
-        linear-gradient(
-          transparent var(--head),
-          #000 calc(var(--head) + 14 * var(--u)) calc(100% - 22 * var(--u)),
-          transparent
-        );
+    & button {
+      height: max(44px, calc(55 * var(--u)));
+      font-size: max(16px, calc(19 * var(--u)));
     }
 
-    nav {
-      margin: 0;
-      padding: 0;
-    }
-
-    .rope {
-      right: calc(46 * var(--u));
-      left: auto;
-      bottom: calc(14 * var(--u));
-    }
-
-    button {
-      width: calc(300 * var(--u));
-      font-size: max(16px, calc(21 * var(--u)));
+    & i {
+      width: calc(48 * var(--u));
     }
   }
 
-  :global([data-layout~='turned']) .scroller {
-    --row: clamp(40px, calc((100cqh - 14 * var(--u)) / var(--rows)), calc(60 * var(--u)));
-    --thick: calc(26 * var(--u));
-
-    left: calc(50cqw - 60 * var(--u));
-    width: calc(400 * var(--u));
-    padding: calc(4 * var(--u)) 0 calc(10 * var(--u));
-    mask-image: linear-gradient(#000 calc(100% - 12 * var(--u)), transparent);
-
-    & nav {
-      padding-left: calc(60 * var(--u));
+  :global([data-layout='tall']) ol {
+    & button {
+      height: calc(64 * var(--u));
+      font-size: calc(21 * var(--u));
     }
 
-    & .rope {
-      left: calc(24 * var(--u));
-      bottom: 10px;
+    & i {
+      width: calc(60 * var(--u));
+    }
+  }
+
+  :global([data-layout~='turned']) ol {
+    position: static;
+    display: grid;
+    grid-template-rows: repeat(5, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: calc(40 * var(--u));
+    margin: auto 0;
+
+    & li:nth-child(5) {
+      border-bottom: 0;
     }
 
     & button {
-      font-size: max(16px, calc(19 * var(--u)));
+      height: max(40px, calc(44 * var(--u)));
+      font-size: max(15px, calc(17 * var(--u)));
+    }
+
+    & i {
+      width: calc(44 * var(--u));
     }
   }
 </style>

@@ -5,6 +5,7 @@ export const PRIVACY = {
   previous: 'Anterior',
   next: 'Siguiente',
   backToList: 'Volver a la lista',
+  list: 'Lista',
   sections: [
     {
       title: 'Si juegas sin cuenta',

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../../../components/Icon.svelte';
+  import PowerImage from '../../../components/PowerImage.svelte';
   import { dissolve, land } from '../../../components/transitions';
   import type { Arsenal, News } from '../../../room/arsenal.svelte';
 
@@ -18,15 +18,13 @@
 <div class="herald" role="status">
   {#if arsenal.news}
     {#key arsenal.news.id}
-      <div
-        class={['news', arsenal.news.tone]}
-        data-news
-        in:land
-        out:dissolve
-        {@attach expire(arsenal.news)}
-      >
-        <i><Icon name={arsenal.news.icon} size={30} /></i>
-        <p><strong>{arsenal.news.title}</strong> <span>{arsenal.news.detail}</span></p>
+      <div class="news" data-news in:land out:dissolve {@attach expire(arsenal.news)}>
+        <PowerImage name={arsenal.news.power} />
+        <p>
+          <strong>{arsenal.news.title}</strong>
+          {#if arsenal.news.by}<span class="by">{arsenal.news.by}</span>{/if}
+          <span>{arsenal.news.detail}</span>
+        </p>
       </div>
     {/key}
   {/if}
@@ -35,35 +33,25 @@
 <style>
   .herald {
     display: grid;
-    justify-items: center;
+    justify-items: start;
+  }
+
+  .by {
+    display: none;
   }
 
   .news {
+    --power: calc(80 * var(--u));
+
     grid-area: 1 / 1;
     display: flex;
     align-items: center;
     gap: calc(16 * var(--u));
   }
 
-  i {
-    display: grid;
+  .news > :global(img) {
     flex: none;
-    place-items: center;
-    width: max(40px, calc(56 * var(--u)));
-    height: max(40px, calc(56 * var(--u)));
-    border-radius: 50%;
-    background: var(--fill);
-    color: var(--on);
-  }
-
-  .harm i {
-    background: var(--accent);
-    color: var(--ground);
-  }
-
-  .gold i {
-    background: var(--sand);
-    color: #1b354b;
+    margin: 0 calc(-6 * var(--u));
   }
 
   p {
@@ -76,24 +64,45 @@
   strong {
     display: block;
     font-size: max(15px, calc(25 * var(--u)));
-    font-weight: inherit;
+    font-weight: 600;
     line-height: 1.2;
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) .news {
-    gap: calc(12 * var(--u));
-    padding: 0 calc(8 * var(--u));
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .herald {
+    justify-items: center;
   }
 
-  :global([data-layout~='turned']) {
-    .news {
-      display: block;
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .by {
+    display: inline;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .news {
+    --power: calc(58 * var(--u));
+
+    gap: calc(12 * var(--u));
+    padding: 0 calc(8 * var(--u));
+
+    & p {
+      font-size: max(13px, calc(16 * var(--u)));
+      line-height: 1.25;
     }
 
-    i {
-      width: calc(36 * var(--u));
-      height: calc(36 * var(--u));
-      margin-bottom: calc(6 * var(--u));
+    & strong {
+      font-size: max(15px, calc(20 * var(--u)));
+    }
+  }
+
+  :global([data-layout~='turned']) .news {
+    --power: calc(54 * var(--u));
+
+    display: block;
+
+    & p {
+      font-size: max(13px, calc(15 * var(--u)));
+    }
+
+    & strong {
+      font-size: max(15px, calc(19 * var(--u)));
     }
   }
 </style>

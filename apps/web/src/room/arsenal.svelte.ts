@@ -2,6 +2,7 @@ import type {
   Boost,
   ContestView,
   HandView,
+  Hazard,
   PlayerId,
   PowersView,
   RoomEvent,
@@ -10,7 +11,6 @@ import type {
   Trouble,
 } from '@sudoku/model';
 
-import type { IconName } from '../components/icons';
 import { Cues, type Lost } from '../effects/cues';
 import { CELLS, blockOf } from '../play/cells';
 import { BOOSTS, HAZARDS, RESCUE, powersText as text, type Description } from '../text';
@@ -18,10 +18,10 @@ import type { MatchLink } from './match.svelte';
 
 export interface News {
   id: number;
-  icon: IconName;
+  power: Boost | Hazard | 'golden';
   title: string;
   detail: string;
-  tone: 'harm' | 'boon' | 'gold';
+  by?: string;
 }
 
 export interface Target {
@@ -58,6 +58,7 @@ export class Arsenal {
   #knowsGolden = false;
 
   news = $state.raw<News | null>(null);
+  sender = $state.raw<string | null>(null);
 
   readonly #view: PowersView = $derived.by(() => this.#field.contest.powers!);
   readonly deck = $derived(this.#view.deck);
@@ -70,6 +71,9 @@ export class Arsenal {
   readonly trouble = $derived.by(() => this.hand && activeTrouble(this.hand, this.#field.now));
   readonly feverLeft = $derived.by(() =>
     Math.max(0, (this.hand?.feverUntil ?? 0) - this.#field.now),
+  );
+  readonly isMarked = $derived(
+    this.trouble !== null || this.feverLeft > 0 || this.armed.length > 0,
   );
   readonly isDark = $derived(this.trouble?.type === 'blackout');
   readonly foggedBlock = $derived(this.trouble?.type === 'fog' ? this.trouble.block : null);
@@ -131,7 +135,7 @@ export class Arsenal {
     const { held } = this;
     if (!held) return 'empty';
     if (LASTS_UNTIL_USED.has(held) && this.armed.includes(held)) {
-      this.#tell(held, BOOSTS[held].name, text.armedAlready, 'boon');
+      this.#tell(held, BOOSTS[held].name, text.armedAlready);
       return 'used';
     }
     if (NEEDS_TARGET.has(held)) {
@@ -141,7 +145,7 @@ export class Arsenal {
       return 'used';
     }
     if (held === 'wildcard' && this.#field.isSettled(this.#field.selected)) {
-      this.#tell(held, BOOSTS[held].name, text.pickEmptyCell, 'boon');
+      this.#tell(held, BOOSTS[held].name, text.pickEmptyCell);
       return 'used';
     }
     this.#link.send({ type: 'usePower', cell: this.#field.selected });
@@ -189,47 +193,56 @@ export class Arsenal {
       case 'goldenMoved':
         if (event.cell === null || this.#knowsGolden) break;
         this.#knowsGolden = true;
-        this.#tell('wildcard', text.golden, text.goldenDetail, 'gold');
+        this.#tell('golden', text.golden, text.goldenDetail);
         break;
       case 'goldenTaken':
         this.cues.give({ kind: 'gold', cell: event.cell });
         if (event.player !== this.#link.you) {
           const name = this.#link.teams.nameOf(event.player);
-          this.#tell('wildcard', text.golden, text.goldenGoesTo(name), 'gold');
+          this.#tell('golden', text.golden, text.goldenGoesTo(name));
         }
         break;
     }
   }
 
-  #solve({ player, team, cell, award, by }: Happening<'cellSolved'>, before: ContestView): void {
+  #solve(
+    { player, team, cell, digit, award, by }: Happening<'cellSolved'>,
+    before: ContestView,
+  ): void {
     const isOwn = player === this.#link.you;
     if (by === 'domino' && this.#lastSolved !== null && team === this.#mine) {
       this.cues.give({ kind: 'topple', from: this.#lastSolved, cell });
-    } else if ((by === 'reveal' || by === 'wildcard') && team === this.#mine) {
+    } else if (by === 'reveal' && team === this.#mine) {
       this.cues.give({ kind: by, cell });
+    } else if (by === 'wildcard' && team === this.#mine) {
+      this.cues.give({ kind: by, cell, mark: String(digit) });
     } else if (isOwn && !award && this.#troubleIn(before) === 'debt') {
       this.cues.give({ kind: 'toll', cell });
     }
+    if (isOwn && award && this.feverLeft > 0) this.cues.give({ kind: 'double', cell });
     if (isOwn) this.#lastSolved = cell;
   }
 
   #punish({ player, hazard, from }: Happening<'punished'>, before: ContestView): void {
-    const icon: IconName = hazard;
     const { you, teams } = this.#link;
     if (from !== null && (from === you || player === you)) {
       this.cues.give({
         kind: 'fly',
-        icon,
+        power: hazard,
         from: from === you ? 'board' : { player: from },
         to: player === you ? 'board' : { player },
-        isHarm: true,
+        isShot: from === you,
       });
     }
     if (player !== you) return;
     const { name, detail } = HAZARDS[hazard];
-    const isAttack = from !== null && from !== you;
-    this.#tell(icon, name, isAttack ? text.sentBy(teams.nameOf(from), detail) : detail, 'harm');
-    if (hazard === 'burn') this.cues.give({ kind: 'ignite' });
+    this.sender = from === null || from === you ? null : teams.nameOf(from);
+    this.#tell(
+      hazard,
+      name,
+      detail,
+      this.sender ? `${text.sentBy(this.sender, hazard)}.` : undefined,
+    );
     if (hazard === 'amnesia') this.cues.give({ kind: 'forget', lost: this.#notesLost(before) });
   }
 
@@ -239,7 +252,7 @@ export class Arsenal {
     if (trouble?.type === 'burn') this.cues.give({ kind: 'douse' });
     if (trouble?.type === 'bomb') {
       this.cues.give({ kind: 'defuse', cell: trouble.cell });
-      this.#tell('bomb', HAZARDS.bomb.name, text.defused, 'boon');
+      this.#tell('bomb', HAZARDS.bomb.name, text.defused);
     }
   }
 
@@ -255,7 +268,7 @@ export class Arsenal {
     const trouble = before.powers?.hands.find((hand) => hand.player === player)?.trouble;
     const cell = trouble?.type === 'bomb' ? trouble.cell : cells[0]!;
     this.cues.give({ kind: 'explode', cell, lost, isOwn });
-    if (isOwn) this.#tell('bomb', HAZARDS.bomb.name, text.exploded, 'harm');
+    if (isOwn) this.#tell('bomb', HAZARDS.bomb.name, text.exploded);
   }
 
   #gain(player: PlayerId, boost: Boost): void {
@@ -264,15 +277,15 @@ export class Arsenal {
     const origin =
       this.#loot !== null ? { player: this.#loot } : cell === null ? 'board' : { cell };
     this.#loot = null;
-    this.cues.give({ kind: 'fly', icon: boost, from: origin, to: 'slot', isHarm: false });
+    this.cues.give({ kind: 'fly', power: boost, from: origin, to: 'slot' });
     const { name, detail } = this.describe(boost);
-    this.#tell(boost, name, detail, 'boon');
+    this.#tell(boost, name, detail);
   }
 
   #watch({ player, boost, target }: Happening<'powerUsed'>, before: ContestView): void {
     const { you, teams } = this.#link;
     if (player === you) {
-      this.cues.give({ kind: 'use', icon: boost });
+      this.cues.give({ kind: 'use', power: boost });
       if (boost === 'blizzard') this.cues.give({ kind: 'blizzard' });
       if (boost === 'theft' && target !== null) this.#loot = target;
       return;
@@ -280,16 +293,16 @@ export class Arsenal {
     const name = teams.nameOf(player);
     if (boost === 'blizzard' && this.#isFrozenSince(before)) {
       this.cues.give({ kind: 'blizzard' });
-      this.#tell(boost, BOOSTS.blizzard.name, text.blizzardFrom(name), 'harm');
+      this.#tell(boost, BOOSTS.blizzard.name, text.blizzardFrom(name));
     }
     if (target !== you) return;
     if (boost === 'counterattack' && this.#teamOf(player) === this.#mine) {
-      this.#tell(boost, name, text.relievedByMate, 'boon');
+      this.#tell(boost, name, text.relievedByMate);
     }
     const stolen = before.powers?.hands.find((hand) => hand.player === you)?.held;
     if (boost === 'theft' && stolen && !this.held) {
-      this.cues.give({ kind: 'fly', icon: stolen, from: 'slot', to: { player }, isHarm: true });
-      this.#tell(boost, BOOSTS.theft.name, text.robbed(name), 'harm');
+      this.cues.give({ kind: 'fly', power: stolen, from: 'slot', to: { player } });
+      this.#tell(boost, BOOSTS.theft.name, text.robbed(name));
     }
   }
 
@@ -297,17 +310,17 @@ export class Arsenal {
     const { you, teams } = this.#link;
     if (from === you) {
       this.#loot = null;
-      this.#tell('mirror', BOOSTS.mirror.name, text.bounced(teams.nameOf(player)), 'harm');
+      this.#tell('mirror', BOOSTS.mirror.name, text.bounced(teams.nameOf(player)));
     }
     if (player !== you) return;
-    this.cues.give({ kind: 'block' });
+    this.cues.give({ kind: 'block', by });
     const detail = from === null ? text.shielded : text.reflected(teams.nameOf(from));
-    this.#tell(by, BOOSTS[by].name, detail, 'boon');
+    this.#tell(by, BOOSTS[by].name, detail);
   }
 
-  #tell(icon: IconName, title: string, detail: string, tone: News['tone']): void {
+  #tell(power: News['power'], title: string, detail: string, by?: string): void {
     this.#newsCount += 1;
-    this.news = { id: this.#newsCount, icon, title, detail, tone };
+    this.news = { id: this.#newsCount, power, title, detail, by };
   }
 
   #notesLost(before: ContestView): Lost[] {

@@ -1,32 +1,28 @@
 <script lang="ts">
-  import { cubicOut } from 'svelte/easing';
-  import { prefersReducedMotion } from 'svelte/motion';
-  import { fade, scale } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
 
+  import Painting from '../../../components/Painting.svelte';
+  import type { Look } from '../../../effects/look';
+  import { smooth } from '../../../effects/motion';
+  import type { Brush } from '../../../effects/strokes';
+  import { warmth } from '../../../effects/things';
   import type { Arsenal } from '../../../room/arsenal.svelte';
+
+  const SIDE = 660;
 
   let { arsenal }: { arsenal: Arsenal } = $props();
 
-  const isShielded = $derived(arsenal.armed.includes('shield'));
-  const isMirrored = $derived(arsenal.armed.includes('mirror'));
-
-  function lay(_: Element) {
-    return {
-      duration: prefersReducedMotion.current ? 0 : 1_300,
-      easing: cubicOut,
-      css: (t: number) => `clip-path: inset(${(1 - t) * 100}% 0 0 0)`,
-    };
+  function heat(brush: Brush, look: Look, seconds: number, left: number) {
+    const amount = smooth(0.1, 1, seconds) * (1 - left) * 0.62;
+    warmth(brush, look, { x: 0, y: 0, width: SIDE, height: SIDE }, amount, seconds);
   }
 </script>
 
 {#if arsenal.feverLeft > 0}
-  <div class="fever" aria-hidden="true" transition:fade={{ duration: 800 }}></div>
-{/if}
-{#if isShielded}
-  <div class="shield" aria-hidden="true" in:lay out:scale={{ start: 1.06, duration: 700 }}></div>
-{/if}
-{#if isMirrored}
-  <div class="mirror" aria-hidden="true" transition:fade={{ duration: 420 }}><i></i></div>
+  <div class="halo" aria-hidden="true" transition:fade={{ duration: 800 }}></div>
+  <div class="heat">
+    <Painting width={SIDE} pace={40} still={2} sharpness={1.5} leaves={800} draw={heat} />
+  </div>
 {/if}
 
 <style>
@@ -35,55 +31,18 @@
     pointer-events: none;
   }
 
-  .fever {
+  .halo {
     z-index: -1;
-    inset: calc(-0.34 * var(--b));
+    inset: calc(-0.2 * var(--b));
     border-radius: calc(0.6 * var(--b));
     background: var(--ember);
-    filter: blur(calc(0.17 * var(--b)));
-    animation: breathe 2.6s ease-in-out infinite;
+    filter: blur(calc(0.2 * var(--b)));
+    opacity: 0.6;
   }
 
-  .shield {
-    inset: calc(-0.13 * var(--b));
-    border: max(2px, calc(0.055 * var(--b))) solid var(--fill);
-    border-radius: calc(0.34 * var(--b));
-  }
-
-  .mirror {
+  .heat {
     inset: 0;
     overflow: hidden;
-    border-radius: calc(0.2 * var(--b));
-  }
-
-  i {
-    position: absolute;
-    inset: -20% auto -20% 0;
-    width: 46%;
-    background: linear-gradient(
-      to right,
-      transparent,
-      color-mix(in srgb, var(--rime) 60%, transparent) 45%,
-      color-mix(in srgb, var(--rime) 26%, transparent) 60%,
-      transparent
-    );
-    animation: gleam 4.6s ease-in-out infinite;
-  }
-
-  @keyframes breathe {
-    50% {
-      opacity: 0.35;
-    }
-  }
-
-  @keyframes gleam {
-    from {
-      transform: translateX(-130%) skewX(-18deg);
-    }
-
-    34%,
-    to {
-      transform: translateX(330%) skewX(-18deg);
-    }
+    border-radius: calc(0.22 * var(--b));
   }
 </style>

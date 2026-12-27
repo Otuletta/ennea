@@ -3,10 +3,9 @@
 
   import { account } from '../../account/account.svelte';
   import { fetchRecords } from '../../account/api';
-  import Frame from '../../components/Frame.svelte';
+  import Page from '../../components/Page.svelte';
   import Picker from '../../components/Picker.svelte';
   import Pill from '../../components/Pill.svelte';
-  import Title from '../../components/Title.svelte';
   import { router } from '../../navigation/router.svelte';
   import { bestScores } from '../../solo/best-scores.svelte';
   import { LEVELS, MODES, clock, numeral, text } from '../../text';
@@ -52,46 +51,86 @@
 
   function recordAt(level: Level): LevelRecord {
     const record = played.find((record) => record.level === level);
-    if (!record) return { level, best: null, details: records ? [text.unplayed] : [] };
+    if (!record) return { level, points: null, wins: null };
     const { best, won, points } = record;
     return {
       level,
-      best: best === null ? null : clock(best),
-      details: [points !== null && text.points(points), text.wins(won, mode)].filter(
-        (part) => part !== false,
-      ),
+      points: points === null ? null : numeral(points),
+      time: best === null ? null : clock(best),
+      wins: { amount: numeral(won), text: text.wins(won, mode) },
     };
   }
 
   function scoreAt(level: Level): LevelRecord {
     const best = bestScores.of(level);
-    return { level, best: best === null ? null : numeral(best), details: [] };
+    return { level, points: best === null ? null : numeral(best) };
   }
 </script>
 
-<Frame>
-  <Title title={text.records} {detail} isAlert={hasFailed} />
-  <RecordList records={levels} label={text.records} />
+<div class={{ guest: !isMember }}>
+  <Page title={text.records} {detail} isAlert={hasFailed}>
+    {#snippet aside()}
+      {#if isMember && !hasFailed}
+        <div class="mode">
+          <Picker
+            toRight
+            label={text.mode}
+            items={modes}
+            value={mode}
+            onpick={(id) => (mode = id)}
+          />
+        </div>
+      {/if}
+    {/snippet}
 
-  {#snippet actions()}
-    {#if isMember && !hasFailed}
-      <div class="mode">
-        <Picker label={text.mode} items={modes} value={mode} onpick={(id) => (mode = id)} />
-      </div>
-    {:else if !isMember && account.isOffered}
-      <Pill main onclick={() => router.signIn()}>{text.signIn}</Pill>
+    {#if !hasFailed}
+      <RecordList
+        records={levels}
+        label={text.records}
+        winsColumn={isMember ? text.winsColumn(mode) : undefined}
+      />
     {/if}
-  {/snippet}
-</Frame>
+
+    {#snippet actions()}
+      {#if hasFailed}
+        <Pill main icon="replay" onclick={load}>{text.tryAgain}</Pill>
+      {:else if !isMember && account.isOffered}
+        <Pill main icon="person" onclick={() => router.signIn()}>{text.signIn}</Pill>
+      {/if}
+    {/snippet}
+  </Page>
+</div>
 
 <style>
-  .mode {
-    --trigger-size: max(16px, calc(30 * var(--u)));
+  .guest {
+    --below: calc(182 * var(--u));
+  }
 
-    flex: none;
+  .mode {
+    --trigger-size: max(16px, calc(22 * var(--u)));
+
+    align-self: center;
+  }
+
+  .mode > :global(.dropdown > button) {
+    height: max(44px, calc(64 * var(--u)));
+    padding: 0 calc(22 * var(--u)) 0 calc(30 * var(--u));
+    border-radius: 999px;
+    background: var(--chip);
+    font-weight: 500;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) .mode {
-    --trigger-size: max(15px, calc(20 * var(--u)));
+    --trigger-size: max(15px, calc(17 * var(--u)));
+
+    & > :global(.dropdown > button) {
+      height: max(44px, calc(50 * var(--u)));
+      padding: 0 calc(12 * var(--u)) 0 calc(18 * var(--u));
+    }
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .mode {
+    order: -1;
+    margin-left: auto;
   }
 </style>

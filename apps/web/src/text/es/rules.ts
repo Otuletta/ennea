@@ -40,6 +40,7 @@ export const rulesText = {
     ].join(' '),
   }),
 
+  skip: 'Saltar',
   tryIt: 'Prueba tú',
   task: (kind: House['kind']) => `A ${THIS[kind]} solo le falta un número. Ponlo.`,
   missed: (kind: House['kind']) => `Ese ya está en ${THIS[kind]}. Busca el que falta.`,

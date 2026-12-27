@@ -1,89 +1,115 @@
 <script lang="ts">
   import { LESSONS, type Technique } from '@sudoku/model';
 
-  import Icon from '../../components/Icon.svelte';
-  import Side from '../../components/Side.svelte';
+  import Figures from '../../components/Figures.svelte';
+  import type { Figure } from '../../components/lineup';
+  import { layout } from '../../layout/layout.svelte';
   import { learntLessons } from '../../lessons/learnt.svelte';
   import { courseText } from '../../text';
 
   let { lesson = $bindable() }: { lesson: Technique } = $props();
+
+  const size = $derived.by(() => {
+    if (layout.isTurned) return 38;
+    if (layout.isTall) return 64;
+    return layout.isStacked ? 48 : 86;
+  });
+
+  function figureOf(at: Technique, index: number): Figure {
+    const glyph = String(index + 1);
+    if (learntLessons.has(at)) return { glyph, ink: 'navy' };
+    return learntLessons.isOpen(at) ? { glyph, ink: 'sand' } : { glyph, look: 'faint' };
+  }
 </script>
 
-<Side>
-  <div class="path" role="group" aria-label={courseText.left(LESSONS.length - learntLessons.count)}>
-    {#each LESSONS as at, index (at)}
-      {const isLearnt = $derived(learntLessons.has(at))}
-      <button
-        class={{ learnt: isLearnt, closed: !learntLessons.isOpen(at) }}
-        aria-label={courseText.state(at, isLearnt, learntLessons.isOpen(at))}
-        aria-pressed={at === lesson}
-        onclick={() => (lesson = at)}
-      >
-        {index + 1}
-        {#if isLearnt}<i><Icon name="check" size={18} /></i>{/if}
-      </button>
-    {/each}
-  </div>
-</Side>
+<div class="path" role="group" aria-label={courseText.left(LESSONS.length - learntLessons.count)}>
+  {#each LESSONS as at, index (at)}
+    <button
+      aria-label={courseText.state(at, learntLessons.has(at), learntLessons.isOpen(at))}
+      aria-pressed={at === lesson}
+      onclick={() => (lesson = at)}
+    >
+      <Figures figures={[figureOf(at, index)]} {size} still />
+    </button>
+  {/each}
+</div>
 
 <style>
   .path {
+    position: absolute;
+    top: calc(100 * var(--u));
+    right: calc(44 * var(--u));
+    left: calc(500 * var(--u));
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: calc(16 * var(--u));
+    grid-auto-rows: calc(150 * var(--u));
   }
 
   button {
     position: relative;
     display: grid;
     place-items: center;
-    height: calc(100 * var(--u));
-    border-radius: calc(24 * var(--u));
-    background: var(--chip);
-    font-size: max(16px, calc(32 * var(--u)));
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    transition: background 0.25s ease;
   }
 
-  .closed {
-    color: var(--soft);
-  }
-
-  .learnt {
-    background: var(--same);
-    color: var(--same-ink);
-  }
-
-  i {
+  button::before {
+    content: '';
     position: absolute;
-    right: 8%;
-    bottom: 8%;
+    inset: calc(9 * var(--u)) calc(14 * var(--u));
+    border-radius: calc(32 * var(--u));
+    background: var(--chip);
+    opacity: 0;
+    scale: 0.86;
+    transition:
+      opacity 0.2s ease,
+      scale 0.35s var(--bounce);
+  }
+
+  button > :global(svg) {
+    position: relative;
+    transition: translate 0.35s var(--bounce);
+  }
+
+  button[aria-pressed='true']::before {
+    opacity: 1;
+    scale: 1;
   }
 
   @media (hover: hover) {
-    button:hover {
-      background: var(--chip-lit);
+    button:hover > :global(svg) {
+      translate: 0 calc(-4 * var(--u));
     }
   }
 
-  button[aria-pressed='true'] {
-    background: var(--fill);
-    color: var(--on);
-  }
-
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .path {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: calc(8 * var(--u));
+    position: static;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: max(44px, calc(76 * var(--u)));
+    margin: auto 0;
+
+    & button::before {
+      inset: calc(2 * var(--u));
+      border-radius: calc(20 * var(--u));
+    }
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
-    height: max(44px, calc(60 * var(--u)));
-    border-radius: calc(18 * var(--u));
-    font-size: max(16px, calc(20 * var(--u)));
+  :global([data-layout='tall']) .path {
+    grid-auto-rows: calc(92 * var(--u));
+
+    & button::before {
+      inset: calc(3 * var(--u)) calc(10 * var(--u));
+    }
   }
 
   :global([data-layout~='turned']) .path {
-    gap: calc(8 * var(--u));
+    top: calc(4 * var(--u));
+    right: calc(-6 * var(--u));
+    left: auto;
+    grid-auto-rows: calc(66 * var(--u));
+    width: calc(430 * var(--u));
+
+    & button::before {
+      inset: calc(2 * var(--u)) calc(6 * var(--u));
+      border-radius: calc(16 * var(--u));
+    }
   }
 </style>

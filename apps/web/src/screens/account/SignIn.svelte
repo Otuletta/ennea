@@ -1,32 +1,37 @@
 <script lang="ts">
-  import type { SignInWay } from '@sudoku/model';
+  import { CODE_LENGTH, type SignInWay } from '@sudoku/model';
 
   import { account } from '../../account/account.svelte';
   import { sendCode } from '../../account/api';
+  import CodeDesk from '../../components/CodeDesk.svelte';
   import Field from '../../components/Field.svelte';
+  import Figures from '../../components/Figures.svelte';
+  import Page from '../../components/Page.svelte';
   import Pill from '../../components/Pill.svelte';
+  import PrivacyLink from '../../components/PrivacyLink.svelte';
+  import Stage from '../../components/Stage.svelte';
+  import { CodeEntry } from '../../components/code-entry.svelte';
+  import { initialOf } from '../../components/glyphs';
+  import { layout } from '../../layout/layout.svelte';
   import { RequestFailed } from '../../network/request';
-  import { WAYS, codeProblem, text } from '../../text';
-  import AccountFrame from './AccountFrame.svelte';
-  import CodeForm from './CodeForm.svelte';
+  import { identity } from '../../room/identity.svelte';
+  import { codeProblem, text } from '../../text';
 
   let { back, wasRefused }: { back: string; wasRefused: boolean } = $props();
 
-  const isEmailOnly = $derived(account.ways.every((way) => way === 'email'));
+  const FORM = 'email-form';
 
-  let way = $state<SignInWay | null>(null);
+  const entry = new CodeEntry(CODE_LENGTH, (code) =>
+    attempt(() => account.enterWithCode(email.trim(), code)),
+  );
+
   let email = $state('');
   let wasSent = $state(false);
   let isBusy = $state(false);
   let problem = $derived(wasRefused ? text.notSignedIn : '');
 
-  const step = $derived.by(() => {
-    if (wasSent) return 'code';
-    return way === 'email' || isEmailOnly ? 'email' : 'ways';
-  });
-  const advice = $derived(
-    { ways: text.whyAccount, email: text.codeByEmail, code: text.codeSent(email.trim()) }[step],
-  );
+  const byEmail = $derived(account.ways.includes('email'));
+  const providers = $derived(account.ways.filter((way) => way !== 'email'));
 
   async function attempt(work: () => Promise<void>) {
     if (isBusy) return;
@@ -36,82 +41,182 @@
       await work();
     } catch (error) {
       problem = error instanceof RequestFailed ? codeProblem(error) : text.notOpened;
+      entry.code = '';
     } finally {
       isBusy = false;
     }
-  }
-
-  function pick(id: SignInWay) {
-    if (id === 'email') way = id;
-    else void attempt(() => account.enterWith(id, back));
   }
 
   function askForCode(event?: SubmitEvent) {
     event?.preventDefault();
     return attempt(async () => {
       await sendCode(email.trim());
+      entry.code = '';
       wasSent = true;
     });
   }
 
-  function goBack() {
+  function changeEmail() {
     problem = '';
-    if (wasSent) wasSent = false;
-    else way = null;
+    entry.code = '';
+    wasSent = false;
   }
+
+  const enterWith = (way: Exclude<SignInWay, 'email'>) =>
+    attempt(() => account.enterWith(way, back));
 </script>
 
-<AccountFrame
-  title={step === 'code' ? text.askCode : text.account}
-  detail={problem || advice}
-  isAlert={problem !== ''}
->
-  {#if step === 'ways'}
-    {#each account.ways as id (id)}
-      <Pill main={id === 'email'} disabled={isBusy} onclick={() => pick(id)}>{WAYS[id]}</Pill>
-    {/each}
-  {:else if step === 'email'}
-    <form onsubmit={askForCode}>
-      <Field
-        type="email"
-        aria-label={text.askEmail}
-        placeholder={text.yourEmail}
-        autocomplete="email"
-        autocapitalize="off"
-        focused
-        required
-        bind:value={email}
-      />
-      <Pill main disabled={isBusy || !email.includes('@')} type="submit">{text.sendCode}</Pill>
-    </form>
-    {#if !isEmailOnly}<Pill onclick={goBack}>{text.back}</Pill>{/if}
-  {:else}
-    <CodeForm
-      failed={problem !== ''}
-      onanswer={(code) => attempt(() => account.enterWithCode(email.trim(), code))}
-    />
-    <div class="again">
+{#if wasSent}
+  <Page
+    title={text.askCode}
+    detail={problem || text.codeSent(email.trim())}
+    isAlert={problem !== ''}
+    exit={{ icon: 'close', label: text.back, act: changeEmail }}
+  >
+    <CodeDesk {entry} label={text.emailCode} autocomplete="one-time-code" />
+
+    {#snippet actions()}
+      <Pill onclick={changeEmail}>{text.changeEmail}</Pill>
       <Pill disabled={isBusy} onclick={() => askForCode()}>{text.sendAnother}</Pill>
-      <Pill onclick={goBack}>{text.changeEmail}</Pill>
-    </div>
-  {/if}
-</AccountFrame>
+      <Pill main disabled={isBusy || !entry.isComplete} onclick={() => entry.submit()}>
+        {entry.isComplete ? text.enter : text.digitsLeft(entry.missing)}
+      </Pill>
+    {/snippet}
+  </Page>
+{:else}
+  <Page title={text.account} detail={problem || text.whyAccount} isAlert={problem !== ''}>
+    {#snippet corner()}<div class="privacy"><PrivacyLink /></div>{/snippet}
+
+    <form id={FORM} onsubmit={askForCode}>
+      <Stage at={560}>
+        <Figures
+          size={layout.isTurned ? 230 : layout.isStacked ? 400 : 500}
+          figures={[{ glyph: initialOf(identity.name), look: 'dashed' }]}
+        />
+        {#snippet under()}
+          <span class="who"><b>{identity.name || text.you}</b>{text.noAccountYet}</span>
+          {#if byEmail && layout.name === 'wide'}<p>{text.codeByEmail}</p>{/if}
+        {/snippet}
+      </Stage>
+      {#if byEmail}
+        <div class="email">
+          <label for="email">{text.askEmail}</label>
+          <Field
+            id="email"
+            large={layout.name === 'wide'}
+            type="email"
+            placeholder={text.yourEmail}
+            autocomplete="email"
+            autocapitalize="off"
+            focused
+            required
+            bind:value={email}
+          />
+        </div>
+      {/if}
+    </form>
+
+    {#snippet actions()}
+      {#each providers as way (way)}
+        <Pill disabled={isBusy} onclick={() => enterWith(way)}>{text.enterWith(way)}</Pill>
+      {/each}
+      {#if byEmail}
+        <Pill main form={FORM} type="submit" disabled={isBusy || !email.includes('@')}>
+          {text.sendCode}
+        </Pill>
+      {/if}
+    {/snippet}
+  </Page>
+{/if}
 
 <style>
-  form {
-    display: contents;
+  .privacy {
+    align-self: center;
+    margin-right: calc(14 * var(--u));
   }
 
-  .again {
-    display: grid;
-    gap: inherit;
+  .who {
+    line-height: 1.4;
   }
 
-  :global([data-layout~='turned']) .again {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  b {
+    display: block;
+    color: var(--ink);
+    font-size: max(17px, calc(28 * var(--u)));
+    font-weight: 600;
+    line-height: 1.25;
+  }
 
-    & > :global(button) {
-      padding: 0 calc(6 * var(--u));
+  p {
+    position: absolute;
+    left: calc(396 * var(--u));
+    margin: 0;
+  }
+
+  label {
+    position: absolute;
+    top: calc(372 * var(--u));
+    left: calc(452 * var(--u));
+    color: var(--soft);
+    font-size: max(16px, calc(25 * var(--u)));
+  }
+
+  .email > :global(input) {
+    position: absolute;
+    right: calc(56 * var(--u));
+    bottom: calc(340 * var(--u));
+    left: calc(446 * var(--u));
+    width: auto;
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) {
+    form {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .who {
+      flex: 1;
+      text-align: center;
+    }
+
+    b {
+      font-size: calc(19 * var(--u));
+    }
+
+    label,
+    .email > :global(input) {
+      position: static;
+    }
+
+    label {
+      display: block;
+      margin: calc(14 * var(--u)) 0 calc(8 * var(--u)) calc(4 * var(--u));
+      font-size: max(14px, calc(17 * var(--u)));
+    }
+
+    .email > :global(input) {
+      width: 100%;
+    }
+  }
+
+  :global([data-layout~='turned']) {
+    form {
+      flex-direction: row;
+      align-items: center;
+      gap: calc(28 * var(--u));
+    }
+
+    form > :global(.stage) {
+      flex: none;
+      width: calc(190 * var(--u));
+    }
+
+    .email {
+      flex: 1;
     }
   }
 </style>

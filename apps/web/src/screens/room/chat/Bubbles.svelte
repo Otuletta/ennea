@@ -22,13 +22,13 @@
   .bubbles {
     position: fixed;
     z-index: 3;
-    top: calc(132 * var(--u));
-    left: calc(50vw - 640 * var(--u));
+    top: calc(24 * var(--u));
+    left: calc(50vw - 340 * var(--u));
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: calc(8 * var(--u));
-    max-width: calc(440 * var(--u));
+    width: calc(680 * var(--u));
     pointer-events: none;
   }
 
@@ -61,12 +61,9 @@
   .match {
     top: calc(50dvh - 420 * var(--u));
     left: calc(50vw - 250 * var(--u));
-    align-items: center;
-    width: calc(680 * var(--u));
-    max-width: none;
   }
 
-  .match .bubble:not(:last-child) {
+  .bubble:not(:last-child) {
     display: none;
   }
 

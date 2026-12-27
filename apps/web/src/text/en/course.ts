@@ -43,7 +43,6 @@ export const courseText: typeof es.courseText = {
     learnt === total
       ? `You know all ${total} techniques.`
       : `You know ${learnt} of ${total} techniques.`,
-  learntOf: (learnt) => `${learnt} of ${total}`,
   left: (left) => {
     if (left === 0) return 'Path complete';
     return left === 1 ? 'One technique left to learn' : `${left} techniques left to learn`;
@@ -61,6 +60,8 @@ export const courseText: typeof es.courseText = {
   open: (stage, isLearnt) => `${isLearnt ? 'Repeat' : 'Start'} stage ${stage}`,
   locked: (stage) => `Finish stage ${stage - 1} first`,
 
+  stage: (stage) => `Stage ${stage}`,
+  soFar: (proven) => `${proven} of ${EXERCISES} done`,
   count: (proven) => `${proven}/${EXERCISES}`,
   task: 'Use it to place a digit.',
   skip: 'I know it',

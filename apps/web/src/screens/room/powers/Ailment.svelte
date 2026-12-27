@@ -3,7 +3,7 @@
 
   import type { PlayerId } from '@sudoku/model';
 
-  import Icon from '../../../components/Icon.svelte';
+  import PowerImage from '../../../components/PowerImage.svelte';
   import { land } from '../../../components/transitions';
   import type { Arsenal } from '../../../room/arsenal.svelte';
   import { AILMENTS } from '../../../text';
@@ -26,7 +26,7 @@
     aria-label={AILMENTS[ailment]}
     in:land={{ duration: 420 }}
   >
-    <Icon name={ailment} size={18} />
+    <PowerImage name={ailment} />
   </i>
 {:else}
   {@render children?.()}
@@ -34,21 +34,17 @@
 
 <style>
   i {
-    display: grid;
-    place-items: center;
-    width: max(24px, calc(34 * var(--u)));
-    height: max(24px, calc(34 * var(--u)));
-    border-radius: 50%;
-    background: var(--fill);
-    color: var(--on);
+    --power: max(24px, calc(38 * var(--u)));
+
+    display: block;
+    flex: none;
   }
 
   .inline {
-    display: inline-grid;
-    width: 1.3em;
-    height: 1.3em;
-    vertical-align: top;
-    background: none;
-    color: inherit;
+    --power: 1.5em;
+
+    display: inline-block;
+    margin: -0.15em 0;
+    vertical-align: middle;
   }
 </style>

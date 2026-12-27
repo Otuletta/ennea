@@ -2,43 +2,39 @@
   import BarButton from '../../components/BarButton.svelte';
   import Board from '../../components/Board.svelte';
   import Clock from '../../components/Clock.svelte';
-  import Pill from '../../components/Pill.svelte';
   import Sparks from '../../components/Sparks.svelte';
   import Status from '../../components/Status.svelte';
   import Table from '../../components/Table.svelte';
   import TableTitle from '../../components/TableTitle.svelte';
   import type { Level } from '../../engine';
   import type { Replay } from '../../replay/replay.svelte';
-  import { LEVELS, clock, text } from '../../text';
-  import Review from '../review/Review.svelte';
+  import { LEVELS, text, timeOf } from '../../text';
+  import Moments from '../review/Moments.svelte';
+  import Timeline from '../review/Timeline.svelte';
 
-  interface Props {
-    level: Level;
-    replay: Replay;
-    onclose: () => void;
-    onagain?: () => void;
-  }
-
-  let { level, replay, onclose, onagain }: Props = $props();
+  let { level, replay, onclose }: { level: Level; replay: Replay; onclose: () => void } = $props();
 
   const solved = $derived(replay.solvesOf(replay.track.id).length);
+
+  function closeWithEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape') onclose();
+  }
 </script>
+
+<svelte:window onkeydown={closeWithEscape} />
 
 <Table>
   {#snippet corner()}
     <BarButton icon="close" label={text.leaveReview} onclick={onclose} />
   {/snippet}
-  {#snippet title()}<TableTitle title={LEVELS[level]} />{/snippet}
-  {#snippet time()}<Clock time={clock(Math.floor(replay.at / 1000))} />{/snippet}
-  {#snippet status()}<Status>{text.progress(solved, replay.total)}</Status>{/snippet}
+  {#snippet title()}<TableTitle title={text.replay} detail={LEVELS[level]} />{/snippet}
+  {#snippet time()}<Clock time={timeOf(replay.at)} />{/snippet}
+  {#snippet status()}<Status>{text.solvedOf(solved, replay.total)}</Status>{/snippet}
   {#snippet board()}
     <Board play={replay}>
       {#snippet layer()}<Sparks sparks={replay.sparks} />{/snippet}
     </Board>
   {/snippet}
-  {#snippet review()}
-    <Review {replay}>
-      {#if onagain}<Pill onclick={onagain}>{text.playAnother}</Pill>{/if}
-    </Review>
-  {/snippet}
+  {#snippet keys()}<Timeline {replay} />{/snippet}
+  {#snippet review()}<Moments {replay} />{/snippet}
 </Table>

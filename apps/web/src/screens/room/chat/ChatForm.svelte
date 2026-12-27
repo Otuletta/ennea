@@ -46,21 +46,21 @@
     display: flex;
     flex: none;
     align-items: center;
-    padding: calc(5 * var(--u));
+    height: max(48px, calc(62 * var(--u)));
+    padding: 0 calc(7 * var(--u)) 0 calc(24 * var(--u));
     border-radius: 999px;
     background: var(--chip);
   }
 
   form:focus-within {
-    box-shadow: inset 0 0 0 2px var(--chosen);
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
 
   input {
     flex: 1;
     min-width: 0;
-    height: max(44px, calc(56 * var(--u)));
-    padding-left: calc(20 * var(--u));
-    font-size: max(16px, calc(21 * var(--u)));
+    height: 100%;
+    font-size: max(16px, calc(20 * var(--u)));
     outline: none;
     user-select: text;
     -webkit-user-select: text;
@@ -75,8 +75,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: max(44px, calc(56 * var(--u)));
-    height: max(44px, calc(56 * var(--u)));
+    width: max(40px, calc(48 * var(--u)));
+    height: max(40px, calc(48 * var(--u)));
     border-radius: 50%;
     background: var(--fill);
     color: var(--on);
@@ -95,11 +95,19 @@
     scale: 0.94;
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) :is(input, button) {
-    height: 44px;
-  }
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) {
+    form {
+      height: max(50px, calc(58 * var(--u)));
+      padding-left: calc(22 * var(--u));
+    }
 
-  :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
-    width: 44px;
+    input {
+      font-size: max(16px, calc(18 * var(--u)));
+    }
+
+    button {
+      width: 44px;
+      height: 44px;
+    }
   }
 </style>

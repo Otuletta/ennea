@@ -11,13 +11,20 @@
 
   const FEW = 6;
 
-  let { room, oninvite }: { room: Room; oninvite: () => void } = $props();
+  interface Props {
+    room: Room;
+    isNarrow: boolean;
+    oninvite: () => void;
+  }
+
+  let { room, isNarrow, oninvite }: Props = $props();
 
   const seats = $derived(text.seatsTaken(room.players.length, room.seats));
   const isFull = $derived(room.players.length >= room.seats);
   const shown = $derived(room.players.length + (isFull ? 0 : 1));
   const isMany = $derived(shown > FEW);
   const columns = $derived.by(() => {
+    if (isNarrow) return isMany ? Math.ceil(Math.sqrt(shown)) : Math.min(3, shown);
     if (layout.name === 'wide') return isMany ? Math.ceil(shown / 2) : shown;
     if (layout.isTurned) return isMany ? Math.ceil(shown / (shown > 12 ? 3 : 2)) : 3;
     return isMany ? 4 : 3;

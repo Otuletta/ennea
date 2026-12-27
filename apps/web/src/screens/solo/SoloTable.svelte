@@ -10,17 +10,20 @@
   import PlayKeypad from '../../components/PlayKeypad.svelte';
   import ScoreLine from '../../components/ScoreLine.svelte';
   import Sparks from '../../components/Sparks.svelte';
+  import Status from '../../components/Status.svelte';
   import Table from '../../components/Table.svelte';
   import TableTitle from '../../components/TableTitle.svelte';
   import { DailyGame } from '../../daily/daily-game.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
   import { playLevel } from '../../solo/current-game.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { LEVELS, clock, dailyText, text } from '../../text';
+  import { LEVELS, MODES, challengeText, clock, dailyText, text } from '../../text';
   import { transition } from '../../theme/transition';
   import HintMessage from './HintMessage.svelte';
-  import Pacer from './Pacer.svelte';
   import PauseVeil from './PauseVeil.svelte';
+  import RacedTools from './RacedTools.svelte';
+  import Racers from './Racers.svelte';
   import SoloTools from './SoloTools.svelte';
 
   let { game }: { game: SoloGame } = $props();
@@ -44,11 +47,15 @@
   {#if game.hint}<HintMessage {game} hint={game.hint} />{/if}
 {/snippet}
 
-{#snippet rival()}
-  {#if raced}<Pacer game={raced} />{/if}
+{#snippet mistakes()}
+  <Mistakes made={game.view.mistakes} limit={game.view.rules.mistakeLimit} />
 {/snippet}
 
-<Table pacer={raced ? rival : undefined} message={game.hint ? hint : undefined}>
+{#snippet racers()}
+  {#if raced}<Racers game={raced} />{/if}
+{/snippet}
+
+<Table rivals={raced ? racers : undefined} message={game.hint ? hint : undefined}>
   {#snippet corner()}
     <BarButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
     {#if day !== null}
@@ -68,10 +75,15 @@
   {/snippet}
 
   {#snippet title()}
-    {#if day !== null}
+    {#if isPaused}
+      <TableTitle title={text.paused} detail={LEVELS[level]} />
+    {:else if day !== null}
       <TableTitle title={dailyText.dayName(day)} detail={LEVELS[level]} />
     {:else if raced}
-      <TableTitle title={LEVELS[level]} />
+      <TableTitle
+        title={MODES.race}
+        detail="{LEVELS[level]}, {challengeText.versus(raced.rival.name)}"
+      />
     {:else}
       <TableTitle title={LEVELS[level]}>
         <Picker label={text.level} items={levels} value={level} onpick={change} />
@@ -82,11 +94,22 @@
   {#snippet time()}<Clock time={clock(game.seconds)} />{/snippet}
 
   {#snippet score()}
-    {#key game.round}<ScoreLine score={game.view.score} counting={!game.isOver} />{/key}
+    {#if isPaused && layout.isStacked}
+      <Status>{LEVELS[level]}</Status>
+    {:else}
+      {#key game.round}<ScoreLine score={game.view.score} counting={!game.isOver} />{/key}
+    {/if}
   {/snippet}
 
   {#snippet status()}
-    <Mistakes made={game.view.mistakes} limit={game.view.rules.mistakeLimit} />
+    {#if raced}
+      <div class="race">
+        {#if game.view.mistakes > 0}{@render mistakes()}{/if}
+        <Status>{challengeText.lead(raced.lead)}</Status>
+      </div>
+    {:else}
+      {@render mistakes()}
+    {/if}
   {/snippet}
 
   {#snippet board()}
@@ -96,6 +119,22 @@
     </Board>
   {/snippet}
 
-  {#snippet keys()}<PlayKeypad play={game} />{/snippet}
-  {#snippet tools()}<SoloTools {game} />{/snippet}
+  {#snippet keys()}<PlayKeypad play={game} sleeps />{/snippet}
+  {#snippet tools()}
+    {#if raced}<RacedTools game={raced} />{:else}<SoloTools {game} />{/if}
+  {/snippet}
 </Table>
+
+<style>
+  .race {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: calc(6 * var(--u));
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) .race {
+    flex-direction: row;
+    gap: calc(12 * var(--u));
+    align-items: center;
+  }
+</style>

@@ -5,7 +5,7 @@ export type Moment =
   | { kind: 'stall'; at: number; lasted: number; stall: Stall }
   | { kind: 'move' | 'turn'; at: number; lasted: number; solve: Solved };
 
-const MOST_MOMENTS = 4;
+const MOST_MOMENTS = 5;
 const LEAST_POINTS = 20;
 const LINGER = 3_000;
 

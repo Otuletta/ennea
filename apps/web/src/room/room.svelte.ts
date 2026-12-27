@@ -61,6 +61,7 @@ export class Room implements MatchLink {
   match = $state.raw<Match | null>(null);
   recap = $state.raw<Recap | null>(null);
   powers = $state<PowersView | null>(null);
+  isReviewing = $state(false);
 
   readonly settings = $derived<Settings>(
     this.#view?.roster.settings ?? { mode: 'race', level: 'medium', powers: false },
@@ -222,6 +223,10 @@ export class Room implements MatchLink {
     this.send({ type: 'setReady', ready: !this.me?.ready });
   }
 
+  isCalling(player: PlayerId): boolean {
+    return this.#rematch.includes(player);
+  }
+
   askForRematch(wanted: boolean): void {
     this.send({ type: 'rematch', wanted });
   }
@@ -290,6 +295,7 @@ export class Room implements MatchLink {
       this.match = null;
       this.recap = null;
       this.powers = null;
+      this.isReviewing = false;
       return;
     }
 
@@ -299,6 +305,7 @@ export class Room implements MatchLink {
       if (isReturning) this.match.resume();
     } else {
       this.recap = null;
+      this.isReviewing = false;
       this.talk.hush();
       this.match = new Match(this, stage.contest, standings);
     }
@@ -320,7 +327,7 @@ export class Room implements MatchLink {
   }
 
   #announceChanges(before: Roster, { rematch, host }: Roster): void {
-    for (const player of rematch) {
+    for (const player of this.isReviewing ? rematch : []) {
       if (player === this.#you || before.rematch.includes(player)) continue;
       this.talk.announce(player, this.teams.nameOf(player), text.wantsRematch);
     }

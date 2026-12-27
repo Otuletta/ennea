@@ -4,12 +4,14 @@
   interface Props extends HTMLInputAttributes {
     value: string;
     focused?: boolean;
+    large?: boolean;
   }
 
-  let { value = $bindable(), focused = false, ...rest }: Props = $props();
+  let { value = $bindable(), focused = false, large = false, ...rest }: Props = $props();
 </script>
 
 <input
+  class={{ large }}
   spellcheck="false"
   bind:value
   {@attach (field) => {
@@ -39,6 +41,20 @@
 
   input:focus {
     box-shadow: inset 0 0 0 2px var(--chosen);
+  }
+
+  input.large {
+    height: calc(134 * var(--u));
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: calc(98 * var(--u));
+    font-weight: 300;
+    letter-spacing: -0.05em;
+  }
+
+  .large:focus {
+    box-shadow: 0 calc(3 * var(--u)) 0 var(--accent);
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) input {

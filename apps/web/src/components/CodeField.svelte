@@ -1,33 +1,25 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
 
-  interface Props extends HTMLInputAttributes {
+  interface Props extends Omit<HTMLInputAttributes, 'onchange'> {
     code: string;
     length: number;
-    oncomplete?: () => void;
+    onchange: (code: string) => void;
   }
 
-  let { code = $bindable(), length, oncomplete, ...rest }: Props = $props();
+  let { code, length, onchange, ...rest }: Props = $props();
 
-  let field: HTMLInputElement;
-
-  export function focus() {
-    field.focus();
-  }
-
-  function clean() {
-    code = field.value.replace(/[^1-9]/g, '').slice(-length);
-    field.value = code;
-    if (code.length === length) oncomplete?.();
+  function clean(field: HTMLInputElement) {
+    const typed = field.value.replace(/[^1-9]/g, '').slice(-length);
+    onchange(typed);
+    field.value = typed;
   }
 </script>
 
 <input
-  bind:this={field}
   value={code}
   inputmode="numeric"
-  autocomplete="off"
-  oninput={clean}
+  oninput={({ currentTarget }) => clean(currentTarget)}
   {...rest}
 />
 
@@ -38,8 +30,13 @@
     width: 100%;
     height: 100%;
     color: transparent;
+    font-size: 16px;
     caret-color: transparent;
     outline: none;
     cursor: pointer;
+  }
+
+  input::selection {
+    background: transparent;
   }
 </style>

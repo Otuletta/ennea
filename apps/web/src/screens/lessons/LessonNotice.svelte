@@ -32,7 +32,7 @@
 </script>
 
 {#if outcome}
-  <Message title={outcome.title} body={outcome.body} delay={200}>
+  <Message title={outcome.title} body={outcome.body} delay={200} fills>
     {#if isFinished && isLast}
       <Pill main onclick={goBack}>{courseText.backToPath}</Pill>
     {:else if isFinished}
@@ -53,10 +53,10 @@
   </Message>
 {:else if game.hint && game.help === 'example'}
   {const advice = $derived(explain(game.hint))}
-  <Message title={advice.title} body={advice.body}>
+  <Message title={advice.title} body={advice.body} fills>
     <Pill main onclick={() => game.followHint()}>{advice.action}</Pill>
     <Pill onclick={() => game.next()}>{courseText.skip}</Pill>
   </Message>
 {:else if game.hint}
-  <HintMessage {game} hint={game.hint} />
+  <HintMessage {game} hint={game.hint} fills />
 {/if}

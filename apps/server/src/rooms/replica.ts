@@ -6,6 +6,7 @@ import type {
   Recap,
   Recording,
   RoomRejection,
+  RoomGlance,
   RoomView,
   Settings,
 } from '@sudoku/model';
@@ -99,6 +100,23 @@ export class Replica {
 
   chat(): ChatLine[] {
     return this.#room.chat();
+  }
+
+  glance(): RoomGlance | null {
+    const [someone] = this.#seats.taken;
+    const roster = someone && this.view(someone.player)?.roster;
+    if (roster?.access !== 'invited') return null;
+    const { settings, players, host } = roster;
+    return {
+      settings,
+      players: players
+        .filter(({ presence }) => presence !== 'gone')
+        .map(({ id, name, ready }) => ({ name, ready, isHost: id === host })),
+    };
+  }
+
+  discard(): void {
+    this.#room.discard();
   }
 
   recap(): Recap | null {

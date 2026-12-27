@@ -24,6 +24,7 @@
 
 <ToolButton
   icon={held ?? 'power'}
+  isPictured={held !== null}
   {label}
   name={boost ? text.use(boost.name) : `${text.power}, ${text.charge(charge, needed)}`}
   title={boost?.detail ?? text.about}

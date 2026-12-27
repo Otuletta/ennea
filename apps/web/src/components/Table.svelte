@@ -13,7 +13,6 @@
     score?: Snippet;
     status?: Snippet;
     rivals?: Snippet;
-    pacer?: Snippet;
     task?: Snippet;
     board: Snippet;
     keys?: Snippet;
@@ -31,7 +30,6 @@
     score,
     status,
     rivals,
-    pacer,
     task,
     board,
     keys,
@@ -43,24 +41,24 @@
   }: Props = $props();
 
   const isWide = $derived(layout.name === 'wide');
-  const others = $derived(rivals ?? pacer ?? task);
+  const others = $derived(rivals ?? task);
   const guide = $derived(rivals ? undefined : (message ?? review));
   const aside = $derived(isWide ? (panel ?? guide ?? rivals ?? tools) : undefined);
   const kind = $derived(panel ? 'panel' : guide ? 'guide' : 'usual');
   const isRoomy = $derived(panel !== undefined || guide !== undefined);
   const middle = $derived.by(() => {
     if (!isWide) return layout.isTurned ? others : undefined;
-    return rivals ? (message ?? tools) : (pacer ?? task);
+    return rivals ? (message ?? tools) : task;
   });
 </script>
 
 <main
   class={{
     shared: rivals,
-    paced: pacer,
     tasked: task,
     telling: message,
     reviewing: review,
+    eventful: news,
   }}
 >
   <Bar>
@@ -71,10 +69,12 @@
   <div class="figures">
     <div class="title">{@render title?.()}</div>
     {#if middle}<div class="middle">{@render middle()}</div>{/if}
-    {#if news && !layout.isStacked}<div class="news">{@render news()}</div>{/if}
     <div class="time">{@render time?.()}</div>
     <div class="score">{@render score?.()}</div>
-    <div class="status">{@render status?.()}</div>
+    <div class="status">
+      {@render status?.()}
+      {#if news && !layout.isStacked}<div class="news">{@render news()}</div>{/if}
+    </div>
   </div>
 
   {#if others && layout.isStacked}
@@ -88,7 +88,7 @@
 
   {#if isWide}
     <div class="low">{@render keys?.()}</div>
-    {#if aside}<div class={['side', { roomy: isRoomy }]}>
+    {#if aside}<div class={['side', { roomy: isRoomy, panel }]}>
         {#key kind}<div class="pane" in:rise={{ duration: 300 }}>{@render aside()}</div>{/key}
       </div>{/if}
   {:else}
@@ -97,6 +97,7 @@
         {@render message()}
       {:else if review}
         {@render review()}
+        {@render keys?.()}
       {:else}
         <div class="controls" in:rise={{ duration: 300, distance: 10 }}>
           {@render keys?.()}
@@ -152,22 +153,28 @@
     margin: calc(16 * var(--u)) 0 auto;
   }
 
-  .news {
-    display: grid;
-    align-items: center;
-    height: 0;
-  }
-
-  .news > :global(*) {
-    translate: 0 calc(-28 * var(--u));
-  }
-
   .score {
     margin-top: calc(20 * var(--u));
   }
 
   .status {
+    position: relative;
     margin-top: calc(12 * var(--u));
+  }
+
+  .eventful .status {
+    min-height: calc(56 * var(--u));
+  }
+
+  .news {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .status:has(:global([data-news])) > :global(:not(.news)) {
+    visibility: hidden;
   }
 
   :is(.title, .time, .score, .status):empty {
@@ -207,6 +214,10 @@
     height: 100%;
   }
 
+  .panel {
+    z-index: 4;
+  }
+
   .roomy {
     width: calc(330 * var(--u));
     height: calc(752 * var(--u));
@@ -234,10 +245,6 @@
     .shared {
       --lowest: 146;
       --kept: 364;
-    }
-
-    .paced {
-      --kept: 392;
     }
 
     .tasked {
@@ -292,7 +299,13 @@
 
     .score,
     .status {
+      min-height: 0;
       margin: 0;
+    }
+
+    .score:empty + .status {
+      grid-area: score;
+      justify-self: start;
     }
 
     .strip,
@@ -328,10 +341,6 @@
       inset: 0;
       height: auto;
       pointer-events: none;
-    }
-
-    .news > :global(*) {
-      translate: none;
     }
 
     .low,
@@ -389,7 +398,11 @@
     width: calc(var(--board) + 24 * var(--u));
   }
 
-  :global([data-layout='tall']) main:is(.shared, .paced, .tasked) {
+  :global([data-layout='tall']) main.reviewing {
+    --kept: 436;
+  }
+
+  :global([data-layout='tall']) main:is(.shared, .tasked) {
     --kept: 450;
   }
 
@@ -450,18 +463,17 @@
       margin-bottom: auto;
     }
 
-    .figures:has(:global([data-news])) .middle {
+    .figures:has(:global([data-news])) :is(.middle, .time, .score) {
       visibility: hidden;
     }
 
-    .news {
-      position: absolute;
-      inset: calc(44 * var(--u)) 0 calc(96 * var(--u));
-      height: auto;
+    .eventful .status {
+      min-height: 0;
     }
 
-    .news > :global(*) {
-      translate: none;
+    .news {
+      top: auto;
+      bottom: 0;
     }
 
     .score {

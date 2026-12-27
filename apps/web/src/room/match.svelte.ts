@@ -3,6 +3,7 @@ import type {
   ContestView,
   MemberView,
   Mode,
+  Player,
   PlayerId,
   RoomEvent,
   RoomRejection,
@@ -143,6 +144,11 @@ export class Match extends Play {
 
   get startsAt(): number {
     return this.#contest.startsAt;
+  }
+
+  pointsOf({ id, team }: Player): number {
+    const member = this.members.find(({ player }) => player === id);
+    return (member ?? this.ranking.find((side) => side.team === team))?.points ?? 0;
   }
 
   tick(): void {

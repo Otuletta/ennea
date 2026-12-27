@@ -7,9 +7,14 @@
 
   const TILTS = [8, -7, 8, -7, 7, -8, 8, -7, 9];
 
-  let { play, thawed = 1 }: { play: Play; thawed?: number } = $props();
+  let {
+    play,
+    thawed = 1,
+    sleeps = false,
+  }: { play: Play; thawed?: number; sleeps?: boolean } = $props();
 
   const isResting = $derived(play.phase !== 'playing');
+  const isAsleep = $derived(sleeps && play.phase === 'hidden');
   const isThawing = $derived(thawed < 1);
   const shown = $derived(Math.floor(thawed * DIGITS.length));
 
@@ -20,7 +25,7 @@
 </script>
 
 <div
-  class={['keys', { resting: isResting, noting: play.noting }]}
+  class={['keys', { resting: isResting, asleep: isAsleep, noting: play.noting }]}
   role="group"
   aria-label={text.digits}
 >
@@ -59,6 +64,10 @@
 
   .resting {
     opacity: 0.4;
+  }
+
+  .asleep {
+    opacity: 1;
   }
 
   button {
@@ -123,6 +132,15 @@
 
   .noting .lit:not(.complete) b {
     scale: 0.7;
+  }
+
+  .asleep b {
+    rotate: 90deg;
+    scale: 0.86;
+    translate: 0 0.12em;
+    transition-duration: 0.55s;
+    transition-delay: calc(var(--order) * 28ms);
+    transform-origin: 50% 50%;
   }
 
   .complete {

@@ -1,29 +1,25 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
-
-  import { LONGEST_NAME } from '@sudoku/model';
-
   import { account } from '../../account/account.svelte';
-  import Field from '../../components/Field.svelte';
-  import Pill from '../../components/Pill.svelte';
+  import NameStage from '../../components/NameStage.svelte';
   import { text } from '../../text';
-  import AccountFrame from './AccountFrame.svelte';
 
-  let { suggestion }: { suggestion: string } = $props();
+  interface Props {
+    suggestion: string;
+    title?: string;
+    onclose?: () => void;
+  }
 
-  let name = $state(untrack(() => suggestion));
+  let { suggestion, title = text.hello, onclose }: Props = $props();
+
   let isBusy = $state(false);
   let failed = $state(false);
 
-  const isValid = $derived(name.trim().length > 0);
-
-  async function choose(event: SubmitEvent) {
-    event.preventDefault();
-    if (!isValid || isBusy) return;
+  async function choose(name: string) {
     isBusy = true;
     failed = false;
     try {
       await account.chooseName(name);
+      onclose?.();
     } catch {
       failed = true;
     } finally {
@@ -32,27 +28,14 @@
   }
 </script>
 
-<AccountFrame
-  title={text.hello}
-  detail={failed ? text.notOpened : `${text.chooseName} ${text.whoSeesName}`}
+<NameStage
+  {title}
+  detail={failed ? text.notOpened : text.whoSeesName}
   isAlert={failed}
->
-  <form onsubmit={choose}>
-    <Field
-      aria-label={text.chooseName}
-      placeholder={text.yourName}
-      maxlength={LONGEST_NAME}
-      autocomplete="nickname"
-      focused
-      required
-      bind:value={name}
-    />
-    <Pill main disabled={!isValid || isBusy} type="submit">{text.useName}</Pill>
-  </form>
-</AccountFrame>
-
-<style>
-  form {
-    display: contents;
-  }
-</style>
+  label={text.chooseName}
+  action={text.useName}
+  first={suggestion}
+  {isBusy}
+  exit={onclose && { icon: 'close', label: text.back, act: onclose }}
+  onenter={choose}
+/>

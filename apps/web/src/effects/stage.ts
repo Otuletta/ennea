@@ -1,35 +1,34 @@
 import { columnOf, middleOf as middleOfLine, rowOf } from '../play/cells';
+import { GALE, SHOT, actsFor, burnt, flight, mist, type Act } from './acts';
 import * as bursts from './bursts';
 import type { Area } from './bursts';
-import type { Cue, Lost, Place } from './cues';
-import type { Palette } from './palette';
-import { Swarm, type Particle, type Point } from './swarm';
+import type { Cue, Place } from './cues';
+import type { Look } from './look';
+import { CELL } from './strokes';
+import { Swarm, type Point } from './swarm';
 
 const FINEST = 2;
 const LONGEST_FRAME = 50;
-const FLIGHT = 720;
-const GUSTS = { every: 60, lasts: 1_500 };
+const GUST = 40;
+const FLYING = 1.5;
 
-export type Upkeep = 'burn' | 'fever';
-
-interface Emitter {
-  every: number;
-  left: number;
-  due: number;
-  emit: (board: Area, unit: number) => Particle | Particle[];
+interface Playing extends Act {
+  age: number;
 }
 
 export class Stage {
   readonly #canvas: HTMLCanvasElement;
-  readonly #palette: () => Palette;
+  readonly #look: () => Look;
   readonly #swarm = new Swarm();
-  readonly #emitters = new Map<Upkeep | 'gale', Emitter>();
+  #acts: Playing[] = [];
+  #gale = 0;
+  #gust = 0;
   #frame = 0;
   #previous = 0;
 
-  constructor(canvas: HTMLCanvasElement, palette: () => Palette) {
+  constructor(canvas: HTMLCanvasElement, look: () => Look) {
     this.#canvas = canvas;
-    this.#palette = palette;
+    this.#look = look;
   }
 
   play(cue: Cue): void {
@@ -39,147 +38,68 @@ export class Stage {
     this.#wake();
   }
 
-  keepBurning(isOn: boolean): void {
-    this.#keep('burn', isOn, 9, (board, unit) => bursts.flames(board, unit, this.#palette()));
-  }
-
-  keepFever(isOn: boolean): void {
-    this.#keep('fever', isOn, 70, (board, unit) => bursts.rising(board, unit, this.#palette()));
-  }
-
   close(): void {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
-    this.#emitters.clear();
+    this.#gale = 0;
+    this.#acts = [];
     this.#swarm.clear();
   }
 
-  #keep(name: Upkeep, isOn: boolean, every: number, emit: Emitter['emit']): void {
-    if (!isOn) this.#emitters.delete(name);
-    else {
-      this.#emitters.set(name, { every, emit, left: Infinity, due: 0 });
-      this.#wake();
-    }
-  }
-
   #perform(cue: Cue, board: Area, unit: number): void {
-    const palette = this.#palette();
     const at = (cell: number) => centerOf(cell, board);
     switch (cue.kind) {
       case 'freeze':
-        this.#swarm.add(...bursts.shattering(at(cue.cell), unit, palette));
+        this.#swarm.add(...bursts.shattering(at(cue.cell), unit, this.#look()));
         break;
       case 'crack':
-        this.#swarm.add(...bursts.shattering(at(cue.cell), unit * 1.4, palette, 70));
+        this.#swarm.add(...bursts.shattering(at(cue.cell), unit * 1.4, this.#look(), 60));
         shake(9);
         break;
-      case 'ignite':
-        this.#repeat(30, () => this.#swarm.add(...bursts.flames(board, unit * 1.3, palette)));
-        break;
       case 'douse':
-        this.#swarm.add(...bursts.steam(board, unit, palette));
-        break;
-      case 'block':
-        this.#swarm.add(...bursts.sweeping(board, unit, palette));
+        this.#swarm.add(...bursts.steam(board, unit));
         break;
       case 'blizzard':
-        this.#emitters.set('gale', {
-          every: GUSTS.every,
-          left: GUSTS.lasts,
-          due: 0,
-          emit: (_, size) => bursts.snowstorm(viewport(), size, palette),
-        });
-        break;
-      case 'burn':
-        this.#consume(cue.lost, at, (from, mark) => bursts.burning(from, mark, unit, palette));
+        this.#gale = GALE * 1000;
+        this.#acts.push({ ...mist(innerWidth, innerHeight), age: 0 });
         break;
       case 'explode':
-        this.#swarm.add(...bursts.explosion(at(cue.cell), unit, palette));
-        this.#consume(cue.lost, at, (from, mark) => bursts.falling(from, mark, unit, palette));
         shake(cue.isOwn ? 14 : 6);
         break;
-      case 'forget':
+      case 'burn':
         for (const { cell, marks } of cue.lost) {
-          this.#swarm.add(...bursts.forgetting(at(cell), marks, unit, palette));
+          const color = colorAt(cell) ?? this.#look().mine;
+          for (const mark of marks) this.#stage(burnt(mark, color, inCells(cell)), board, unit);
         }
         break;
-      case 'defuse':
-      case 'reveal':
-        this.#swarm.add(...bursts.sparkling(at(cue.cell), unit, palette.boon));
-        break;
-      case 'wildcard':
-        this.#swarm.add(...bursts.sparkling(at(cue.cell), unit * 1.3, palette.gold, 40));
-        break;
-      case 'gold':
-        this.#swarm.add(...bursts.sparkling(at(cue.cell), unit, palette.gold, 30));
-        this.#swarm.add(...bursts.coins(at(cue.cell), unit, palette, 9));
-        break;
-      case 'toll':
-        this.#swarm.add(...bursts.coins(at(cue.cell), unit, palette, 3));
-        break;
-      case 'topple':
-        this.#swarm.add(...bursts.toppling(at(cue.from), at(cue.cell), unit, palette));
-        break;
-      case 'use':
-        this.#show(cue.icon, middleOf(board), unit, palette);
-        break;
       case 'fly':
-        this.#throw(cue, board, unit, palette);
+        this.#throw(cue, board, unit);
         break;
     }
+    const setting = { at: inCells, center: { x: CELL * 4.5, y: CELL * 4.5 } };
+    for (const act of actsFor(cue, setting)) this.#stage(act, board, unit);
   }
 
-  #consume(
-    lost: Lost[],
-    at: (cell: number) => Point,
-    burst: (from: Point, mark: string) => Particle[],
-  ): void {
-    for (const { cell, marks } of lost) {
-      for (const mark of marks) this.#swarm.add(...burst(at(cell), mark));
-    }
-  }
-
-  #show(icon: string, at: Point, unit: number, { boon }: Palette): void {
-    this.#swarm.add(
-      { ...at, shape: 'ring', size: unit * 0.8, growth: 3, color: boon[2]!, life: 620 },
-      {
-        ...at,
-        shape: 'icon',
-        mark: icon,
-        size: unit * 0.9,
-        growth: 0.9,
-        color: boon[1]!,
-        life: 760,
-      },
-    );
-  }
-
-  #throw(
-    { icon, from, to, isHarm }: Cue & { kind: 'fly' },
-    board: Area,
-    unit: number,
-    palette: Palette,
-  ): void {
-    const start = typeof from === 'object' && 'cell' in from ? centerOf(from.cell, board) : null;
-    const origin = start ?? spotOf(from as Place) ?? middleOf(board);
-    const target = spotOf(to) ?? { x: middleOf(board).x, y: board.top };
-    const color = isHarm ? palette.harm : palette.gold[1]!;
-    this.#swarm.launch({
-      from: origin,
-      to: target,
-      arc: Math.min(unit * 2.4, Math.hypot(target.x - origin.x, target.y - origin.y) * 0.3),
-      life: FLIGHT,
-      head: { shape: 'badge', mark: icon, size: unit * 0.42, color, spin: isHarm ? 5 : 0 },
-      trail: (at) => bursts.glimmer(at, unit, color),
-      land: (at) => {
-        const colors = isHarm ? [palette.harm, palette.fire[1]!] : palette.gold;
-        this.#swarm.add(...bursts.sparkling(at, unit * 0.8, colors, 16));
+  #stage({ draw, lasts }: Act, { left, top }: Area, unit: number): void {
+    this.#acts.push({
+      lasts,
+      age: 0,
+      draw(brush, look, seconds) {
+        brush.translate(left, top);
+        brush.scale(unit / CELL, unit / CELL);
+        draw(brush, look, seconds);
       },
     });
   }
 
-  #repeat(count: number, act: () => void): void {
-    for (let turn = 0; turn < count; turn += 1) act();
+  #throw({ power, from, to, isShot }: Cue & { kind: 'fly' }, board: Area, unit: number): void {
+    const start =
+      typeof from === 'object' && 'cell' in from ? centerOf(from.cell, board) : spotOf(from);
+    const origin = start ?? middleOf(board);
+    const target = spotOf(to) ?? { x: middleOf(board).x, y: board.top };
+    const far = Math.hypot(target.x - origin.x, target.y - origin.y);
+    const act = flight(power, origin, target, Math.min(unit * 2.4, far * 0.3), unit * FLYING);
+    this.#acts.push({ ...act, age: isShot ? -SHOT : 0 });
   }
 
   #wake(): void {
@@ -191,23 +111,22 @@ export class Stage {
   #advance(now: number): void {
     const elapsed = Math.min(LONGEST_FRAME, now - this.#previous);
     this.#previous = now;
-    this.#emit(elapsed);
+    this.#blow(elapsed);
     this.#swarm.advance(elapsed);
+    for (const act of this.#acts) act.age += elapsed / 1000;
+    this.#acts = this.#acts.filter(({ age, lasts }) => age < lasts);
     this.#paint();
-    const isDone = this.#swarm.isEmpty && this.#emitters.size === 0;
+    const isDone = this.#swarm.isEmpty && this.#acts.length === 0 && this.#gale <= 0;
     this.#frame = isDone ? 0 : requestAnimationFrame((next) => this.#advance(next));
   }
 
-  #emit(elapsed: number): void {
+  #blow(elapsed: number): void {
+    if (this.#gale <= 0) return;
+    this.#gale -= elapsed;
     const board = areaOf('board');
     if (!board) return;
-    for (const [name, emitter] of this.#emitters) {
-      emitter.left -= elapsed;
-      emitter.due -= elapsed;
-      for (; emitter.due <= 0; emitter.due += emitter.every) {
-        this.#swarm.add(...[emitter.emit(board, board.width / 9)].flat());
-      }
-      if (emitter.left <= 0) this.#emitters.delete(name);
+    for (this.#gust += elapsed; this.#gust > GUST; this.#gust -= GUST) {
+      this.#swarm.add(...bursts.snowstorm(viewport(), board.width / 9, this.#look()));
     }
   }
 
@@ -219,19 +138,36 @@ export class Stage {
       this.#canvas.width = width;
       this.#canvas.height = height;
     }
-    const context = this.#canvas.getContext('2d');
-    if (!context) return;
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, width, height);
-    context.scale(scale, scale);
-    this.#swarm.draw(context);
+    const brush = this.#canvas.getContext('2d');
+    if (!brush) return;
+    const look = this.#look();
+    brush.setTransform(1, 0, 0, 1, 0, 0);
+    brush.clearRect(0, 0, width, height);
+    brush.scale(scale, scale);
+    this.#swarm.draw(brush, look);
+    for (const { age, draw } of this.#acts) {
+      if (age < 0) continue;
+      brush.save();
+      draw(brush, look, age);
+      brush.restore();
+    }
   }
 }
 
 const viewport = (): Area => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
 
+const inCells = (cell: number): Point => ({
+  x: middleOfLine(columnOf(cell)) * CELL,
+  y: middleOfLine(rowOf(cell)) * CELL,
+});
+
 function find(selector: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(selector);
+}
+
+function colorAt(cell: number): string | null {
+  const digit = find(`[data-square='${cell}'] .mine`);
+  return digit && getComputedStyle(digit).color;
 }
 
 function areaOf(anchor: 'board' | 'slot'): Area | null {

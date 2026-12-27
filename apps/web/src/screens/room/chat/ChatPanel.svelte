@@ -5,7 +5,6 @@
   import { viewport } from '../../../layout/viewport.svelte';
   import type { Room } from '../../../room/room.svelte';
   import { text } from '../../../text';
-  import PeopleButton from '../people/PeopleButton.svelte';
   import RoomPanel from '../RoomPanel.svelte';
   import ChatForm from './ChatForm.svelte';
   import Conversation from './Conversation.svelte';
@@ -22,11 +21,11 @@
 </script>
 
 <RoomPanel
+  {room}
   title={room.isChatty ? text.chat : text.reactions}
   step={room.isChatty ? undefined : 'chat'}
   onclose={close}
 >
-  {#snippet aside()}<PeopleButton {room} />{/snippet}
   <div
     class={['content', { chatty: room.isChatty }]}
     style:--visible="{viewport.height}px"

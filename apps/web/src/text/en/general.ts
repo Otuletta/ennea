@@ -94,7 +94,6 @@ export const text: typeof es.text = {
     ['Daily sudoku', isDone && 'solved', streak > 1 && `${streak} day streak`]
       .filter(Boolean)
       .join(', '),
-  dailyStreak: (days) => `Daily streak: ${count(days, 'day', 'days')}`,
   streak: (days) => (days > 1 ? `${days} days in a row.` : 'There is another one tomorrow.'),
   shareResult: 'Share',
   copyResult: 'Copy result',
@@ -114,24 +113,23 @@ export const text: typeof es.text = {
   board: 'Board',
   tools: 'Tools',
   digits: 'Digits',
-  options: 'Options',
   playAnother: 'Another game',
   retry: 'Try again',
   won: 'Solved',
   lost: 'So close',
   remaining: (cells) => `${count(cells, 'cell', 'cells')} left`,
-  left: (cells) => `${cells} left`,
   mistakes: (made, limit) => {
     if (made === 0) return 'No mistakes';
     return limit === null ? count(made, 'mistake', 'mistakes') : `${made} of ${limit} mistakes`;
   },
   summary: (mistakes, hints) => {
-    if (mistakes === 0 && hints === 0) return 'No mistakes and no hints.';
-    if (hints === 0) return `${count(mistakes, 'mistake', 'mistakes')} and no hints.`;
-    if (mistakes === 0) return `No mistakes and ${count(hints, 'hint', 'hints')}.`;
-    return `${count(mistakes, 'mistake', 'mistakes')} and ${count(hints, 'hint', 'hints')}.`;
+    if (mistakes === 0 && hints === 0) return 'No mistakes and no hints';
+    if (hints === 0) return `${count(mistakes, 'mistake', 'mistakes')} and no hints`;
+    if (mistakes === 0) return `No mistakes and ${count(hints, 'hint', 'hints')}`;
+    return `${count(mistakes, 'mistake', 'mistakes')} and ${count(hints, 'hint', 'hints')}`;
   },
-  outOfMistakes: (limit, time) => `${count(limit, 'mistake', 'mistakes')} in ${time}.`,
+  outOfMistakes: (mistakes, left) =>
+    `${count(mistakes, 'mistake', 'mistakes')} and ${count(left, 'empty cell', 'empty cells')}`,
   score: ({ total, multiplier, climb }, counting, isRecord) => {
     const points = count(total, 'point', 'points');
     if (!counting) return isRecord ? `${points}, a record` : points;
@@ -168,8 +166,6 @@ export const text: typeof es.text = {
   friends: 'Friends',
   moreWays: 'More ways to play',
   levels: 'Levels',
-  modes: 'Game modes',
-  onlineAdvice: 'Anyone can join, no account needed.',
   playingAs: 'Playing as',
   searching: 'Searching',
   codeAdvice: 'Six digits. You get them from whoever created the room.',
@@ -178,18 +174,39 @@ export const text: typeof es.text = {
   leavingIsFinal: 'You will not be able to come back to it.',
   stay: 'Keep playing',
   leave: 'Leave',
-  needsAccount: 'You need an account',
   noAccounts: 'Accounts are not available',
   onlineStaysOpen: 'You can play alone or online without one.',
   createRoom: 'Create a room',
   haveCode: 'I have a code',
+  withCode: 'With a code',
   roomCode: 'Room code',
+  yes: 'Yes',
+  changeName: 'Change name',
+  editName: 'Tap the name to change it.',
+  noAccountYet: 'No account yet',
+  enterWith: (way) => `Sign in with ${WAYS[way]}`,
+  keepAccount: 'Keep my account',
+  askDelete: 'Delete your account?',
+  cannotUndo: 'This cannot be undone.',
+  paste: 'Paste',
+  pasteCode: 'Paste the code',
+  copyNumber: 'Copy your number',
+  seatsForFriends: 'Places for your friends',
+  playWithoutAccount: 'Play online without an account',
+  solvedStat: 'Solved',
+  streakStat: 'Days in a row',
+  pointsColumn: 'Points',
+  timeColumn: 'Time',
+  winsColumn: (mode) => (mode === 'solo' ? 'Solved' : 'Won'),
   yourName: 'Your name',
   continueGame: 'Resume your game',
   no: 'No',
   tryAgain: 'Try again',
   notOpened: 'Could not connect. Try again.',
 
+  playSolo: 'Play solo',
+  mistakesStat: (mistakes) => (mistakes === 1 ? 'Mistake' : 'Mistakes'),
+  hintsStat: (hints) => (hints === 1 ? 'Hint' : 'Hints'),
   yourFriends: 'Your friends',
   addFriend: 'Add a friend',
   addAdvice: 'Share your number or add someone with theirs.',
@@ -207,7 +224,7 @@ export const text: typeof es.text = {
   onlineNow: (friends) => `${friends} online`,
   nameless: 'No name',
   personStatus: ({ bond, isOnline }) => {
-    if (bond === 'asks') return 'Request';
+    if (bond === 'asks') return 'Wants to add you';
     if (bond === 'asked') return 'Pending';
     return isOnline ? 'Online' : 'Offline';
   },
@@ -216,6 +233,7 @@ export const text: typeof es.text = {
     if (bond === 'asked') return `${name} has not accepted your request yet.`;
     return isOnline ? `${name} is online.` : `${name} is not online now.`;
   },
+  declinePerson: (name) => `Decline ${name}`,
   requestSent: (name) => `Request sent to ${name}.`,
   nowFriends: (name) => `You and ${name} are now friends.`,
   alreadyAdded: 'This person was already on your list.',
@@ -228,7 +246,6 @@ export const text: typeof es.text = {
   invitePerson: (name) => `Invite ${name}`,
   inviteSent: 'Invitation sent',
   inviteFriends: 'Invite friends',
-  isHere: 'In the room',
   remove: 'Remove',
   cancelRequest: 'Cancel request',
   askRemove: (name) => `Remove ${name} from your friends?`,
@@ -243,7 +260,6 @@ export const text: typeof es.text = {
   whoSeesName: 'Your friends and whoever plays with you will see it. You can change it any time.',
   useName: 'Use this name',
   whyAccount: 'To have friends and keep your records.',
-  ways: 'Ways to sign in',
   notSignedIn: 'Could not sign in. Try again.',
   openingAccount: 'Opening your account',
   codeByEmail: 'We send you a code. No passwords.',
@@ -258,8 +274,7 @@ export const text: typeof es.text = {
   back: 'Back',
   signOut: 'Sign out',
   deleteAccount: 'Delete account',
-  deletesEverything:
-    'Your account, your results and your friends will be gone. This cannot be undone.',
+  deletesEverything: 'Your account, your results and your friends are deleted.',
   deleteForever: 'Delete forever',
   cancel: 'Cancel',
   records: 'Records',
@@ -268,21 +283,20 @@ export const text: typeof es.text = {
   bestScores: 'Your best points. With an account, your times too.',
   unplayed: 'Not played',
 
+  replay: 'Review',
+  solvedOf: (solved, total) => `${solved} of ${total} cells`,
+  paused: 'Paused',
   review: 'Review',
   leaveReview: 'Leave the review',
   timeline: 'Moment of the game',
   playReplay: 'Watch the game',
-  watch: 'Watch',
   pauseReplay: 'Stop',
   moments: 'Moments',
-  momentsOf: (name) => `${name}’s moments`,
   noMoments: 'Never stuck.',
-  noMomentsOf: (name) => `${name}: never stuck.`,
-  stuck: 'stuck',
-  stalled: (time, lasted) => `${lasted} stuck, ${time}`,
+  stalled: (lasted) => `${lasted} stuck`,
   turningPoint: 'Turning point',
-  move: ({ points, multiplier }, name, time) =>
-    [`+${numeral(points * multiplier)}`, name, time].filter(Boolean).join(', '),
+  move: ({ points, multiplier }, name) =>
+    [name, `+${numeral(points * multiplier)}`].filter(Boolean).join(', '),
   speed: (speed) => `Speed ×${speed}`,
 
   room: 'Room',
@@ -296,6 +310,9 @@ export const text: typeof es.text = {
   mode: 'Mode',
   level: 'Level',
   players: 'Players',
+  isWaitingYou: (name) => `${name} is waiting for you.`,
+  inviteToRoom: 'Invite to the room',
+  inRoom: 'In the room',
   hosting: 'Host',
   isReady: 'Ready',
   isPending: 'Not yet',
@@ -327,8 +344,7 @@ export const text: typeof es.text = {
   askKick: (name) => `Kick ${name} out?`,
   kickIsFinal: 'They leave right now and cannot come back to this room.',
   report: 'Report',
-  reportPerson: (name) => `Report ${name}`,
-  reportWhy: 'What happened?',
+  reportWhyThem: (name) => `What happened with ${name}?`,
   reportDetails: 'Tell us more, if you like',
   sendReport: 'Send report',
   reportSent: 'Report sent',
@@ -348,10 +364,10 @@ export const text: typeof es.text = {
   nobodyYet: 'Nobody else wants this right now. You start as soon as someone joins.',
   startsSoon: (seconds) =>
     seconds > 0 ? `Starts in ${seconds} s. More people can still join.` : 'Starting now.',
+  rival: 'Opponent',
   stopSearching: 'Stop looking',
   searchAnother: 'Find another',
 
-  cellsSolved: (cells) => count(cells, 'cell', 'cells'),
   position: (place, sides) => `Place ${place} of ${sides}`,
   points: (points) => count(points, 'point', 'points'),
   total: ({ total, time }) =>
@@ -383,6 +399,10 @@ export const text: typeof es.text = {
   defeat: (name) => `${name} wins`,
   teamDefeat: (names) => `${names} win`,
   tie: 'It’s a tie',
+  wonBy: (points) => `By ${count(points, 'point', 'points')}`,
+  yourCells: (cells) => `${count(cells, 'cell of yours', 'cells of yours')}`,
+  wantsAnother: 'Wants a rematch',
+  placeNow: (place, sides) => `You are ${place} of ${sides}`,
   standings: 'Standings',
   rematch: 'Rematch',
   acceptRematch: 'Accept rematch',

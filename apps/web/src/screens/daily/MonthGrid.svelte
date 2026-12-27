@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { daysOf, weekdayOf } from '../../daily/calendar';
+  import Figures from '../../components/Figures.svelte';
+  import type { Figure } from '../../components/lineup';
+  import { WEEK, daysOf, weekdayOf } from '../../daily/calendar';
   import { dailyRecord } from '../../daily/record.svelte';
+  import { layout } from '../../layout/layout.svelte';
   import { dailyText } from '../../text';
 
   interface Props {
@@ -14,9 +17,23 @@
 
   const days = $derived(daysOf(month));
   const offset = $derived(weekdayOf(days[0]!));
+  const weeks = $derived(Math.ceil((days.length + offset) / WEEK.length));
+  const size = $derived.by(() => {
+    if (layout.isTurned) return 28;
+    if (layout.isTall) return 46;
+    return layout.isStacked ? 34 : 56;
+  });
+
+  function figureOf(at: number): Figure {
+    const glyph = String(at - days[0]! + 1);
+    if (at > now) return { glyph, look: 'faint' };
+    const state = dailyRecord.stateOf(at);
+    if (state !== 'open') return { glyph, ink: state === 'late' ? 'blue' : 'navy' };
+    return at === now ? { glyph, ink: 'sand' } : { glyph, look: 'dashed' };
+  }
 </script>
 
-<div class="calendar">
+<div class="calendar" style:--weeks={weeks}>
   <div class="week" aria-hidden="true">
     {#each dailyText.weekdays as weekday, index (index)}<span>{weekday}</span>{/each}
   </div>
@@ -24,17 +41,16 @@
   <div class="days" role="group" aria-label={dailyText.month(month)}>
     {#each days as at, index (at)}
       {const state = $derived(dailyRecord.stateOf(at))}
-      {const isForgiven = $derived(state === 'open' && forgiven.has(at))}
       <button
-        class={[state, { forgiven: isForgiven, today: at === now }]}
+        class={state}
         style:grid-column-start={index === 0 ? offset + 1 : undefined}
-        aria-label={dailyText.day(at, state, isForgiven)}
+        aria-label={dailyText.day(at, state, state === 'open' && forgiven.has(at))}
         aria-pressed={at === day}
         aria-current={at === now ? 'date' : undefined}
         disabled={at > now}
         onclick={() => (day = at)}
       >
-        <span>{index + 1}</span>
+        <Figures figures={[figureOf(at)]} {size} still />
       </button>
     {/each}
   </div>
@@ -42,128 +58,101 @@
 
 <style>
   .calendar {
-    --cell: calc(88 * var(--u));
-    --gap: calc(11 * var(--u));
+    --row: calc(min(108, 560 / var(--weeks)) * var(--u));
 
     position: absolute;
-    top: calc(50% - 318 * var(--u));
-    right: 0;
-    width: calc(7 * var(--cell) + 6 * var(--gap));
+    top: calc(112 * var(--u));
+    right: calc(56 * var(--u));
+    left: calc(500 * var(--u));
   }
 
   .week,
   .days {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--gap);
   }
 
   .week {
-    margin-bottom: calc(12 * var(--u));
-    font-size: max(13px, calc(22 * var(--u)));
+    height: calc(44 * var(--u));
+    color: var(--soft);
+    font-size: max(14px, calc(20 * var(--u)));
     line-height: 1.3;
     text-align: center;
   }
 
   button {
+    position: relative;
     display: grid;
     place-items: center;
-    height: var(--cell);
-    border-radius: 999px;
-    font-size: max(16px, calc(32 * var(--u)));
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
+    height: var(--row);
   }
 
-  button:disabled {
-    color: var(--soft);
-  }
-
-  .days span {
-    display: grid;
-    place-items: center;
-    height: 100%;
-    max-width: 100%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    transition: background 0.2s ease;
-  }
-
-  .solved span {
-    background: var(--same);
-  }
-
-  .late span {
+  button::before {
+    content: '';
+    position: absolute;
+    inset: calc(4 * var(--u)) calc(14 * var(--u));
+    border-radius: calc(22 * var(--u));
     background: var(--chip);
+    opacity: 0;
+    scale: 0.86;
+    transition:
+      opacity 0.2s ease,
+      scale 0.35s var(--bounce);
   }
 
-  .forgiven span {
-    box-shadow: inset 0 0 0 max(1.5px, calc(3 * var(--u))) var(--chosen);
+  button > :global(svg) {
+    position: relative;
+    transition: translate 0.35s var(--bounce);
   }
 
-  .today span {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.24em;
-  }
-
-  .days button[aria-pressed='true'] span {
-    background: var(--fill);
-    box-shadow: none;
-    color: var(--on);
+  button[aria-pressed='true']::before {
+    opacity: 1;
+    scale: 1;
   }
 
   @media (hover: hover) {
-    .open:enabled:hover span {
-      background: var(--chip);
+    button:enabled:hover > :global(svg) {
+      translate: 0 calc(-3 * var(--u));
     }
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .calendar {
-    --cell: max(44px, calc(44 * var(--u)));
-    --gap: calc(5 * var(--u));
+    --row: max(40px, calc(min(62, 330 / var(--weeks)) * var(--u)));
 
     position: static;
-    width: 100%;
-    margin: calc(10 * var(--u)) 0 auto;
-
-    & .week,
-    & .days {
-      column-gap: 0;
-    }
+    margin: auto 0;
 
     & .week {
-      margin-bottom: calc(6 * var(--u));
-      font-size: max(13px, calc(15 * var(--u)));
+      height: calc(28 * var(--u));
+      font-size: max(13px, calc(14.5 * var(--u)));
     }
 
-    & button {
-      font-size: max(16px, calc(18 * var(--u)));
+    & button::before {
+      inset: calc(2 * var(--u)) 0;
+      border-radius: calc(14 * var(--u));
     }
   }
 
   :global([data-layout='tall']) .calendar {
-    --cell: max(44px, calc(62 * var(--u)));
-
-    & button {
-      font-size: max(16px, calc(24 * var(--u)));
-    }
+    --row: calc(min(74, 420 / var(--weeks)) * var(--u));
   }
 
   :global([data-layout~='turned']) .calendar {
-    --cell: min(max(44px, calc(48 * var(--u))), calc((100dvh - 48 * var(--u)) / 6));
-    --gap: 0px;
+    --row: calc(min(56, 282 / var(--weeks)) * var(--u));
 
-    top: calc(18 * var(--u));
-    width: calc(392 * var(--u));
+    top: 0;
+    right: calc(-6 * var(--u));
+    left: auto;
+    width: calc(440 * var(--u));
 
     & .week {
-      margin-bottom: calc(2 * var(--u));
-      font-size: max(13px, calc(14 * var(--u)));
+      height: calc(20 * var(--u));
+      font-size: max(12px, calc(13 * var(--u)));
     }
 
-    & button {
-      font-size: max(15px, calc(17 * var(--u)));
+    & button::before {
+      inset: calc(1 * var(--u)) calc(6 * var(--u));
+      border-radius: calc(12 * var(--u));
     }
   }
 </style>

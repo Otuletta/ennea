@@ -32,7 +32,7 @@
   );
 </script>
 
-<main>
+<main class={{ beside: panel }}>
   <Bar>
     <ChatButton {room} />
     <BarButton icon="leave" label={text.leaveRoom} onclick={onleave} />
@@ -44,7 +44,7 @@
     <div class="settings"><RoomSettings {room} {onpowers} /></div>
   </div>
 
-  <div class="seats"><Seats {room} {oninvite} /></div>
+  <div class="seats"><Seats {room} {oninvite} isNarrow={panel !== undefined} /></div>
 
   <div class="start">
     <p role="status">{advice}</p>
@@ -96,6 +96,7 @@
     right: calc(56 * var(--u));
     bottom: calc(230 * var(--u));
     left: calc(530 * var(--u));
+    transition: right 0.45s var(--glide);
   }
 
   .start {
@@ -107,6 +108,7 @@
     display: grid;
     justify-items: end;
     gap: calc(14 * var(--u));
+    transition: right 0.45s var(--glide);
   }
 
   p {
@@ -166,22 +168,17 @@
   }
 
   .panel {
+    --part: side;
+
     position: absolute;
-    z-index: 5;
-    top: calc(100 * var(--u));
+    top: calc(50% - 344 * var(--u));
     right: calc(44 * var(--u));
-    display: flex;
-    width: calc(430 * var(--u));
-    min-height: calc(320 * var(--u));
-    max-height: calc(100dvh - 260 * var(--u));
-    padding: calc(22 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u));
-    border-radius: calc(28 * var(--u));
-    background: var(--sheet);
-    box-shadow: 0 calc(18 * var(--u)) calc(60 * var(--u)) var(--shade);
+    width: calc(330 * var(--u));
+    height: calc(752 * var(--u));
   }
 
-  .panel > :global([role='dialog']) {
-    height: auto;
+  .beside > :is(.seats, .start) {
+    right: calc(430 * var(--u));
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {

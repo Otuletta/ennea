@@ -55,6 +55,11 @@ export function createApi(services: Services): Handler {
 
   const routes: Record<string, Record<string, Handler>> = {
     '/api/rooms': {
+      GET: async (request) => {
+        const code = addressOf(request).searchParams.get('code');
+        if (!isRoom(code)) throw new InvalidRequest('This is not the code of a room');
+        return { status: 200, body: await rooms.glance(code) };
+      },
       POST: async (request) => {
         const code = await rooms.open((await readBody(request)) as RoomRequest);
         return { status: 201, body: { code } };

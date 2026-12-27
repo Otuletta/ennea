@@ -1,13 +1,17 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import type { Recap, Settings } from '@sudoku/model';
+  import type { PlayerId, Recap, Settings } from '@sudoku/model';
 
-  import Frame from '../../components/Frame.svelte';
-  import PersonRow from '../../components/PersonRow.svelte';
+  import Page from '../../components/Page.svelte';
   import Pill from '../../components/Pill.svelte';
-  import Side from '../../components/Side.svelte';
+  import Tally from '../../components/Tally.svelte';
+  import Figures from '../../components/Figures.svelte';
+  import type { Figure } from '../../components/lineup';
+  import { rise } from '../../components/transitions';
+  import { layout } from '../../layout/layout.svelte';
   import { hasSystemKey } from '../../play/keyboard';
+  import { tintOf } from '../../room/colors';
   import type { Match } from '../../room/match.svelte';
   import { TRAITS } from '../../room/modes';
   import type { Room } from '../../room/room.svelte';
@@ -19,16 +23,16 @@
   import { describeOutcome } from './outcome';
   import Rematch from './Rematch.svelte';
 
-  const MOST_DETAILED = 6;
+  const STEPS = [1, 0.84, 0.72, 0.6, 0.5, 0.44];
+  const WINNERS = 3;
 
   interface Row {
     id: number;
+    figure: Figure;
     name: string;
-    color: number;
-    note?: string;
-    detail: string;
-    share: number;
-    isMine: boolean;
+    value: string;
+    note: string;
+    isAsking: boolean;
     look?: () => void;
   }
 
@@ -43,15 +47,11 @@
 
   let { room, match, recap, panel, onleave, onsearch }: Props = $props();
 
-  let isReviewing = $state(false);
-
   const { mode, settings, teams } = $derived(room);
   const { isDecidedByPoints } = $derived(TRAITS[mode]);
   const standings = $derived(match.standings ?? []);
   const outcome = $derived(describeOutcome(room, match, standings));
-  const longestWord = $derived(Math.max(...outcome.split(' ').map(({ length }) => length)));
   const total = $derived(match.board.filter(({ kind }) => kind !== 'given').length);
-  const best = $derived(Math.max(1, ...standings.map(({ points }) => points)));
   const time = $derived(
     clock(
       Math.floor(
@@ -59,184 +59,409 @@
       ),
     ),
   );
+  const earned = $derived.by(() => {
+    const [first, second] = standings;
+    const isMine = teams.of(first?.team ?? -1)?.isMine;
+    const lead = (first?.points ?? 0) - (second?.points ?? 0);
+    return isDecidedByPoints && isMine && second && lead > 0
+      ? text.wonBy(lead)
+      : text.total(match.score);
+  });
+  const cells = $derived(match.members.find(({ player }) => player === room.you)?.solved.length);
+  const summary = $derived(cells === undefined ? [earned] : [earned, text.yourCells(cells)]);
+  const wait = $derived(
+    room.host && !room.isHost && room.access !== 'world' ? text.hostDecides(room.host.name) : '',
+  );
+  const detail = $derived.by(() => {
+    if (layout.name === 'wide') return wait;
+    return layout.isTurned ? '' : wait || `${earned}, ${time}`;
+  });
+
   const rows = $derived(mode === 'coop' ? describeMates() : describeSides());
+  const standing = $derived.by(() => {
+    if (layout.isStacked) return layout.isTall && rows.length <= 4 ? rows.length : WINNERS;
+    return rows.length > STEPS.length ? WINNERS : rows.length;
+  });
+  const size = $derived.by(() => {
+    if (layout.isTall) return 250;
+    if (layout.isStacked) return 210;
+    if (layout.isTurned) return 220;
+    return panel ? Math.min(400, 1040 / Math.max(3, standing)) : 400;
+  });
 
   function describeSides(): Row[] {
-    return standings.map(({ team, points, forfeited, eliminated }) => {
+    return standings.map(({ team, place, points, forfeited, eliminated }) => {
       const { name = '', color = OWN_COLOR, players = [], isMine = false } = teams.of(team) ?? {};
       const solved = match.ranking.find((side) => side.team === team)?.solved.length ?? 0;
+      const ids = players.map(({ id }) => id);
       return {
         id: team,
+        figure: {
+          glyph: String(place),
+          color: tintOf(color),
+          look: forfeited ? 'faint' : undefined,
+          lies: eliminated ? 1 : undefined,
+        },
         name: isMine && players.length === 1 ? text.you : name,
-        color,
-        note: forfeited ? text.gaveUp : eliminated ? text.eliminated : undefined,
-        detail: detailOf(team, solved, points),
-        share: isDecidedByPoints ? points / best : solved / total,
-        isMine,
-        look: isMine ? undefined : () => look(players.map(({ id }) => id)),
+        value: valueOf(team, solved, points),
+        ...callOf(ids, forfeited ? text.gaveUp : eliminated ? text.eliminated : ''),
+        look: isMine ? undefined : () => look(ids),
       };
     });
   }
 
   function describeMates(): Row[] {
-    const most = Math.max(1, ...match.members.map(({ points }) => points));
-    return match.members.map(({ player, points }) => ({
+    return match.members.map(({ player, points }, index) => ({
       id: player,
+      figure: { glyph: String(index + 1), color: tintOf(teams.colorOfPlayer(player)) },
       name: player === room.you ? text.you : teams.nameOf(player),
-      color: teams.colorOfPlayer(player),
-      detail: numeral(points),
-      share: points / most,
-      isMine: player === room.you,
+      value: numeral(points),
+      ...callOf([player], ''),
       look: player === room.you ? undefined : () => look([player]),
     }));
   }
 
-  function detailOf(team: number, solved: number, points: number): string {
+  function callOf(players: PlayerId[], note: string): Pick<Row, 'note' | 'isAsking'> {
+    const isAsking = players.some((player) => player !== room.you && room.isCalling(player));
+    return { isAsking, note: isAsking ? text.wantsAnother : note };
+  }
+
+  function valueOf(team: number, solved: number, points: number): string {
     if (isDecidedByPoints) return numeral(points);
-    if (mode === 'lines') {
-      const blocks = match.blockCounts.get(team) ?? 0;
-      return standings.length > MOST_DETAILED ? numeral(blocks) : text.blocks(blocks);
-    }
+    if (mode === 'lines') return text.blocks(match.blockCounts.get(team) ?? 0);
     return text.progress(solved, total);
   }
 
-  function look(players: number[]) {
+  function look(players: PlayerId[]) {
     if (players.length === 1) room.openPerson(players[0]!);
     else room.togglePeople();
   }
 
   function review(isOpen: boolean) {
-    transition('screen', () => (isReviewing = isOpen));
+    transition('screen', () => (room.isReviewing = isOpen));
   }
 
   function closeReview(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !hasSystemKey(event) && isReviewing && !panel) review(false);
+    if (event.key === 'Escape' && !hasSystemKey(event) && room.isReviewing && !panel) review(false);
   }
 </script>
 
 <svelte:window onkeydown={closeReview} />
 
-{#if isReviewing}
+{#if room.isReviewing}
   <MatchReview {room} {match} {recap} {panel} onclose={() => review(false)} />
 {:else}
-  <Frame exit={{ label: text.leaveRoom, act: onleave }} tall={panel !== undefined}>
+  <Page
+    kicker="{MODES[mode]}, {LEVELS[settings.level]}"
+    title={outcome}
+    {detail}
+    exit={{ icon: 'leave', label: text.leaveRoom, act: onleave }}
+    {panel}
+  >
     {#snippet corner()}<ChatButton {room} />{/snippet}
 
-    {#if panel}
-      <div class="panel">{@render panel()}</div>
-    {:else}
-      <div class="outcome" style:--longest={longestWord} style:--length={outcome.length}>
-        <h1>{outcome}</h1>
-        <p>{text.total(match.score)}</p>
-        <p>{MODES[mode]}, {LEVELS[settings.level].toLowerCase()}, {time}</p>
-        {#if room.host && !room.isHost && room.access !== 'world'}
-          <p class="wait">{text.hostDecides(room.host.name)}</p>
-        {/if}
-      </div>
-    {/if}
-
-    <Side>
-      <ol aria-label={text.standings}>
-        {#each rows as { id, name, color, note, detail, share, isMine, look } (id)}
-          <li>
-            <svelte:element
-              this={look ? 'button' : 'div'}
-              class="row"
-              role={look ? undefined : 'presentation'}
-              onclick={look}
-            >
-              <PersonRow {color} {name} detail={note} {share} strong={isMine}>{detail}</PersonRow>
-            </svelte:element>
-          </li>
-        {/each}
-      </ol>
-    </Side>
+    <ol
+      class={{ beside: panel, long: rows.length > standing }}
+      style:--standing={standing}
+      style:--rest={rows.length - standing}
+      aria-label={text.standings}
+    >
+      {#each rows as { id, figure, name, value, note, isAsking, look }, index (id)}
+        {const isStanding = $derived(index < standing)}
+        <li
+          class={isStanding ? 'stand' : 'row'}
+          in:rise={{ delay: index * 70, duration: 460, distance: 22 }}
+        >
+          <svelte:element
+            this={look ? 'button' : 'div'}
+            class="who"
+            role={look ? undefined : 'presentation'}
+            onclick={look}
+          >
+            <span class="figure">
+              <Figures
+                figures={[figure]}
+                size={isStanding ? size * (mode === 'coop' ? 0.7 : STEPS[index]!) : 38}
+              />
+            </span>
+            <b>{name}</b>
+            <span class="value">{value}</span>
+            <small class={{ asking: isAsking }}>{note}</small>
+          </svelte:element>
+        </li>
+      {/each}
+    </ol>
 
     {#snippet actions()}
+      {#if !layout.isStacked}
+        <Tally {time}>
+          {#each summary as line (line)}<span>{line}</span>{/each}
+        </Tally>
+      {/if}
       {#if !panel}
-        <Rematch {room} />
-        <Pill onclick={() => review(true)}>{text.review}</Pill>
+        <Pill icon="replay" onclick={() => review(true)}>{text.review}</Pill>
         {#if room.access === 'world'}
-          <Pill onclick={() => onsearch(settings)}>{text.searchAnother}</Pill>
+          <Pill icon="online" onclick={() => onsearch(settings)}>{text.searchAnother}</Pill>
         {:else if room.isHost}
-          <Pill aria-label={text.backToRoom} onclick={() => room.send({ type: 'backToLobby' })}>
-            {text.room}
+          <Pill
+            icon="people"
+            aria-label={text.backToRoom}
+            onclick={() => room.send({ type: 'backToLobby' })}
+          >
+            {layout.name === 'wide' ? text.backToRoom : text.room}
           </Pill>
         {/if}
       {/if}
+      <Rematch {room} />
     {/snippet}
-  </Frame>
+  </Page>
 {/if}
 
 <style>
   ol {
+    position: absolute;
+    top: calc(112 * var(--u));
+    right: calc(56 * var(--u));
+    bottom: calc(220 * var(--u));
+    left: calc(520 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .row {
-    display: block;
+  ol:not(.long) {
+    align-items: flex-end;
+  }
+
+  .beside {
+    right: calc(430 * var(--u));
+  }
+
+  .who {
+    display: flex;
     width: 100%;
-    text-align: left;
   }
 
-  .outcome {
-    width: calc(440 * var(--u));
+  .stand {
+    flex: 1;
+    max-width: calc(220 * var(--u));
+    min-width: 0;
   }
 
-  .panel {
-    width: calc(430 * var(--u));
-    height: 100%;
-    padding-top: calc(40 * var(--u));
+  .stand .who {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
-  h1 {
-    margin: 0 0 calc(18 * var(--u));
-    font-size: min(calc(100 * var(--u)), calc(760 / var(--longest) * var(--u)));
-    line-height: 1.02;
-    letter-spacing: -0.028em;
-    overflow-wrap: anywhere;
+  .stand .figure {
+    display: flex;
+    align-items: flex-end;
   }
 
-  p {
-    margin: 0;
-    font-size: max(14px, calc(23 * var(--u)));
+  button.who {
+    border-radius: calc(20 * var(--u));
+    transition: translate 0.4s var(--settle);
+  }
+
+  @media (hover: hover) {
+    button.who:hover {
+      translate: 0 calc(-4 * var(--u));
+    }
+  }
+
+  b,
+  .value,
+  small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    font-size: max(16px, calc(25 * var(--u)));
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .stand b {
+    margin-top: calc(18 * var(--u));
+  }
+
+  .value,
+  small {
+    color: var(--soft);
+    font-size: max(13px, calc(18 * var(--u)));
+    font-variant-numeric: tabular-nums;
     line-height: 1.4;
   }
 
-  .wait {
-    color: var(--soft);
+  small {
+    min-height: 1.4em;
+  }
+
+  .asking {
+    color: var(--streak);
+  }
+
+  .beside small {
+    min-height: 2.6em;
+    line-height: 1.3;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
+  .long {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) calc(330 * var(--u));
+    grid-template-rows: repeat(
+      var(--rest),
+      calc(max(350 / var(--rest), min(58, 568 / var(--rest))) * var(--u))
+    );
+    align-content: center;
+    column-gap: calc(12 * var(--u));
+  }
+
+  .long .stand {
+    grid-row: 1 / -1;
+    align-self: end;
+  }
+
+  .long .row {
+    grid-column: 4;
+  }
+
+  .long.beside .row {
+    display: none;
+  }
+
+  .long.beside {
+    display: flex;
+  }
+
+  .row .who {
+    align-items: center;
+    gap: calc(16 * var(--u));
+    height: 100%;
+  }
+
+  .row .figure {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    width: calc(44 * var(--u));
+  }
+
+  .row b {
+    font-size: max(15px, calc(21 * var(--u)));
+    font-weight: 500;
+  }
+
+  .row .value {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .row small {
+    min-height: 0;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    .outcome {
-      width: auto;
+    ol,
+    ol:not(.long),
+    .long {
+      position: static;
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      gap: 0;
+      align-content: safe center;
+      align-items: flex-end;
+      justify-content: space-around;
+      min-height: 0;
+      overflow: hidden auto;
+      scrollbar-width: none;
     }
 
-    h1 {
-      margin-bottom: calc(6 * var(--u));
-      font-size: min(calc(46 * var(--u)), calc(660 / var(--length) * var(--u)));
-      white-space: nowrap;
+    .stand {
+      flex: 0 0 calc(99.8% / var(--standing));
+      max-width: none;
     }
 
-    p {
-      font-size: max(14px, calc(17 * var(--u)));
+    .stand b {
+      margin-top: calc(10 * var(--u));
+      font-size: max(15px, calc(17 * var(--u)));
+    }
+
+    .value,
+    small {
+      font-size: max(13px, calc(14 * var(--u)));
+    }
+
+    .long .row {
+      flex: 0 0 100%;
+      height: max(48px, calc(56 * var(--u)));
+      border-top: 1px solid var(--rule);
+    }
+
+    .row:nth-child(4) {
+      margin-top: calc(22 * var(--u));
+    }
+
+    .row b {
+      font-size: max(16px, calc(18 * var(--u)));
+    }
+
+    .row .value {
+      font-size: max(14px, calc(16 * var(--u)));
     }
   }
 
   :global([data-layout~='turned']) {
-    .outcome {
-      width: calc(300 * var(--u));
+    ol,
+    ol:not(.long) {
+      position: static;
+      flex: 1;
+      align-items: flex-end;
+      min-height: 0;
     }
 
-    h1 {
-      margin-bottom: calc(6 * var(--u));
-      font-size: min(calc(46 * var(--u)), calc(420 / var(--longest) * var(--u)));
+    .stand b {
+      margin-top: calc(6 * var(--u));
+      font-size: max(14px, calc(16 * var(--u)));
     }
 
-    p {
-      font-size: max(13px, calc(15.5 * var(--u)));
+    .value,
+    small {
+      font-size: max(12px, calc(13 * var(--u)));
+      line-height: 1.3;
+    }
+
+    .long {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, calc(190 * var(--u)));
+      grid-template-rows: repeat(7, minmax(0, calc(30 * var(--u))));
+      grid-auto-flow: column;
+      align-content: center;
+    }
+
+    .long .row {
+      grid-column: auto;
+    }
+
+    .row .who {
+      gap: calc(6 * var(--u));
+    }
+
+    .row .figure {
+      width: calc(28 * var(--u));
+    }
+
+    .row b {
+      font-size: max(12.5px, calc(14 * var(--u)));
     }
   }
 </style>

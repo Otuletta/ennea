@@ -28,7 +28,7 @@
 </script>
 
 <ul
-  class={{ many: sides.length > MANY, few: sides.length <= FEW }}
+  class={{ many: sides.length > MANY, few: sides.length <= FEW, pair: sides.length === 2 }}
   style:--columns={Math.min(Math.max(sides.length, 2), 5)}
   aria-label={label}
 >
@@ -218,6 +218,21 @@
       line-clamp: 1;
       word-break: break-all;
     }
+
+    button[aria-pressed='true']::before {
+      inset: calc(-5 * var(--u));
+      border-radius: calc(12 * var(--u));
+    }
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .pair {
+    gap: calc(18 * var(--u));
+
+    & .row {
+      grid-template: 'name value' auto 'bar bar' auto / minmax(0, 1fr) auto;
+      gap: calc(2 * var(--u)) calc(8 * var(--u));
+      font-size: max(14px, calc(16 * var(--u)));
+    }
   }
 
   :global([data-layout='tall']) :is(.row, .many .row) {
@@ -238,6 +253,12 @@
     li,
     .many li {
       flex: 0 1 calc(40 * var(--u));
+    }
+
+    button[aria-pressed='true']::before,
+    .many button[aria-pressed='true']::before {
+      inset: calc(2 * var(--u)) calc(-6 * var(--u));
+      border-radius: calc(10 * var(--u));
     }
 
     .row,

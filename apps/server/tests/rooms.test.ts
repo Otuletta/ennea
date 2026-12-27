@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
-import { CloseCode } from '@sudoku/model';
+import { CloseCode, type RoomGlance } from '@sudoku/model';
 
 import { solve } from './solver';
 import { pause, post, World, type Guest } from './support';
@@ -27,6 +27,17 @@ describe.concurrent('rooms spread over several instances', () => {
 
     expect(leo.players.map(({ name }) => name)).toEqual(['Ana', 'Leo']);
     expect([ana.you, leo.you]).toEqual([1, 2]);
+  });
+
+  test('whoever has the code sees who is waiting before going in', async () => {
+    const code = await world.open(north);
+    const glance = async () => fetch(`http://${south}/api/rooms?code=${code}`);
+    expect((await glance()).status).toBe(404);
+    const ana = await world.player(north, code, 'Ana');
+    await ana.until(() => ana.players.length === 1);
+    const { players, settings } = (await (await glance()).json()) as RoomGlance;
+    expect(players).toEqual([{ name: 'Ana', ready: false, isHost: true }]);
+    expect(settings.mode).toBe(ana.view!.roster.settings.mode);
   });
 
   test('moves made at the same time are all kept, in the same order', async () => {
@@ -390,7 +401,8 @@ describe.concurrent('nonsense', () => {
       [{ access: 'invited', settings, padding: 'x'.repeat(5_000) }, 413],
     ];
     for (const [body, status] of requests) expect((await post(north, body)).status).toBe(status);
-    expect((await fetch(`http://${north}/api/rooms`)).status).toBe(405);
+    expect((await fetch(`http://${north}/api/rooms`, { method: 'PUT' })).status).toBe(405);
+    expect((await fetch(`http://${north}/api/rooms`)).status).toBe(400);
     expect((await fetch(`http://${north}/api/other`)).status).toBe(404);
   });
 

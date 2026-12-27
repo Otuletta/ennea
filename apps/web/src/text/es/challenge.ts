@@ -1,27 +1,41 @@
 import type { Run } from '@sudoku/model';
 
 import type { Level } from '../../engine';
-import { timeOf } from '../formats';
+import { duration, timeOf } from '../formats';
 import { count } from './formats';
 import { LEVELS, text } from './general';
 
 const casillas = (cells: number) => count(cells, 'casilla', 'casillas');
+
+const ORDINALS = [
+  'Primero',
+  'Segundo',
+  'Tercero',
+  'Cuarto',
+  'Quinto',
+  'Sexto',
+  'Séptimo',
+  'Octavo',
+  'Noveno',
+];
 
 export const challengeText = {
   challenge: 'Retar',
   challengeTip: 'Crea un enlace para que otra persona juegue contra esta partida.',
   notCreated: 'No se ha podido crear',
   own: 'Tu reto',
-  invitation: (level: Level, elapsed: number) =>
-    `${LEVELS[level]}, en ${timeOf(elapsed)}. Pásale el reto a quien quieras. Jugará este mismo tablero, cuando pueda.`,
-  terms: (level: Level, elapsed: number) =>
-    `${LEVELS[level]}. Lo soltó en ${timeOf(elapsed)}. Mismo tablero, y solo hay un intento.`,
+  invitation: 'Pásaselo a quien quieras. Jugará este mismo tablero.',
+  terms: 'Este es su tiempo. Mismo tablero, y solo hay un intento.',
+  shareIt: 'Compartir reto',
+  times: 'Tiempos',
+  onlyOnce: 'Mismo tablero, y solo hay un intento.',
   accept: 'Aceptar el reto',
   standings: 'Clasificación del reto',
   seeStandings: 'Clasificación',
   seeTimes: 'Ver los tiempos',
-  ahead: 'Vas en cabeza',
-  place: (place: number, players: number) => `Puesto ${place} de ${players}`,
+  place: (place: number) => ORDINALS[place - 1] ?? `Puesto ${place}`,
+  before: (margin: number, name: string) => `Le sacas ${duration(margin)} a ${name}.`,
+  behind: (margin: number, name: string) => `A ${duration(margin)} de ${name}.`,
   alone: 'Nadie más lo ha terminado todavía.',
   unsent: 'Tu resultado se enviará cuando vuelva la conexión.',
   opening: 'Abriendo el reto',
@@ -34,9 +48,8 @@ export const challengeText = {
     `Te reto en Enneada: sudoku ${LEVELS[level].toLowerCase()} en ${timeOf(elapsed)}. ¿Puedes ganarme?`,
 
   against: (name: string | null) => (name ? `Reto de ${name}` : 'Contra una grabación'),
+  versus: (name: string | null) => (name ? `reto de ${name}` : 'contra una grabación'),
   recording: 'Grabación',
-  recordingOffer:
-    'Ahora mismo no hay nadie más buscando esto. Puedes seguir esperando o jugar una carrera contra una partida grabada de este nivel.',
   playRecording: 'Jugar contra una grabada',
 
   lead: (cells: number) => {

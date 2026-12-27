@@ -7,6 +7,7 @@ export const PRIVACY: typeof es.PRIVACY = {
   previous: 'Previous',
   next: 'Next',
   backToList: 'Back to the list',
+  list: 'List',
   sections: [
     {
       title: 'If you play without an account',

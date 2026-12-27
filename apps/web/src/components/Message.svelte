@@ -7,16 +7,21 @@
     title: string;
     body?: string;
     delay?: number;
+    fills?: boolean;
     content?: Snippet;
     children?: Snippet;
   }
 
   const LONG = 120;
 
-  let { title, body, delay = 0, content, children }: Props = $props();
+  let { title, body, delay = 0, fills = false, content, children }: Props = $props();
 </script>
 
-<div class={['message', { long: body && body.length > LONG }]} role="status" in:rise={{ delay }}>
+<div
+  class={['message', { long: body && body.length > LONG, fills }]}
+  role="status"
+  in:rise={{ delay }}
+>
   <div>
     <h2>{title}</h2>
     {#if body}<p>{body}</p>{/if}
@@ -71,6 +76,28 @@
 
   .answers > :global(.main:hover:not(:active)) {
     scale: 1;
+  }
+
+  .fills .answers > :global(.main) {
+    order: 1;
+  }
+
+  :global([data-layout='wide']) .fills {
+    height: 100%;
+
+    & .answers {
+      flex-direction: column;
+    }
+
+    & .answers > :global(button) {
+      flex: none;
+      height: calc(72 * var(--u));
+    }
+
+    & .answers > :global(.main) {
+      height: calc(84 * var(--u));
+      font-size: calc(26 * var(--u));
+    }
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {

@@ -1,6 +1,4 @@
-import type { PlayerId } from '@sudoku/model';
-
-import type { IconName } from '../components/icons';
+import type { Boost, Hazard, PlayerId } from '@sudoku/model';
 
 export interface Lost {
   cell: number;
@@ -10,15 +8,21 @@ export interface Lost {
 export type Place = 'board' | 'slot' | { player: PlayerId };
 
 export type Cue =
-  | { kind: 'ignite' | 'douse' | 'block' | 'blizzard' }
-  | { kind: 'freeze' | 'crack'; cell: number }
-  | { kind: 'burn'; lost: Lost[] }
+  | { kind: 'douse' | 'blizzard' }
+  | { kind: 'freeze' | 'crack' | 'defuse' | 'toll' | 'reveal' | 'gold' | 'double'; cell: number }
+  | { kind: 'burn' | 'forget'; lost: Lost[] }
   | { kind: 'explode'; cell: number; lost: Lost[]; isOwn: boolean }
-  | { kind: 'forget'; lost: Lost[] }
-  | { kind: 'defuse' | 'toll' | 'reveal' | 'wildcard' | 'gold'; cell: number }
+  | { kind: 'wildcard'; cell: number; mark: string }
   | { kind: 'topple'; from: number; cell: number }
-  | { kind: 'use'; icon: IconName }
-  | { kind: 'fly'; icon: IconName; from: Place | { cell: number }; to: Place; isHarm: boolean };
+  | { kind: 'block'; by: 'shield' | 'mirror' }
+  | { kind: 'use'; power: Boost }
+  | {
+      kind: 'fly';
+      power: Boost | Hazard;
+      from: Place | { cell: number };
+      to: Place;
+      isShot?: boolean;
+    };
 
 export class Cues {
   #listener: ((cue: Cue) => void) | null = null;

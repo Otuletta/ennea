@@ -11,6 +11,7 @@
     label: string;
     badge?: number;
     filled?: boolean;
+    main?: boolean;
     disabled?: boolean;
     shortcut?: Shortcut;
     onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
@@ -22,6 +23,7 @@
     label,
     badge = 0,
     filled = false,
+    main = false,
     disabled = false,
     shortcut,
     onclick,
@@ -30,14 +32,14 @@
 </script>
 
 <button
-  class={{ filled }}
+  class={{ filled, main }}
   aria-label={label}
   aria-keyshortcuts={shortcut?.keys}
   title={tipOf(label, shortcut)}
   {disabled}
   {onclick}
 >
-  {#if icon}<Icon name={icon} size={33} />{/if}
+  {#if icon}<Icon name={icon} size={26} />{/if}
   {@render children?.()}
   {#if badge > 0}<Badge amount={badge} />{/if}
 </button>
@@ -48,46 +50,44 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: max(44px, calc(60 * var(--u)));
-    height: max(44px, calc(60 * var(--u)));
-    border-radius: 999px;
+    width: max(44px, calc(58 * var(--u)));
+    height: max(44px, calc(58 * var(--u)));
+    border-radius: 50%;
     transition:
+      scale 0.28s var(--bounce),
       background 0.2s ease,
       opacity 0.2s ease;
   }
 
   .filled {
-    width: max(46px, calc(72 * var(--u)));
-    height: max(46px, calc(72 * var(--u)));
     background: var(--chip);
+  }
+
+  .main {
+    background: var(--fill);
+    color: var(--on);
   }
 
   button:disabled {
     opacity: 0.35;
   }
 
+  button:enabled:active {
+    scale: 0.94;
+  }
+
   @media (hover: hover) {
-    button:enabled:hover {
+    button:enabled:not(.main):hover {
       background: var(--chip);
     }
 
-    .filled:enabled:hover {
+    button.filled:enabled:not(.main):hover {
       background: var(--chip-lit);
     }
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) button {
-    width: max(44px, calc(48 * var(--u)));
-    height: max(44px, calc(48 * var(--u)));
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) .filled {
-    width: max(48px, calc(64 * var(--u)));
-    height: max(48px, calc(64 * var(--u)));
-  }
-
-  :global([data-layout~='turned']) .filled {
-    width: max(44px, calc(52 * var(--u)));
-    height: max(44px, calc(52 * var(--u)));
+    width: max(44px, calc(46 * var(--u)));
+    height: max(44px, calc(46 * var(--u)));
   }
 </style>

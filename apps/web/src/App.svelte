@@ -1,5 +1,6 @@
 <script lang="ts">
   import { account } from './account/account.svelte';
+  import FigureInks from './components/FigureInks.svelte';
   import InvitationNotice from './components/InvitationNotice.svelte';
   import { friends } from './friends/friends.svelte';
   import Horizon from './layout/Horizon.svelte';
@@ -51,6 +52,8 @@
 </script>
 
 <svelte:window onpopstate={() => router.sync()} />
+
+<FigureInks />
 
 {#if route.screen === 'solo'}
   <SoloScreen game={currentGame()} />

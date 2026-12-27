@@ -43,20 +43,20 @@ export const RESCUE: Description = {
   detail: 'Quita el castigo a un compañero.',
 };
 
+const FEMININE = new Set<Hazard>(['burn', 'fog', 'bomb', 'debt']);
+
 export const powersText = {
   powers: 'Poderes',
   on: 'Con poderes',
   off: 'Sin poderes',
   offDetail: 'Un fallo solo te congela unos segundos.',
   settingDetail: 'Al fallar te toca un castigo. Con 8 aciertos seguidos ganas un poder.',
-  drawn: 'En cada partida salen tres castigos y tres poderes de estos.',
+  drawn: 'En cada partida salen tres y tres.',
   inThisGame: 'En esta partida',
   hazards: 'Al fallar',
   boosts: 'Al ir en racha',
   golden: 'Casilla dorada',
-  goldenDetail: 'Sale la misma para todos. Quien la resuelve antes gana un poder.',
-  rules:
-    'El primer fallo siempre congela, y también fallar otra vez antes de 10 s. La casilla dorada sale igual para todos: quien la resuelve antes gana un poder.',
+  goldenDetail: 'Quien la resuelve antes gana un poder.',
   power: 'Poder',
   charge: (charge: number, needed: number) => `${charge} de ${needed} aciertos`,
   chargeShort: (charge: number, needed: number) => `${charge}/${needed}`,
@@ -83,7 +83,8 @@ export const powersText = {
   onThinIce: (seconds: number) => `Hielo fino ${seconds} s`,
   inDebt: (left: number) => `Deuda: ${count(left, 'acierto', 'aciertos')}`,
 
-  sentBy: (name: string, detail: string) => `Te lo manda ${name}. ${detail}`,
+  sentBy: (name: string, hazard: Hazard) =>
+    `Te ${FEMININE.has(hazard) ? 'la' : 'lo'} manda ${name}`,
   bounced: (name: string) => `${name} te lo ha devuelto.`,
   reflected: (name: string) => `Se lo devuelves a ${name}.`,
   robbed: (name: string) => `${name} te ha quitado el poder.`,

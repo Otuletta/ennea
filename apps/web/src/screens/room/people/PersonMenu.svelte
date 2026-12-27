@@ -88,7 +88,7 @@
 <div class="menu">
   {#each choices as { icon, label, detail, isGrave, act } (icon)}
     <button class={{ grave: isGrave }} disabled={!act} onclick={act}>
-      <Icon name={icon} size={28} />
+      <Icon name={icon} size={26} />
       <span>
         {label}{#if detail}<small>{detail}</small>{/if}
       </span>
@@ -99,62 +99,65 @@
 <style>
   .menu {
     display: grid;
-    gap: calc(8 * var(--u));
+    padding: 0 0 calc(12 * var(--u)) calc(60 * var(--u));
   }
 
   button {
     display: flex;
     align-items: center;
-    gap: calc(18 * var(--u));
-    min-height: max(48px, calc(68 * var(--u)));
-    padding: calc(8 * var(--u)) calc(26 * var(--u));
-    border-radius: calc(34 * var(--u));
-    background: var(--chip);
-    font-size: max(16px, calc(23 * var(--u)));
+    gap: calc(14 * var(--u));
+    min-height: max(42px, calc(50 * var(--u)));
+    font-size: max(15px, calc(20 * var(--u)));
     line-height: 1.25;
     text-align: left;
-    transition: background 0.2s ease;
+    transition: translate 0.28s var(--settle);
+  }
+
+  button > :global(svg) {
+    flex: none;
+    color: var(--soft);
   }
 
   small {
     display: block;
-    font-size: max(13px, calc(18 * var(--u)));
+    font-size: max(13px, calc(16.5 * var(--u)));
     color: var(--soft);
   }
 
   button:disabled {
-    background: none;
+    color: var(--soft);
   }
 
-  .grave {
+  .grave,
+  .grave > :global(svg) {
     color: var(--wrong);
   }
 
   @media (hover: hover) {
     button:enabled:hover {
-      background: var(--chip-lit);
+      translate: calc(4 * var(--u));
     }
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) {
     .menu {
-      gap: calc(6 * var(--u));
+      padding-left: calc(54 * var(--u));
     }
 
     button {
-      gap: calc(14 * var(--u));
-      min-height: max(48px, calc(54 * var(--u)));
-      padding: calc(6 * var(--u)) calc(20 * var(--u));
-      border-radius: calc(27 * var(--u));
-      font-size: max(16px, calc(18 * var(--u)));
+      gap: calc(12 * var(--u));
+      min-height: max(44px, calc(48 * var(--u)));
+      font-size: max(16px, calc(17.5 * var(--u)));
     }
 
     small {
-      font-size: max(13px, calc(14.5 * var(--u)));
+      font-size: max(13px, calc(14 * var(--u)));
     }
   }
 
   :global([data-layout~='turned']) .menu {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(20 * var(--u));
+    padding-left: calc(46 * var(--u));
   }
 </style>

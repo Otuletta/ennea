@@ -45,15 +45,13 @@
   --mine: #ebc08a;
   --mistake: #4a2a26;
   --wrong: #f0a697;
-  --night: rgb(6 9 13 / 0.8);
+  --dim-cell: #0e1217;
+  --dim-ink: #7f8b9b;
+  --dim-mine: #a98a62;
+  --dim-hairline: rgb(228 233 240 / 0.05);
   --ice: rgb(88 112 138 / 0.7);
-  --rime: rgb(214 227 240 / 0.5);
-  --crack: #d3e0ec;
-  --cloud: #475566;
-  --cloud-lit: #67788a;
   --sand: #d3b886;
   --ember: #c08f62;
-  --flame: #d98b62;
 
   --tint-0: #c08f55;
   --tint-1: #6c9c97;
@@ -132,15 +130,13 @@
   --mine: #93591c;
   --mistake: #f1d9d2;
   --wrong: #9a3f2e;
-  --night: rgb(24 34 46 / 0.72);
+  --dim-cell: #2c394b;
+  --dim-ink: #a9b8ca;
+  --dim-mine: #d0a872;
+  --dim-hairline: rgb(228 233 240 / 0.07);
   --ice: rgb(206 219 233 / 0.84);
-  --rime: rgb(255 255 255 / 0.9);
-  --crack: #7e93aa;
-  --cloud: #d6dee8;
-  --cloud-lit: #f6f9fc;
   --sand: #e8cd9a;
   --ember: #e2bd8f;
-  --flame: #cf7f55;
 }
 
 :root[data-layout='tall'] {

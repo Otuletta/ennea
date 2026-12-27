@@ -17,14 +17,15 @@
     if (room.mode === 'coop') return text.remaining(match.remaining);
     return text.position(match.place, match.ranking.length);
   });
-  const isStanding = $derived(!isCrowded || !(match.arsenal?.trouble || isCutting) || isInDanger);
+  const isMarked = $derived(match.arsenal?.isMarked ?? false);
+  const isStanding = $derived(!isMarked && (!isCrowded || !isCutting || isInDanger));
 </script>
 
 {#if match.arsenal}<StatusLine arsenal={match.arsenal} />{/if}
-{#if isStanding && !(isCrowded && match.arsenal?.trouble)}
+{#if isStanding}
   <Status bad={isInDanger}>{standing}</Status>
 {/if}
-{#if isCutting && !(isCrowded && match.arsenal?.trouble)}
+{#if isCutting && !isMarked}
   <div role="timer">
     <Status bad={isInDanger}>{text.cutIn(clock(Math.ceil(match.untilCut! / 1000)))}</Status>
   </div>

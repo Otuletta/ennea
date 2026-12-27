@@ -40,7 +40,6 @@ export const courseText = {
   backToPath: 'Volver al camino',
   progress: (learnt: number) =>
     learnt === total ? `Ya sabes las ${total} técnicas.` : `Sabes ${learnt} de ${total} técnicas.`,
-  learntOf: (learnt: number) => `${learnt} de ${total}`,
   left: (left: number): string => {
     if (left === 0) return 'Camino completo';
     return left === 1 ? 'Queda una técnica por aprender' : `Quedan ${left} técnicas por aprender`;
@@ -59,6 +58,8 @@ export const courseText = {
     `${isLearnt ? 'Repasar' : 'Empezar'} la etapa ${stage}`,
   locked: (stage: number) => `Antes, termina la etapa ${stage - 1}`,
 
+  stage: (stage: number) => `Etapa ${stage}`,
+  soFar: (proven: number) => `Llevas ${proven} de ${EXERCISES}`,
   count: (proven: number) => `${proven}/${EXERCISES}`,
   task: 'Úsala y pon un número.',
   skip: 'Ya me la sé',

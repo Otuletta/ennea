@@ -106,7 +106,7 @@ export class FriendDesk {
 
   #aboutWeek(): string {
     if (this.week.hasFailed) return text.notOpened;
-    return this.week.view ? weekText.advice(this.week.view, Date.now()) : '';
+    return this.week.view ? weekText.goal(this.week.view, Date.now()) : '';
   }
 
   async #attempt(action: FriendAction): Promise<Person[] | null> {

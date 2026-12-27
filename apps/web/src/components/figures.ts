@@ -37,7 +37,10 @@ export function figureOf(digit: number, size: number): Figure {
   };
 }
 
-export function turned({ width, height }: Figure, tilt: number): { width: number; height: number } {
+export function turned(
+  { width, height }: Pick<Figure, 'width' | 'height'>,
+  tilt: number,
+): { width: number; height: number } {
   const angle = (tilt * Math.PI) / 180;
   const [sine, cosine] = [Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle))];
   return { width: width * cosine + height * sine, height: height * cosine + width * sine };
