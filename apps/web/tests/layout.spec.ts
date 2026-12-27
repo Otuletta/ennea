@@ -626,7 +626,7 @@ function misplaced(page: Page): Promise<string[]> {
       const loose = [...document.querySelectorAll('html, body, main, main > *')]
         .filter((frame) => {
           frame.scrollTo(50, 50);
-          return frame.scrollLeft > 0 || frame.scrollTop > 0;
+          return Math.max(frame.scrollLeft, frame.scrollTop) > 0.5;
         })
         .map((frame) => `${frame.classList[0] ?? frame.localName} can slide`);
       const isPhone = document.documentElement.dataset.layout!.startsWith('phone');

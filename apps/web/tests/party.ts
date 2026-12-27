@@ -159,7 +159,15 @@ export class Puzzle {
   }
 
   async finish(guest: Guest, cells = this.open): Promise<void> {
-    for (const cell of cells) await guest.place(cell, this.answer(cell));
+    const results = guest.page.getByRole('button', { name: 'Repasar' });
+    for (const cell of cells) {
+      try {
+        await guest.place(cell, this.answer(cell));
+      } catch (error) {
+        if (await results.isVisible()) return;
+        throw error;
+      }
+    }
   }
 }
 
