@@ -13,6 +13,7 @@ import {
   guard,
   lampBeam,
   magnifier,
+  pencil,
   turningCard,
   warmth,
 } from '../things';
@@ -384,6 +385,66 @@ const theft: Demo = {
   },
 };
 
+const BLANKS: [cell: number, at: number][] = [
+  [1, 0.7],
+  [3, 1.65],
+  [8, 2.6],
+];
+const MISSING = [3, 5, 7];
+const STROKE = 0.24;
+
+const noteSpot = (cell: number, mark: number) => {
+  const { x, y } = middle(cell);
+  return { x: x + ((mark - 1) % 3) * 40 - 40, y: y + Math.floor((mark - 1) / 3) * 40 - 40 };
+};
+
+const LINES = BLANKS.flatMap(([cell, at]) =>
+  MISSING.map((mark, order) => ({ mark, at: at + order * STROKE, ...noteSpot(cell, mark) })),
+);
+
+const PATH: [number, number, number][] = [
+  [0, 560, -80],
+  ...LINES.map(({ at, x, y }): [number, number, number] => [at, x, y]),
+  [3.4, LINES.at(-1)!.x, LINES.at(-1)!.y],
+  [4, 600, 60],
+];
+
+const autoNotes: Demo = {
+  length: 5.2,
+  draw(brush, look, seconds) {
+    block(brush, look);
+    const end = 1 - smooth(4.6, 5.1, seconds);
+    for (const { mark, at, x, y } of LINES) {
+      const shown = smooth(at, at + 0.16, seconds) * end;
+      if (shown > 0) {
+        digitNote(brush, look, mark, x, y, shown);
+      }
+    }
+    if (seconds >= 4) return;
+    const { x, y } = between(PATH, seconds);
+    const isWriting = LINES.some(({ at }) => seconds > at - 0.02 && seconds < at + STROKE);
+    pencil(brush, look, x, y + 8, seconds, { isWriting });
+  },
+};
+
+function digitNote(
+  brush: Brush,
+  look: Look,
+  mark: number,
+  x: number,
+  y: number,
+  alpha: number,
+): void {
+  apart(brush, () => {
+    brush.globalAlpha = alpha;
+    brush.font = "38px 'DM Sans Variable', sans-serif";
+    brush.textAlign = 'center';
+    brush.textBaseline = 'middle';
+    brush.fillStyle = look.soft;
+    brush.fillText(String(mark), x, y);
+  });
+}
+
 const FLAKES = Array.from({ length: 150 }, (_, flake) => ({
   x: scatter(flake + 1),
   y: scatter(flake * 3 + 2),
@@ -479,4 +540,5 @@ export const BOOST_DEMOS: Record<Boost, Demo> = {
   theft,
   wildcard,
   blizzard,
+  autoNotes,
 };

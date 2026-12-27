@@ -56,10 +56,6 @@ export abstract class SessionGame extends Play {
     }
   }
 
-  fillNotes(): void {
-    this.apply({ type: 'fillNotes' });
-  }
-
   erase(): void {
     this.apply({ type: 'erase', cells: [this.selected] });
   }

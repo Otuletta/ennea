@@ -144,10 +144,6 @@ impl Room {
                 let team = self.member(id)?.team;
                 self.contest_mut()?.toggle_notes(team, id, cells, digit)?
             }
-            Command::FillNotes => {
-                let team = self.member(id)?.team;
-                self.contest_mut()?.fill_notes(team, id)?
-            }
             Command::Aim { cell } => self.show_team(id, Event::Aimed { player: id, cell })?,
             Command::Ping { cell } => self.show_team(id, Event::Pinged { player: id, cell })?,
             Command::Say { text } => self.say(id, text, now)?,

@@ -396,6 +396,25 @@ export function eraser(
   });
 }
 
+export function pencil(
+  brush: Brush,
+  look: Look,
+  x: number,
+  y: number,
+  seconds: number,
+  { alpha = 1, isWriting = true } = {},
+): void {
+  const size = 230;
+  const [across, up] = [isWriting ? Math.sin(seconds * 38) * 9 : 0, isWriting ? 0 : 16];
+  const lean = isWriting ? Math.sin(seconds * 19) * 0.035 : 0;
+  object(brush, look, 'power/autoNotes', x + size * 0.383 + across, y - size * 0.484 - up, size, {
+    turn: lean,
+    alpha,
+    down: isWriting ? 8 : 22,
+    blur: isWriting ? 9 : 20,
+  });
+}
+
 export const TOSS = 2.5;
 
 export function tossedCoin(brush: Brush, look: Look, x: number, y: number, seconds: number): void {

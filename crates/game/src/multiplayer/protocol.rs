@@ -29,7 +29,6 @@ pub enum Command {
         cells: CellSet,
         digit: Digit,
     },
-    FillNotes,
     Aim {
         cell: Cell,
     },

@@ -23,10 +23,6 @@
     height: auto;
   }
 
-  .pills:has(> :global(:nth-child(4))) {
-    gap: calc(9 * var(--u));
-  }
-
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .tools {
     flex-direction: row;
     gap: calc(4 * var(--u));
@@ -47,7 +43,15 @@
     height: auto;
   }
 
-  :global([data-layout~='turned']) .tools:has(> :global(:nth-child(4):last-child)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  :global([data-layout~='turned'])
+    .tools:has(> :global(:nth-child(5):last-child))
+    > :global(:first-child) {
+    grid-column: span 2;
+  }
+
+  :global([data-layout~='turned']) .pills {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
   }
 </style>

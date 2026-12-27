@@ -245,10 +245,6 @@ export class Match extends Play {
     }
   }
 
-  fillNotes(): void {
-    this.#link.send({ type: 'fillNotes' });
-  }
-
   ping(): void {
     this.#link.send({ type: 'ping', cell: this.selected });
   }
@@ -261,6 +257,10 @@ export class Match extends Play {
 
   override isCovered(cell: number): boolean {
     return this.phase === 'playing' && blockOf(cell) === (this.arsenal?.foggedBlock ?? null);
+  }
+
+  override writtenAt(cell: number): number | null {
+    return this.arsenal?.writing.get(cell) ?? null;
   }
 
   override captionOf(cell: number): string | null {

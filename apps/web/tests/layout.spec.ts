@@ -444,6 +444,12 @@ test('the powers and whom to aim at fit every phone', async ({ party }) => {
   await expectSheetToFit(page, 'rivals to aim at', 'Usar Contraataque');
 });
 
+test('the guide of powers fits every big window', async ({ party }) => {
+  const { page } = await party.open('race', 'beginner', 'Ana', { powers: true });
+  await page.getByRole('button', { name: 'Ver los poderes' }).click();
+  await expectToFit(page, 'every power', { wide: WINDOWS, tall: TALL_WINDOWS });
+});
+
 test('the players and what can be done with them fit every phone', async ({ party }) => {
   const host = await party.open('race', 'beginner', 'Ana');
   await party.fill(host, CROWD);

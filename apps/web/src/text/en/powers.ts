@@ -23,6 +23,7 @@ export const BOOSTS: typeof es.BOOSTS = {
   theft: { name: 'Theft', detail: 'Takes the power a rival is keeping.' },
   wildcard: { name: 'Wildcard', detail: 'Fills the empty cell you choose.' },
   blizzard: { name: 'Blizzard', detail: 'Freezes all your rivals for 3 s.' },
+  autoNotes: { name: 'Auto notes', detail: 'Writes the notes you are missing.' },
 };
 
 export const AILMENTS: typeof es.AILMENTS = {
@@ -51,6 +52,8 @@ export const powersText: typeof es.powersText = {
   inThisGame: 'In this game',
   hazards: 'For a mistake',
   boosts: 'For a streak',
+  rare: 'The rare ones',
+  rareDetail: 'With 16 correct in a row.',
   golden: 'Golden cell',
   goldenDetail: 'Whoever solves it first earns a power.',
   power: 'Power',
@@ -61,6 +64,7 @@ export const powersText: typeof es.powersText = {
   armed: (name) => `${name} is on`,
   armedAlready: 'You already have one on.',
   pickEmptyCell: 'Choose an empty cell first.',
+  notedAlready: 'All your cells have notes already.',
   toWhom: 'Who gets it?',
   busy: 'Already has a punishment',
   unharmed: 'Has no punishment',
@@ -89,6 +93,7 @@ export const powersText: typeof es.powersText = {
   exploded: 'You lose the digits it reached.',
   defused: 'Defused in time.',
   relievedByMate: 'Freed you from the punishment.',
+  notedByMate: (name) => `${name} writes the missing notes.`,
 
   fogCell: 'hidden by the fog',
   lockedCell: 'closed',

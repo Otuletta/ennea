@@ -7,7 +7,6 @@
     ['⇧ 1–9', rulesText.jot],
     ['← ↑ ↓ →', rulesText.move],
     [SHORTCUTS.notes.shown, text.notes],
-    [SHORTCUTS.autoNotes.shown, text.autoNotes],
     [SHORTCUTS.hint.shown, text.hint],
     [SHORTCUTS.erase.shown, text.erase],
     [SHORTCUTS.undo.shown, text.undo],

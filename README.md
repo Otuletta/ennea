@@ -66,7 +66,7 @@ Winning adds a point for every second left out of 10, 15, 20, 30, 45 or 60 minut
 
 ## Playing alone
 
-Before starting, the player chooses a level and how many mistakes end the game: 1, 3, 5, 10 or no limit. Three hints explain the next step. Notes can be taken by hand or filled in all at once with every digit that fits, and any move can be undone and redone.
+Before starting, the player chooses a level and how many mistakes end the game: 1, 3, 5, 10 or no limit. Three hints explain the next step. Notes are taken by hand, and any move can be undone and redone.
 
 The daily sudoku is the same for everybody. It has three mistakes and gets harder through the week, from Easy on Monday to Master on Sunday. Solving it on consecutive days makes a streak, and the result can be shared without giving the puzzle away. Once a month, a streak of two days or more survives a missed day.
 
@@ -135,6 +135,7 @@ A room can be played with powers. Each match draws three punishments and three b
 | Theft         | takes the boost a rival is keeping.                                                       |
 | Wildcard      | fills the cell you choose. It takes 16 correct digits in a row.                           |
 | Blizzard      | freezes every rival for 3 seconds. It takes 16 correct digits in a row.                   |
+| Auto notes    | writes the notes that the team is missing. It takes 16 correct digits in a row.           |
 
 The first mistake always freezes, and so does another one within 10 seconds, so guessing never pays. Nobody suffers two punishments at once. Every 8 correct digits in a row give a boost, or every 5 to whoever is last, and only one can be kept. From time to time a golden cell shines for everybody, and whoever solves it first gets a boost too.
 

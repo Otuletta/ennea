@@ -25,6 +25,7 @@ export const BOOSTS: Record<Boost, Description> = {
   theft: { name: 'Robo', detail: 'Quita a un rival el poder que guarda.' },
   wildcard: { name: 'Comodín', detail: 'Rellena la casilla vacía que elijas.' },
   blizzard: { name: 'Ventisca', detail: 'Congela 3 s a todos tus rivales.' },
+  autoNotes: { name: 'Autonotas', detail: 'Escribe las notas que te faltan.' },
 };
 
 export const AILMENTS: Record<Exclude<Hazard, 'amnesia'> | 'freeze', string> = {
@@ -55,6 +56,8 @@ export const powersText = {
   inThisGame: 'En esta partida',
   hazards: 'Al fallar',
   boosts: 'Al ir en racha',
+  rare: 'Los raros',
+  rareDetail: 'Con 16 aciertos seguidos.',
   golden: 'Casilla dorada',
   goldenDetail: 'Quien la resuelve antes gana un poder.',
   power: 'Poder',
@@ -65,6 +68,7 @@ export const powersText = {
   armed: (name: string) => `${name} en marcha`,
   armedAlready: 'Ya tienes uno en marcha.',
   pickEmptyCell: 'Elige antes una casilla vacía.',
+  notedAlready: 'Ya tienes notas en todas las casillas.',
   toWhom: '¿A quién?',
   busy: 'Ya tiene un castigo',
   unharmed: 'No tiene ningún castigo',
@@ -94,6 +98,7 @@ export const powersText = {
   exploded: 'Pierdes los números que ha alcanzado.',
   defused: 'Desactivada a tiempo.',
   relievedByMate: 'Te ha quitado el castigo.',
+  notedByMate: (name: string) => `${name} escribe las notas que faltan.`,
 
   fogCell: 'tapada por la niebla',
   lockedCell: 'cerrada',

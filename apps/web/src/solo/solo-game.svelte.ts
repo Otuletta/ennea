@@ -4,7 +4,7 @@ import { Session, type GameEvent, type Level, type Review, type SavedGame } from
 import { SessionGame } from '../play/session-game.svelte';
 import { OWN_COLOR } from '../room/teams';
 import { bestScores } from './best-scores.svelte';
-import { chosenLimit, startsWithNotes } from './preferences.svelte';
+import { chosenLimit } from './preferences.svelte';
 import type { Shelf } from './shelf';
 
 export class SoloGame extends SessionGame {
@@ -27,11 +27,6 @@ export class SoloGame extends SessionGame {
 
   start(level: Level): void {
     this.take(Session.start(level, chosenLimit.current));
-    this.prepare();
-  }
-
-  prepare(): void {
-    if (startsWithNotes.current) this.fillNotes();
   }
 
   review(): Review {
@@ -44,7 +39,6 @@ export class SoloGame extends SessionGame {
 
   retry(): void {
     this.take(Session.replay(this.save()));
-    this.prepare();
   }
 
   tick(): void {

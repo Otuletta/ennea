@@ -73,7 +73,11 @@
     >
       {#if square.kind === 'notes' && !isBlank}
         {#if square.value.length > 0}
-          <div class="notes" out:dissolve>
+          <div
+            class={['notes', { written: play.writtenAt(cell) !== null }]}
+            style:--written="{play.writtenAt(cell) ?? 0}s"
+            out:dissolve
+          >
             {#each DIGITS as digit (digit)}
               <span
                 class={{
@@ -196,6 +200,10 @@
     transition: color 0.25s ease;
   }
 
+  .written {
+    animation: write 0.32s var(--bounce) var(--written) backwards;
+  }
+
   .notes span {
     display: grid;
     place-items: center;
@@ -231,6 +239,13 @@
   .digit.ghost {
     opacity: 0.6;
     animation: breathe 1.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes write {
+    from {
+      opacity: 0;
+      transform: scale(0.72);
+    }
   }
 
   @keyframes breathe {

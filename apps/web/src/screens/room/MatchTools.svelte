@@ -1,7 +1,6 @@
 <script lang="ts">
   import ToolButton from '../../components/ToolButton.svelte';
   import Tools from '../../components/Tools.svelte';
-  import { layout } from '../../layout/layout.svelte';
   import { SHORTCUTS } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
@@ -22,15 +21,6 @@
     pressed={match.noting}
     disabled={!isPlaying}
     onclick={() => match.toggleNoting()}
-  />
-  <ToolButton
-    icon="autoNotes"
-    shortcut={SHORTCUTS.autoNotes}
-    title={text.autoNotesTip}
-    label={layout.name === 'wide' ? text.autoNotes : text.autoNotesShort}
-    name={text.autoNotes}
-    disabled={!isPlaying || !match.hasBlanks}
-    onclick={() => match.fillNotes()}
   />
   {#if room.teams.mates.length > 0}
     <ToolButton

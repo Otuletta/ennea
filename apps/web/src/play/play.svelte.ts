@@ -55,8 +55,6 @@ export abstract class Play {
 
   abstract enter(digit: number, asNote?: boolean): void;
 
-  abstract fillNotes(): void;
-
   inkOf(_cell: number): string | null {
     return null;
   }
@@ -67,6 +65,10 @@ export abstract class Play {
 
   isCovered(_cell: number): boolean {
     return false;
+  }
+
+  writtenAt(_cell: number): number | null {
+    return null;
   }
 
   captionOf(_cell: number): string | null {

@@ -12,6 +12,7 @@ import type {
 } from '@sudoku/model';
 
 import { Cues, type Lost } from '../effects/cues';
+import { WRITING, writtenAt } from '../effects/writing';
 import { CELLS, blockOf } from '../play/cells';
 import { BOOSTS, HAZARDS, RESCUE, powersText as text, type Description } from '../text';
 import type { MatchLink } from './match.svelte';
@@ -36,6 +37,7 @@ export interface Battlefield {
   readonly contest: ContestView;
   readonly now: number;
   readonly selected: number;
+  readonly hasBlanks: boolean;
   isSettled(cell: number): boolean;
 }
 
@@ -56,8 +58,10 @@ export class Arsenal {
   #lastSolved: number | null = null;
   #loot: PlayerId | null = null;
   #knowsGolden = false;
+  #writingTimer: ReturnType<typeof setTimeout> | undefined;
 
   news = $state.raw<News | null>(null);
+  writing = $state.raw<ReadonlyMap<number, number>>(new Map());
   sender = $state.raw<string | null>(null);
 
   readonly #view: PowersView = $derived.by(() => this.#field.contest.powers!);
@@ -146,6 +150,10 @@ export class Arsenal {
     }
     if (held === 'wildcard' && this.#field.isSettled(this.#field.selected)) {
       this.#tell(held, BOOSTS[held].name, text.pickEmptyCell);
+      return 'used';
+    }
+    if (held === 'autoNotes' && !this.#field.hasBlanks) {
+      this.#tell(held, BOOSTS[held].name, text.notedAlready);
       return 'used';
     }
     this.#link.send({ type: 'usePower', cell: this.#field.selected });
@@ -289,6 +297,7 @@ export class Arsenal {
 
   #watch({ player, boost, target }: Happening<'powerUsed'>, before: ContestView): void {
     const { you, teams } = this.#link;
+    if (boost === 'autoNotes' && this.#teamOf(player) === this.#mine) this.#write(before);
     if (player === you) {
       this.cues.give({ kind: 'use', power: boost });
       if (boost === 'blizzard') this.cues.give({ kind: 'blizzard' });
@@ -296,6 +305,9 @@ export class Arsenal {
       return;
     }
     const name = teams.nameOf(player);
+    if (boost === 'autoNotes' && this.#teamOf(player) === this.#mine) {
+      this.#tell(boost, BOOSTS.autoNotes.name, text.notedByMate(name));
+    }
     if (boost === 'blizzard' && this.#isFrozenSince(before)) {
       this.cues.give({ kind: 'blizzard' });
       this.#tell(boost, BOOSTS.blizzard.name, text.blizzardFrom(name));
@@ -326,6 +338,17 @@ export class Arsenal {
   #tell(power: News['power'], title: string, detail: string, by?: string): void {
     this.#newsCount += 1;
     this.news = { id: this.#newsCount, power, title, detail, by };
+  }
+
+  #write(before: ContestView): void {
+    const isBlank = ({ kind, value }: Square) => kind === 'notes' && value.length === 0;
+    const { board } = this.#field.contest;
+    const cells = CELLS.filter((cell) => isBlank(before.board[cell]!) && !isBlank(board[cell]!));
+    if (cells.length === 0) return;
+    this.writing = writtenAt(cells);
+    clearTimeout(this.#writingTimer);
+    this.#writingTimer = setTimeout(() => (this.writing = new Map()), WRITING * 1000);
+    this.cues.give({ kind: 'write', cells: [...this.writing.keys()] });
   }
 
   #notesLost(before: ContestView): Lost[] {

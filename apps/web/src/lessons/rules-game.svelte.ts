@@ -71,7 +71,7 @@ export class RulesGame extends SessionGame {
     if (event.type === 'mistakeMade') this.hasMissed = true;
     if (event.type === 'placed' && event.cell === this.#gap) {
       this.step = 'notes';
-      this.fillNotes();
+      this.apply({ type: 'fillNotes' });
     }
   }
 

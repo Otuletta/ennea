@@ -33,7 +33,6 @@ export function dailyGame(day = today()): DailyGame | null {
   const saved = shelf.resume();
   if (!saved && dailyRecord.has(day)) return null;
   current = lasting(() => new DailyGame(day, saved ?? Session.daily(day), shelf));
-  if (!saved) current.prepare();
   return current;
 }
 

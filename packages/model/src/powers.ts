@@ -12,7 +12,8 @@ export type Boost =
   | 'mirror'
   | 'theft'
   | 'wildcard'
-  | 'blizzard';
+  | 'blizzard'
+  | 'autoNotes';
 
 export type Trouble =
   | { type: 'burn'; next: number; left: number }

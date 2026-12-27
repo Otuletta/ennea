@@ -110,6 +110,12 @@ impl Contest {
                 }
                 true
             }
+            Boost::AutoNotes => {
+                if !self.board(team).is_some_and(|board| board.lacks_notes()) {
+                    return Err(Rejection::NothingToChange);
+                }
+                true
+            }
             Boost::Wildcard => {
                 let is_open = |cell: Cell| {
                     self.board(team)
@@ -177,6 +183,7 @@ impl Contest {
             }),
             Boost::Theft => target.map_or_else(Vec::new, |target| self.steal(player, target)),
             Boost::Blizzard => self.freeze_rivals(team, player, now),
+            Boost::AutoNotes => self.fill_notes(team, player).unwrap_or_default(),
         }
     }
 

@@ -31,6 +31,7 @@ pub enum Boost {
     Theft,
     Wildcard,
     Blizzard,
+    AutoNotes,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,7 +59,7 @@ impl Hazard {
 }
 
 impl Boost {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Fever,
         Self::Reveal,
         Self::Shield,
@@ -69,10 +70,11 @@ impl Boost {
         Self::Theft,
         Self::Wildcard,
         Self::Blizzard,
+        Self::AutoNotes,
     ];
 
     pub const fn is_rare(self) -> bool {
-        matches!(self, Self::Wildcard | Self::Blizzard)
+        matches!(self, Self::Wildcard | Self::Blizzard | Self::AutoNotes)
     }
 
     const fn is_attack(self) -> bool {
@@ -84,7 +86,12 @@ impl Boost {
             Self::Fever => mode.is_decided_by_points() || !mode.needs_rivals(),
             Self::Counterattack => players > 1,
             Self::Mirror | Self::Theft | Self::Blizzard => mode.needs_rivals(),
-            Self::Reveal | Self::Shield | Self::Spotlight | Self::Domino | Self::Wildcard => true,
+            Self::Reveal
+            | Self::Shield
+            | Self::Spotlight
+            | Self::Domino
+            | Self::Wildcard
+            | Self::AutoNotes => true,
         }
     }
 }

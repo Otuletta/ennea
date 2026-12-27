@@ -16,7 +16,6 @@ export const hasKeyboard = matchMedia('(hover: hover) and (pointer: fine)').matc
 export const SHORTCUTS = {
   hint: { keys: 'H', shown: 'H' },
   notes: { keys: 'N', shown: 'N' },
-  autoNotes: { keys: 'Shift+N', shown: '⇧N' },
   chat: { keys: 'C', shown: 'C' },
   power: { keys: 'P', shown: 'P' },
   ping: { keys: 'Space', shown: '␣' },
@@ -58,7 +57,5 @@ export function playCommand(event: KeyboardEvent, play: Play): Command | undefin
 
   const move = MOVES[event.code];
   if (move) return () => play.move(...move);
-  if (event.code === 'KeyN') {
-    return () => (event.shiftKey ? play.fillNotes() : play.toggleNoting());
-  }
+  if (event.code === 'KeyN') return () => play.toggleNoting();
 }

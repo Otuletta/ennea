@@ -109,7 +109,6 @@ export type Command =
   | { type: 'start' }
   | { type: 'place'; cell: number; digit: number }
   | { type: 'toggleNotes'; cells: number[]; digit: number }
-  | { type: 'fillNotes' }
   | { type: 'aim'; cell: number }
   | { type: 'ping'; cell: number }
   | { type: 'say'; text: string }

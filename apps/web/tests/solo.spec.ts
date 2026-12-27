@@ -87,31 +87,29 @@ test('notes are switched on and off from the keyboard', async ({ table, page }) 
   await expect(table.cell(second)).toHaveAccessibleName(new RegExp(`notas ${answer(second)}$`));
 });
 
-test('every note is filled in at once, and undone and redone the same way', async ({
-  table,
-  page,
-}) => {
+test('notes are undone and redone, and nothing writes them alone', async ({ table, page }) => {
   await table.open(savedGame(MEDIUM));
   const noted = page.getByRole('gridcell', { name: /notas/ });
-  await table.tool('Autonotas').click();
-  await expect(noted).toHaveCount(open.length);
-  for (const cell of open) {
-    const notes = (await table.cell(cell).getAttribute('aria-label'))!.split('notas')[1]!;
-    expect(notes).toContain(String(answer(cell)));
-  }
-  await table.tool('Deshacer').click();
+  await expect(table.tool(/auto/i)).toHaveCount(0);
+  await page.keyboard.press('Shift+N');
   await expect(noted).toHaveCount(0);
+
+  const [first, second] = open as [number, number];
+  for (const cell of [first, second]) {
+    await table.cell(cell).click();
+    await page.keyboard.press(`Shift+Digit${answer(cell)}`);
+  }
+  await expect(noted).toHaveCount(2);
+  await table.tool('Deshacer').click();
+  await expect(noted).toHaveCount(1);
   await table.tool('Rehacer').click();
-  await expect(noted).toHaveCount(open.length);
+  await expect(noted).toHaveCount(2);
   await expect(table.tool('Rehacer')).toBeDisabled();
 
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(noted).toHaveCount(0);
+  await expect(noted).toHaveCount(1);
   await page.keyboard.press('ControlOrMeta+Shift+z');
-  await expect(noted).toHaveCount(open.length);
-  await page.keyboard.press('ControlOrMeta+z');
-  await page.keyboard.press('Shift+N');
-  await expect(noted).toHaveCount(open.length);
+  await expect(noted).toHaveCount(2);
 });
 
 test('a game without a limit goes on after any number of mistakes', async ({ table, page }) => {

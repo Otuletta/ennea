@@ -578,24 +578,6 @@ fn rooms_saved_before_the_chat_still_open() {
 }
 
 #[test]
-fn automatic_notes_reach_the_whole_team() {
-    let mut room = started(Mode::Race, &[ANA, LEO]);
-    let update = room.handle(ANA, Command::FillNotes, KICKOFF).unwrap();
-    assert_eq!(update.messages[0].to, Audience::Team(TeamId(0)));
-
-    let board = contest(&room, ANA).board;
-    let solution = solution(&room, ANA);
-    for cell in board.open().iter() {
-        assert!(board.notes(cell).contains(solution.get(cell).unwrap()));
-    }
-    assert_ne!(contest(&room, LEO).board, board);
-    assert_eq!(
-        room.handle(ANA, Command::FillNotes, KICKOFF),
-        Err(Rejection::NothingToChange)
-    );
-}
-
-#[test]
 fn recaps_show_when_the_race_was_decided() {
     let mut room = started(Mode::Race, &[ANA, LEO]);
     for second in 4..10 {
@@ -948,7 +930,6 @@ fn commands() -> impl Strategy<Value = Command> {
         }),
         1 => cells.clone().prop_map(|cell| Command::Ping { cell }),
         1 => cells.prop_map(|cell| Command::Aim { cell }),
-        1 => Just(Command::FillNotes),
         1 => Just(line("hola")),
         1 => Just(Command::React { reaction: Reaction::Fire }),
         2 => any::<bool>().prop_map(|wanted| Command::Rematch { wanted }),

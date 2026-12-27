@@ -13,11 +13,10 @@
   import { land } from '../../components/transitions';
   import { layout } from '../../layout/layout.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { DIGITS } from '../../play/cells';
   import { tintOf } from '../../room/colors';
   import { identity } from '../../room/identity.svelte';
   import { OWN_COLOR } from '../../room/teams';
-  import { MISTAKE_LIMITS, chosenLimit, startsWithNotes } from '../../solo/preferences.svelte';
+  import { MISTAKE_LIMITS, chosenLimit } from '../../solo/preferences.svelte';
   import { text } from '../../text';
   import { language } from '../../text/language.svelte';
   import { theme } from '../../theme/theme.svelte';
@@ -27,7 +26,7 @@
   const OWN_TINT = tintOf(OWN_COLOR);
   const SPOKEN: Record<Language, string> = { es: 'Ñ', en: 'W' };
 
-  const size = $derived(layout.isStacked ? 64 : layout.isTurned ? 58 : 304);
+  const size = $derived(layout.isStacked ? 64 : layout.isTurned ? 58 : 318);
   const themes = $derived<Segment<'light' | 'dark'>[]>([
     { id: 'light', title: text.themes.light },
     { id: 'dark', title: text.themes.dark },
@@ -44,10 +43,6 @@
       icon: limit === null ? 'endless' : undefined,
     })),
   );
-  const answers = $derived<Segment<'yes' | 'no'>[]>([
-    { id: 'yes', title: text.yes },
-    { id: 'no', title: text.no },
-  ]);
   const limit = $derived(chosenLimit.current);
 
   function chooseLimit(id: string) {
@@ -100,12 +95,6 @@
   {/key}
 {/snippet}
 
-{#snippet notes()}
-  <div class={['notes', { blank: !startsWithNotes.current }]} style:--size={size * 0.655}>
-    {#each DIGITS as digit (digit)}<i style:--at={digit}>{digit}</i>{/each}
-  </div>
-{/snippet}
-
 {#snippet initial()}
   {#key initialOf(identity.name)}
     <div in:land>
@@ -146,15 +135,6 @@
   <Segments label={text.mistakeLimit} options={limits} value={String(limit)} onpick={chooseLimit} />
 {/snippet}
 
-{#snippet notesControl()}
-  <Segments
-    label={text.startWithNotes}
-    options={answers}
-    value={startsWithNotes.current ? 'yes' : 'no'}
-    onpick={(id) => (startsWithNotes.current = id === 'yes')}
-  />
-{/snippet}
-
 {#snippet nameControl()}<NameField />{/snippet}
 
 {#snippet soundControl()}<Volumes />{/snippet}
@@ -165,7 +145,6 @@
     {@render setting(text.language, tongue, languageControl)}
     {@render setting(text.sound, chimes, soundControl, true)}
     {@render setting(text.mistakeLimit, allowance, limitControl, true)}
-    {@render setting(text.autoNotes, notes, notesControl)}
     {@render setting(text.yourName, initial, nameControl)}
   </ul>
 
@@ -184,7 +163,7 @@
     right: calc(56 * var(--u));
     left: calc(56 * var(--u));
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: calc(26 * var(--u));
     margin: 0;
     padding: 0;
@@ -231,34 +210,6 @@
     width: calc(var(--size) * var(--u));
     height: calc(var(--size) * var(--u));
     overflow: visible;
-  }
-
-  .notes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    place-items: center;
-    width: calc(var(--size) * var(--u));
-    height: calc(var(--size) * var(--u));
-    padding: calc(var(--size) * 0.07 * var(--u));
-    border-radius: calc(var(--size) * 0.125 * var(--u));
-    background: var(--raised);
-    box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) var(--shade);
-    color: var(--soft);
-  }
-
-  i {
-    font-size: calc(var(--size) * 0.175 * var(--u));
-    font-style: normal;
-    line-height: 1;
-    transition:
-      opacity 0.25s ease,
-      scale 0.35s var(--bounce);
-    transition-delay: calc(var(--at) * 22ms);
-  }
-
-  .blank i {
-    opacity: 0;
-    scale: 0.4;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
@@ -313,10 +264,6 @@
     .control {
       width: auto;
     }
-
-    .notes {
-      box-shadow: none;
-    }
   }
 
   :global([data-layout~='turned']) {
@@ -340,11 +287,12 @@
       border-bottom: 1px solid var(--rule);
     }
 
-    li:nth-last-child(-n + 2) {
+    li:last-child {
       border: 0;
     }
 
-    .broad {
+    .broad,
+    li:last-child {
       grid-column: 1 / -1;
     }
 
@@ -366,10 +314,6 @@
 
     .broad .control {
       min-width: calc(380 * var(--u));
-    }
-
-    .notes {
-      box-shadow: none;
     }
   }
 </style>

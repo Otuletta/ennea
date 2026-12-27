@@ -114,10 +114,6 @@
     width: max(20px, calc(27 * var(--u)));
   }
 
-  :global(.pills):has(> :global(:nth-child(4))) > button {
-    height: calc(54 * var(--u));
-  }
-
   button > i {
     --power: calc(52 * var(--u));
 
@@ -184,12 +180,6 @@
       margin: 0 calc(-3 * var(--u)) 0 calc(-8 * var(--u));
     }
 
-    :global(.pills):has(> :global(:nth-child(4))) > button > i {
-      --power: calc(32 * var(--u));
-
-      margin: calc(-4 * var(--u)) 0;
-    }
-
     small {
       position: absolute;
       top: calc(4 * var(--u));
@@ -210,13 +200,6 @@
 
     :global(.pills) > button > :global(svg) {
       width: max(18px, calc(22 * var(--u)));
-    }
-
-    :global(.pills):has(> :global(:nth-child(4))) > button {
-      flex-direction: column;
-      gap: 0;
-      border-radius: calc(20 * var(--u));
-      font-size: max(12px, calc(14 * var(--u)));
     }
   }
 

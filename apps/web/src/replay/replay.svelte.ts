@@ -145,8 +145,6 @@ export class Replay extends Play {
 
   enter(): void {}
 
-  fillNotes(): void {}
-
   protected override findHint(): Hint | null {
     return this.stall ? { type: 'deduce', step: this.stall.missed } : null;
   }

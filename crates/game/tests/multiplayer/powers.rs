@@ -59,6 +59,14 @@ fn mistake(room: &mut Room, player: PlayerId, now: Millis) -> Update {
     room.handle(player, command, now).unwrap()
 }
 
+fn jot(room: &mut Room, player: PlayerId, now: Millis) {
+    let command = Command::ToggleNotes {
+        cells: contest(room, player).board.open(),
+        digit: Digit::new(5).unwrap(),
+    };
+    room.handle(player, command, now).unwrap();
+}
+
 fn spend(
     room: &mut Room,
     player: PlayerId,
@@ -93,7 +101,7 @@ fn struck_by(mode: Mode, wanted: Hazard, players: &[PlayerId]) -> (Room, Millis)
                 return None;
             }
             let now = solve_some(&mut room, ANA, 5, OPENING);
-            room.handle(ANA, Command::FillNotes, now).unwrap();
+            jot(&mut room, ANA, now);
             mistake(&mut room, ANA, now);
             let now = now + Millis::from_secs(12);
             let update = mistake(&mut room, ANA, now);
@@ -178,7 +186,7 @@ fn the_first_mistake_freezes_and_the_next_one_draws_a_hazard() {
         let mut room = charged(Mode::Race, &[ANA, LEO], seed);
         let deck = powers(&room).deck;
         let now = solve_some(&mut room, ANA, 3, OPENING);
-        room.handle(ANA, Command::FillNotes, now).unwrap();
+        jot(&mut room, ANA, now);
         let update = mistake(&mut room, ANA, now);
         assert!(events(&update).all(|event| !matches!(event, Event::Punished { .. })));
         assert!(contest(&room, ANA).frozen_until.unwrap() > now);
@@ -538,6 +546,36 @@ fn a_blizzard_freezes_every_rival() {
     let now = now + Millis::from_secs(4);
     let update = mistake(&mut room, LEO, now);
     assert!(events(&update).all(|event| !matches!(event, Event::Punished { .. })));
+}
+
+#[test]
+fn automatic_notes_fill_the_cells_of_the_team() {
+    let (mut room, now) = holding(Mode::Race, Boost::AutoNotes, &[ANA, LEO]);
+    let update = spend(&mut room, ANA, None, now).unwrap();
+    let notes = update
+        .messages
+        .iter()
+        .find(|message| matches!(message.event, Event::NotesChanged { .. }))
+        .unwrap();
+    assert_eq!(notes.to, Audience::Team(TeamId(0)));
+
+    let board = contest(&room, ANA).board;
+    let solution = solution(&room, ANA);
+    for cell in board.open().iter() {
+        assert!(board.notes(cell).contains(solution.get(cell).unwrap()));
+    }
+    assert_eq!(hand(&room, ANA).held, None);
+}
+
+#[test]
+fn automatic_notes_are_kept_while_no_cell_lacks_them() {
+    let (mut room, now) = holding(Mode::Race, Boost::AutoNotes, &[ANA, LEO]);
+    jot(&mut room, ANA, now);
+    assert_eq!(
+        spend(&mut room, ANA, None, now),
+        Err(Rejection::NothingToChange)
+    );
+    assert_eq!(hand(&room, ANA).held, Some(Boost::AutoNotes));
 }
 
 #[test]

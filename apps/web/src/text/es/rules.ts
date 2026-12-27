@@ -23,7 +23,7 @@ export const rulesText = {
     },
     notes: {
       title: 'Eso es',
-      body: 'Si dudas, apunta en pequeño los números que caben con «Notas». Con «Auto» se apuntan todos.',
+      body: 'Si dudas, pulsa «Notas» y apunta en pequeño los números que caben en cada casilla.',
     },
     keys: { title: 'Con el teclado' },
     end: {

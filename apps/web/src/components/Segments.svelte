@@ -84,6 +84,7 @@
     }
 
     button {
+      flex: 1 0 auto;
       min-width: max(42px, calc(44 * var(--u)));
       height: max(40px, calc(42 * var(--u)));
       padding: 0 calc(14 * var(--u));

@@ -11,6 +11,7 @@ export type Cue =
   | { kind: 'douse' | 'blizzard' }
   | { kind: 'freeze' | 'crack' | 'defuse' | 'toll' | 'reveal' | 'gold' | 'double'; cell: number }
   | { kind: 'burn' | 'forget'; lost: Lost[] }
+  | { kind: 'write'; cells: number[] }
   | { kind: 'explode'; cell: number; lost: Lost[]; isOwn: boolean }
   | { kind: 'wildcard'; cell: number; mark: string }
   | { kind: 'topple'; from: number; cell: number }

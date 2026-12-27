@@ -37,6 +37,7 @@ const NEEDED: Partial<Record<Hazard | Boost | 'freeze', PictureName[]>> = {
   theft: ['power/theft', 'power/shield'],
   wildcard: ['card'],
   blizzard: ['power/blizzard'],
+  autoNotes: ['power/autoNotes'],
 };
 
 const pictures = new Map<PictureName, HTMLImageElement>();

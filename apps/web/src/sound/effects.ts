@@ -1,3 +1,5 @@
+import { ARRIVING, paceOf } from '../effects/writing';
+import { columnOf } from '../play/cells';
 import { dice, type Partials, type Spot, type Studio } from './studio';
 import { BOWL, GLASS, METAL, SCALE, VIBES, knock, note, pitchFor, topple } from './wood';
 
@@ -232,6 +234,20 @@ export const EFFECTS = {
       studio.hiss(studio.effects, at + 0.3 + rub * RUB, 0.12, { from: 1300, to: 2600, ...felt });
       studio.hiss(studio.effects, at + 0.42 + rub * RUB, 0.12, { from: 2600, to: 1300, ...felt });
     }
+  },
+  write(studio: Studio, at: number, { cells }: { cells: number[] }) {
+    const pace = paceOf(cells.length);
+    cells.forEach((cell, order) => {
+      const after = at + ARRIVING + order * pace;
+      const pan = (columnOf(cell) / 8 - 0.5) * 0.7;
+      const lead = { from: 4300 - (order % 3) * 500, to: 2500, q: 1.1, gain: 0.3, wet: 0.2, pan };
+      studio.hiss(studio.effects, after, Math.min(0.05, pace * 0.8), lead);
+    });
+    const climb = [0, 2, 4, 5, 7, 8];
+    climb.forEach((degree, step) => {
+      const after = at + ARRIVING + (step / climb.length) * cells.length * pace;
+      ring(studio, after, SCALE[degree]!, 0.2 + step * 0.03, { wet: 0.9 });
+    });
   },
   thinIce(studio: Studio, at: number) {
     crackle(studio, at, 0.5, 12, { low: 2800, high: 7600, gain: 0.2 });

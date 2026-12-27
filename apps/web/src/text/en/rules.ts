@@ -24,7 +24,7 @@ export const rulesText: typeof es.rulesText = {
     },
     notes: {
       title: 'That’s it',
-      body: 'Not sure? Jot down the digits that fit with “Notes”. “Auto” jots them all down.',
+      body: 'Not sure? Press “Notes” and jot down the digits that fit in each cell.',
     },
     keys: { title: 'With the keyboard' },
     end: {

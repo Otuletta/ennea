@@ -47,9 +47,7 @@ function find(level: Level): SoloGame | null {
 }
 
 function begin(level: Level): SoloGame {
-  const game = open(level, Session.start(level, chosenLimit.current));
-  game.prepare();
-  return game;
+  return open(level, Session.start(level, chosenLimit.current));
 }
 
 function open(level: Level, session: Session): SoloGame {

@@ -208,6 +208,37 @@ test('every power leaves its trace on the screen', async ({ party }) => {
   await expect(page.getByRole('status', { name: /^Congelado \d s$/ })).toBeVisible();
 });
 
+test('automatic notes are a power that writes only what is missing', async ({ party }) => {
+  const { guest, wire, open } = await rehearse(party);
+  const { page } = guest;
+  const [mine, ...others] = open as [number, ...number[]];
+  const noted = page.getByRole('gridcell', { name: /notas/ });
+  await expect(page.getByRole('button', { name: /autonotas/i })).toHaveCount(0);
+
+  wire.stage((contest) => {
+    contest.board[mine] = { kind: 'notes', value: [5] };
+    handOf(contest).held = 'autoNotes';
+  });
+  await expect(slotOf(page)).toHaveAccessibleName('Usar Autonotas');
+
+  const write = (contest: ContestView) => {
+    for (const cell of others) contest.board[cell] = { kind: 'notes', value: [1, 2] };
+    contest.board[mine] = { kind: 'notes', value: [5] };
+  };
+  const used: RoomEvent = { type: 'powerUsed', player: ME, boost: 'autoNotes', target: null };
+  wire.stage(write, [used]);
+  await expect(noted).toHaveCount(open.length);
+  await expect(page.locator('.notes.written')).toHaveCount(others.length);
+  await expect(page.locator('.notes.written')).toHaveCount(0);
+
+  wire.stage((contest) => {
+    write(contest);
+    handOf(contest).held = 'autoNotes';
+  });
+  await slotOf(page).click();
+  await expect(newsOf(page)).toHaveText('Autonotas Ya tienes notas en todas las casillas.');
+});
+
 test('a bomb that goes off takes digits away', async ({ party }) => {
   const { guest, wire, open } = await rehearse(party);
   const [bomb, lost] = open as [number, number];
@@ -260,7 +291,7 @@ test('the powers of the game can be looked up at any time', async ({ party }) =>
   await expect(panel.getByText(HAZARDS.burn.detail)).toBeVisible();
   const drawn = [
     ...(['fog', 'bomb', 'burn'] as const).map((id) => HAZARDS[id].name),
-    ...(['blizzard', 'fever', 'theft'] as const).map((id) => BOOSTS[id].name),
+    ...(['fever', 'theft', 'blizzard'] as const).map((id) => BOOSTS[id].name),
   ];
   await expect(panel.locator('button.drawn')).toHaveText(drawn);
   await page.keyboard.press('Escape');

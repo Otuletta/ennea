@@ -7,6 +7,7 @@ import { clamp, easeIn, easeOut, mix, scatter, smooth, spring, wobble } from './
 import { framesOf } from './pictures';
 import { CELL, apart, object, puff, rings, sparks, turning, twinkles, type Brush } from './strokes';
 import type { Point } from './swarm';
+import { ARRIVING, paceOf } from './writing';
 import {
   BURNING,
   DOUBLING,
@@ -20,6 +21,7 @@ import {
   explosion,
   guard,
   magnifier,
+  pencil,
   smudge,
   thrownDigit,
   tossedCoin,
@@ -98,6 +100,28 @@ export function forgotten(lost: Lost[], { at }: Setting): Act {
         seconds,
         isRubbing,
       );
+    },
+  };
+}
+
+export function written(cells: number[], { at }: Setting): Act {
+  const pace = paceOf(cells.length);
+  const last = cells.length - 1;
+  const lasts = ARRIVING + cells.length * pace + 0.5;
+  const middles = cells.map(at);
+  return {
+    lasts,
+    draw(brush, look, seconds) {
+      const along = (seconds - ARRIVING) / pace;
+      const from = middles[clamp(Math.floor(along), 0, last)]!;
+      const to = middles[clamp(Math.floor(along) + 1, 0, last)]!;
+      const step = clamp(along - Math.floor(along));
+      const isWriting = along > 0 && along < last + 1;
+      const arriving = 1 - easeOut(seconds / ARRIVING);
+      const away = easeIn((seconds - lasts + 0.5) / 0.5);
+      const x = mix(from.x, to.x, isWriting ? step : 0) + 240 * (arriving + away);
+      const y = mix(from.y, to.y, isWriting ? step : 0) - 170 * (arriving + away);
+      pencil(brush, look, x, y, seconds, { alpha: 1 - Math.max(arriving, away), isWriting });
     },
   };
 }
@@ -277,6 +301,8 @@ export function actsFor(cue: Cue, setting: Setting): Act[] {
       return [exploded(cue.cell, cue.lost, setting)];
     case 'forget':
       return cue.lost.length > 0 ? [forgotten(cue.lost, setting)] : [];
+    case 'write':
+      return [written(cue.cells, setting)];
     case 'toll': {
       const { x, y } = at(cue.cell);
       return [{ lasts: TOSS, draw: (brush, look, now) => tossedCoin(brush, look, x, y, now) }];

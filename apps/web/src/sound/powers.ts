@@ -30,6 +30,7 @@ const USES = {
   theft: 'theft',
   wildcard: null,
   blizzard: null,
+  autoNotes: null,
 } as const satisfies Record<Boost, Effect | null>;
 
 const ARRIVES = { nobody: 0, rival: FLIGHT, you: SHOT + FLIGHT };
@@ -57,6 +58,9 @@ function hear(cue: Cue): void {
       break;
     case 'forget':
       sound.play('forget', { rubs: cue.lost.length });
+      break;
+    case 'write':
+      sound.play('write', { cells: cue.cells });
       break;
     case 'wildcard':
       sound.play('card');

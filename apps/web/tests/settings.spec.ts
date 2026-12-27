@@ -32,11 +32,11 @@ test('the account is reached from the home screen and from the settings', async 
   await expect(page).toHaveURL('/cuenta');
 });
 
-test('a new game starts with its notes and with the chosen limit', async ({ page, table }) => {
+test('a new game starts with the chosen limit and without notes', async ({ page, table }) => {
   await page.goto('/ajustes');
   const limits = page.getByRole('radiogroup', { name: 'Límite de fallos' });
   await expect(limits.getByRole('radio', { name: '3 fallos' })).toBeChecked();
-  await page.getByRole('radio', { name: 'Sí', exact: true }).click();
+  await expect(page.getByText(/autonotas/i)).toHaveCount(0);
   await limits.getByRole('radio', { name: '1 fallo', exact: true }).click();
   await expect(limits.getByRole('radio', { name: '1 fallo', exact: true })).toBeChecked();
 
@@ -46,17 +46,8 @@ test('a new game starts with its notes and with the chosen limit', async ({ page
   const board = await table.digits();
   const cell = board.indexOf(0);
   const solution = solve(board);
-  await expect(table.cell(cell)).toHaveAccessibleName(new RegExp(`notas.*${solution[cell]}`));
+  await expect(table.cell(cell)).not.toHaveAccessibleName(/notas/);
 
   await table.place(cell, (solution[cell]! % 9) + 1);
   await expect(page.getByRole('heading', { name: 'Casi' })).toBeVisible();
-});
-
-test('a new game starts without notes unless they were asked for', async ({ page, table }) => {
-  await page.goto('/ajustes');
-  await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked();
-  await table.open();
-  await expect(table.cell(0)).toBeAttached();
-  const cell = (await table.digits()).indexOf(0);
-  await expect(table.cell(cell)).not.toHaveAccessibleName(/notas/);
 });

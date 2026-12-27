@@ -127,6 +127,12 @@ impl Board {
         self.set_all(changes)
     }
 
+    pub(crate) fn lacks_notes(&self) -> bool {
+        self.open()
+            .iter()
+            .any(|cell| self.notes(cell) == DigitSet::EMPTY)
+    }
+
     pub(crate) fn notes_or_candidates(&self, cell: Cell, known: &Grid) -> DigitSet {
         match self.notes(cell) {
             DigitSet::EMPTY => known.candidates(cell),
