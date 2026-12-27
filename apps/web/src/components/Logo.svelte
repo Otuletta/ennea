@@ -23,6 +23,6 @@
   }
 
   .accent {
-    fill: var(--coral);
+    fill: var(--accent);
   }
 </style>

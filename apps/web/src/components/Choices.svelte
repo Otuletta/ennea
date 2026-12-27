@@ -7,6 +7,8 @@
 </script>
 
 <script lang="ts" generics="Id extends string">
+  import Lens from './Lens.svelte';
+
   interface Props {
     items: readonly Choice<Id>[];
     label: string;
@@ -32,6 +34,7 @@
 </script>
 
 <div class="choices" role="radiogroup" aria-label={label} bind:this={list}>
+  <Lens at={items.findIndex(({ id }) => id === current)} />
   {#each items as { id, title, detail }, index (id)}
     <button
       role="radio"
@@ -48,6 +51,10 @@
 
 <style>
   .choices {
+    --lens-round: calc(26 * var(--u));
+
+    isolation: isolate;
+    position: relative;
     display: grid;
     gap: calc(2 * var(--u));
   }
@@ -77,7 +84,6 @@
   }
 
   [aria-checked='true'] {
-    background: var(--fill);
     color: var(--on);
   }
 

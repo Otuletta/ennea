@@ -3,7 +3,7 @@
 
   import { rise } from '../../../components/transitions';
   import type { Room } from '../../../room/room.svelte';
-  import { penOf } from '../../../ropes/colors';
+  import { penOf } from '../../../room/colors';
   import ReactionFace from './ReactionFace.svelte';
 
   let { room, isInMatch }: { room: Room; isInMatch: boolean } = $props();

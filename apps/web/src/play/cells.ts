@@ -10,10 +10,12 @@ export const columnOf = (cell: number) => cell % 9;
 export const blockOf = (cell: number) =>
   Math.floor(rowOf(cell) / 3) * 3 + Math.floor(columnOf(cell) / 3);
 
-const NARROWING = 0.056;
+const GUTTER = 0.013;
+const SPAN = (1 - 2 * GUTTER) / 9;
 
-export const shiftOf = (line: number) => (1 - (line % 3)) * NARROWING * 100;
-export const middleOf = (line: number) => line + 0.5 + (1 - (line % 3)) * NARROWING;
+export const middleOf = (line: number) =>
+  (line + 0.5) * SPAN * 9 + Math.floor(line / 3) * GUTTER * 9;
+export const shiftOf = (line: number) => (middleOf(line) - line - 0.5) * 100;
 
 export function distance(from: number, to: number): number {
   return Math.hypot(rowOf(from) - rowOf(to), columnOf(from) - columnOf(to));

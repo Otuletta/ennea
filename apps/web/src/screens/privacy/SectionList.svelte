@@ -1,8 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
-  import Rope from '../../ropes/Rope.svelte';
-
   interface Props {
     titles: string[];
     last: number;
@@ -20,7 +18,6 @@
 <div class="scroller" style:--rows={titles.length} style:--last={last}>
   <nav {@attach (list) => untrack(() => comeBack(list))}>
     <div class="rope" aria-hidden="true">
-      <Rope name="end-upright" />
       <i></i>
     </div>
     {#each titles as title, index (index)}
@@ -79,14 +76,7 @@
     bottom: calc(18 * var(--u));
     left: calc(60 * var(--u));
     width: 0;
-  }
-
-  .rope > :global(img) {
-    position: absolute;
-    bottom: calc(-0.6 * var(--thick));
-    left: calc(-1.125 * var(--thick));
-    width: calc(2.25 * var(--thick));
-    height: calc(27 * var(--thick));
+    border-left: 1px solid var(--rule);
   }
 
   i {
@@ -96,7 +86,7 @@
     width: calc(0.86 * var(--thick));
     height: calc(0.3 * var(--thick));
     border-radius: calc(3 * var(--u));
-    background: var(--coral);
+    background: var(--accent);
     translate: 0 -50%;
   }
 

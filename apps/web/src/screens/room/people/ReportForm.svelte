@@ -97,7 +97,7 @@
   }
 
   label:has(:focus-visible) {
-    outline: 2px solid var(--chosen-rim);
+    outline: 2px solid var(--chosen);
     outline-offset: 2px;
   }
 
@@ -134,7 +134,7 @@
   }
 
   textarea:focus {
-    box-shadow: inset 0 0 0 2px var(--chosen-rim);
+    box-shadow: inset 0 0 0 2px var(--chosen);
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) :is(form, p) {

@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { dailyText } from '../src/text/es';
 import { Member } from './member';
-import { openMenu } from './menu';
 import { solve } from './solver';
 import { expect, test } from './support';
 import type { Table } from './table';
@@ -19,7 +18,6 @@ const thisDay = () => {
 
 async function solveBefore(page: Page, days: number[]): Promise<void> {
   await page.goto('/');
-  await openMenu(page);
   await expect(daily(page, '')).toBeVisible();
   await page.evaluate((kept) => {
     localStorage.clear();
@@ -45,12 +43,11 @@ async function finish(table: Table): Promise<void> {
 test('everybody gets the same sudoku today and another one tomorrow', async ({ table, party }) => {
   const { page } = table;
   await page.goto('/');
-  await openMenu(page);
-  await page.getByRole('button', { name: 'Sudoku del día' }).click();
+  await daily(page, '').click();
+  await page.getByRole('button', { name: 'Jugar, Sudoku del día' }).click();
   await expect(page).toHaveURL('/diario');
-  await expect(page.getByRole('heading', { name: dailyText.dayName(thisDay()) })).toBeVisible();
-  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(table.cell(0)).toBeAttached();
+  await expect(page.getByRole('heading', { name: dailyText.dayName(thisDay()) })).toBeVisible();
   const board = await table.digits();
 
   expect(await open(await party.guest('Leo'))).toEqual(board);
@@ -102,7 +99,6 @@ test('solving it every day makes a streak that can be shared', async ({ table })
   expect(result).toContain('/diario');
 
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await openMenu(page);
   await expect(daily(page, ', resuelto, racha de 3 días')).toBeVisible();
 });
 
@@ -112,7 +108,6 @@ test('the streak follows the account to another device', async ({ party }) => {
   const today = thisDay();
   await solveBefore(phone.page, [today - 5, today - 2, today - 1]);
   await phone.page.reload();
-  await openMenu(phone.page);
   await expect(daily(phone.page, ', racha de 2 días')).toBeVisible();
 
   const member = await Member.signIn(phone.page, 'Ana');
@@ -120,10 +115,8 @@ test('the streak follows the account to another device', async ({ party }) => {
   await expect
     .poll(() => phone.page.evaluate(() => localStorage['sudoku.daily.pending']))
     .toBe('[]');
-  await openMenu(phone.page);
   await computer.page.context().addCookies(await phone.page.context().cookies());
   await computer.page.goto('/');
-  await openMenu(computer.page);
   await expect(daily(computer.page, ', racha de 2 días')).toBeVisible();
 
   await finish(computer);
@@ -142,7 +135,6 @@ test('each account sees only its own streak on a shared computer', async ({ page
   await solveBefore(page, [today - 3, today - 2, today - 1]);
   await Member.signIn(page, 'Ana');
   await page.reload();
-  await openMenu(page);
   await expect(daily(page, ', racha de 3 días')).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage['sudoku.daily.pending'])).toBe('[]');
 
@@ -151,7 +143,6 @@ test('each account sees only its own streak on a shared computer', async ({ page
   await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeVisible();
   await Member.signIn(page, 'Leo');
   await page.goto('/');
-  await openMenu(page);
   await expect(daily(page, '')).toBeVisible();
 });
 
@@ -161,12 +152,10 @@ test('a day solved without a connection reaches the account later', async ({ pag
   await page.route('**/api/daily', (route) => route.abort());
   await solveBefore(page, [today - 2, today - 1]);
   await page.reload();
-  await openMenu(page);
   await expect(daily(page, ', racha de 2 días')).toBeVisible();
   await page.unroute('**/api/daily');
   await page.reload();
   await expect.poll(() => page.evaluate(() => localStorage['sudoku.daily.pending'])).toBe('[]');
-  await openMenu(page);
   await expect(daily(page, ', racha de 2 días')).toBeVisible();
 });
 
@@ -177,7 +166,6 @@ test('a new one waits on the home screen after midnight', async ({ page }) => {
     Date.UTC(2026, 11, 25) / DAY,
   );
   await page.goto('/');
-  await openMenu(page);
   await expect(daily(page, ', resuelto')).toBeVisible();
   await page.clock.runFor('03:00');
   await expect(daily(page, '')).toBeVisible();
@@ -213,7 +201,6 @@ test('one missed day a month does not break the streak', async ({ page }) => {
     page.getByRole('button', { name: '15 de diciembre, salvado por el comodín' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await openMenu(page);
   await expect(daily(page, ', racha de 7 días')).toBeVisible();
 });
 
@@ -268,7 +255,7 @@ test('days that have not come yet cannot be played', async ({ page }) => {
   await expect(page.getByRole('button', { name: '19 de diciembre, sin resolver' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
   await page.goto('/diario/2026-12-19');
-  await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Niveles' })).toBeVisible();
 });
 
 test('once solved the daily leads to the calendar and its game can be seen again', async ({
@@ -278,8 +265,8 @@ test('once solved the daily leads to the calendar and its game can be seen again
   const { page } = table;
   await finish(table);
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await openMenu(page);
-  await page.getByRole('button', { name: 'Sudoku del día, resuelto' }).click();
+  await daily(page, ', resuelto').click();
+  await page.getByRole('button', { name: 'Jugar, Sudoku del día, resuelto' }).click();
   await expect(page).toHaveURL('/diario/calendario');
   await page.getByRole('button', { name: 'Ver el de hoy' }).click();
   await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeVisible();

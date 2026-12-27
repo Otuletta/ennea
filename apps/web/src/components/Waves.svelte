@@ -41,10 +41,10 @@
 
   span {
     position: absolute;
-    width: calc(0.9 * var(--b));
-    height: calc(0.9 * var(--b));
-    border-radius: calc(0.19 * var(--b));
-    background: var(--coral);
+    width: calc(0.974 * var(--b));
+    height: calc(0.974 * var(--b));
+    border-radius: calc(0.16 * var(--b));
+    background: var(--accent);
     opacity: 0;
     translate: -50% -50%;
     animation: pass ease-out;

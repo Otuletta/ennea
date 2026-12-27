@@ -12,7 +12,6 @@
   import { router } from '../../navigation/router.svelte';
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
-  import Entrance from '../../ropes/Entrance.svelte';
   import { text, weekText } from '../../text';
   import AccountGate from './AccountGate.svelte';
   import AddFriend from './AddFriend.svelte';
@@ -61,10 +60,6 @@
   <AccountGate advice={number ? text.linkNeedsAccount : text.friendsNeedAccount} />
 {:else}
   <Frame>
-    {#snippet picture()}
-      {#if isLonely}<div style:--lift={40}><Entrance /></div>{/if}
-    {/snippet}
-
     {#snippet corner()}
       {#if layout.isStacked && isResting}
         {#if !isLonely}<YourNumber />{/if}

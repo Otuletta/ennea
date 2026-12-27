@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Room } from '../../../room/room.svelte';
-  import { penOf } from '../../../ropes/colors';
+  import { penOf } from '../../../room/colors';
   import { text } from '../../../text';
   import ReactionFace from './ReactionFace.svelte';
 

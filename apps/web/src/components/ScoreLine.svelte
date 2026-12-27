@@ -7,19 +7,13 @@
   import { numeral, text } from '../text';
   import { land } from './transitions';
 
-  interface Props {
-    score: Score;
-    counting?: boolean;
-    isRecord?: boolean;
-    bare?: boolean;
-  }
-
-  let { score, counting = false, isRecord = false, bare = false }: Props = $props();
+  let { score, counting = false }: { score: Score; counting?: boolean } = $props();
 
   const total = new Tween(
     untrack(() => score.total),
     { easing: cubicOut },
   );
+  const streak = $derived(score.climb ? score.climb.taken / score.climb.needed : 1);
 
   $effect(() => {
     const duration = prefersReducedMotion.current ? 0 : counting ? 500 : 1_400;
@@ -27,40 +21,72 @@
   });
 </script>
 
-<div class="score" role="img" aria-label={text.score(score, counting, isRecord)}>
-  {numeral(Math.round(total.current))}
-  {#if !bare}{text.pointsUnit(score.total)}{/if}
+<div class="score" role="img" aria-label={text.score(score, counting, false)}>
+  <b>{numeral(Math.round(total.current))}</b>
   {#if counting}
     {#key score.multiplier}<em in:land>×{score.multiplier}</em>{/key}
-  {:else if isRecord}
-    <em in:land={{ delay: 1_300 }}>{text.record}</em>
+    <i><i style:width="{streak * 100}%"></i></i>
+  {:else}
+    {text.pointsUnit(score.total)}
   {/if}
 </div>
 
 <style>
   .score {
     display: flex;
-    gap: 0.3em;
-    font-size: max(14px, calc(22 * var(--u)));
+    align-items: center;
+    gap: 0.45em;
+    font-size: max(15px, calc(26 * var(--u)));
     font-variant-numeric: tabular-nums;
-    line-height: 1.4;
+    line-height: 1.3;
     white-space: nowrap;
+  }
+
+  b {
+    font-weight: 650;
   }
 
   em {
     font-style: normal;
-    color: var(--mine);
+    font-weight: 650;
+    color: var(--streak);
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) .score {
-    font-size: max(14px, calc(18 * var(--u)));
+  .score > i {
+    display: block;
+    width: calc(96 * var(--u));
+    height: calc(6 * var(--u));
+    margin-left: calc(4 * var(--u));
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--rule);
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright']) .clock) .score {
-    font-size: max(13px, calc(16 * var(--u)));
+  i > i {
+    display: block;
+    height: 100%;
+    border-radius: 9px;
+    background: var(--accent);
+    transition: width 0.4s var(--glide);
   }
 
-  :global([data-layout~='turned']) .score {
-    font-size: max(13px, calc(16 * var(--u)));
+  :global(:is([data-layout='tall'], [data-layout~='phone'])) {
+    .score {
+      font-size: max(14px, calc(17 * var(--u)));
+    }
+
+    .score > i {
+      width: calc(62 * var(--u));
+      height: calc(5 * var(--u));
+      margin: 0;
+    }
+  }
+
+  :global([data-layout='tall']) .score {
+    font-size: calc(20 * var(--u));
+  }
+
+  :global([data-layout~='turned']) .score > i {
+    width: calc(44 * var(--u));
   }
 </style>

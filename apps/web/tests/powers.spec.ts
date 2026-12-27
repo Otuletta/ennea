@@ -4,6 +4,7 @@ import type { Boost, ContestView, HandView, RoomEvent, Trouble } from '@sudoku/m
 
 import { BOOSTS, HAZARDS } from '../src/text/es';
 import type { Guest, Party } from './party';
+import { solve } from './solver';
 import { expect, test } from './support';
 import { Wire } from './wire';
 
@@ -22,7 +23,7 @@ const names = (descriptions: Record<string, { name: string }>) =>
   );
 
 const slotOf = (page: Page) => page.getByRole('button', { name: /^(Poder,|Usar )/ });
-const statusOf = (page: Page, status: RegExp) => page.locator('.counts').getByText(status);
+const statusOf = (page: Page, status: RegExp) => page.locator('.status').getByText(status);
 const newsOf = (page: Page) => page.locator('.herald');
 
 async function rehearse(party: Party): Promise<{ guest: Guest; wire: Wire; open: number[] }> {
@@ -40,10 +41,11 @@ function handOf({ powers }: ContestView): HandView {
 test('whoever opens the room chooses whether there are powers', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'beginner', ['Ana', 'Leo'], { powers: true });
   await expect(leo!.option('Modo', 'Carrera')).toBeDisabled();
-  await ana!.pick('Poderes', 'Sin poderes');
-  await expect(leo!.option('Poderes', 'Sin poderes')).toBeDisabled();
-  await ana!.pick('Poderes', 'Con poderes');
-  await expect(leo!.option('Poderes', 'Con poderes')).toBeVisible();
+  await expect(leo!.powers).toBeDisabled();
+  await ana!.powers.click();
+  await expect(leo!.powers).not.toBeChecked();
+  await ana!.powers.click();
+  await expect(leo!.powers).toBeChecked();
 
   await leo!.press('Estoy listo');
   await ana!.press('Empezar');
@@ -59,8 +61,7 @@ test('whoever opens the room chooses whether there are powers', async ({ party }
 test('everybody can read what the powers do before starting', async ({ party }) => {
   const [ana, leo] = await party.gather('race', 'beginner', ['Ana', 'Leo'], { powers: true });
   const details = [...Object.values(HAZARDS), ...Object.values(BOOSTS)].map(({ detail }) => detail);
-  await leo!.option('Poderes', 'Con poderes').click();
-  await ana!.option('Poderes', 'Con poderes').click();
+  await leo!.press('Ver los poderes');
   await ana!.press('Ver los poderes');
   for (const { page } of [ana!, leo!]) {
     const guide = page.getByRole('dialog', { name: 'Poderes' });
@@ -144,20 +145,22 @@ test('every punishment is told and shown where it happens', async ({ party }) =>
 test('a locked block takes no digits and darkness hides what is complete', async ({ party }) => {
   const { guest, wire, open } = await rehearse(party);
   const { page } = guest;
-  const cell = open[0]!;
+  const solution = solve(await guest.digits());
+  for (const one of open.filter((cell) => solution[cell] === 1)) await guest.place(one, 1);
+  const cell = open.find((cell) => solution[cell] !== 1)!;
   const block = Math.floor(cell / 27) * 3 + Math.floor((cell % 9) / 3);
   const until = Date.now() + NEXT;
+
+  const keys = page.getByRole('group', { name: 'Números' }).getByRole('button');
+  await expect(keys.first()).toHaveAccessibleName('1, completo');
+  wire.stage((contest) => (handOf(contest).trouble = { type: 'blackout', until }));
+  await expect(keys.first()).toHaveAccessibleName('1');
 
   wire.stage((contest) => (handOf(contest).trouble = { type: 'lock', block, until }));
   await expect(guest.cell(cell)).toHaveAccessibleName(/cerrada$/);
   await guest.place(cell, 5);
   await page.waitForTimeout(300);
   await expect(guest.cell(cell)).toHaveAccessibleName(/vacía, cerrada$/);
-
-  const keys = page.getByRole('group', { name: 'Números' }).getByRole('button');
-  await expect(keys.first()).toHaveAccessibleName(/^1, faltan? /);
-  wire.stage((contest) => (handOf(contest).trouble = { type: 'blackout', until }));
-  await expect(keys.first()).toHaveAccessibleName('1');
 });
 
 test('every power leaves its trace on the screen', async ({ party }) => {

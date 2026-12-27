@@ -17,6 +17,7 @@
 
 <style>
   .side {
+    --part: side;
     --fade: calc(40 * var(--u));
 
     position: absolute;

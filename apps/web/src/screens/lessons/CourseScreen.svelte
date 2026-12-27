@@ -22,7 +22,7 @@
 </script>
 
 <Frame>
-  {#snippet picture()}<CoursePath bind:lesson />{/snippet}
+  <CoursePath bind:lesson />
 
   <div class="course">
     <header>

@@ -1,5 +1,4 @@
 import { Member, signInByEmail } from './member';
-import { openMenu } from './menu';
 import type { Guest, Party } from './party';
 import { expect, test } from './support';
 
@@ -29,15 +28,14 @@ test('two people become friends with a number and meet in a room', async ({ part
   await expect(leo.page.getByRole('button', { name: /^Ana\s+Pendiente/ })).toBeVisible();
 
   await ana.lookAgain();
-  await openMenu(ana.page);
-  await ana.page.getByRole('button', { name: 'Amigos 1 solicitud' }).click();
+  await ana.page.getByRole('button', { name: 'Amigos, 1 solicitud' }).click();
   await ana.page.getByRole('button', { name: 'Aceptar a Leo' }).click();
   await expect(ana.page.getByText('Leo ya está entre tus amigos.')).toBeVisible();
 
   await ana.page.getByRole('button', { name: 'Inicio' }).click();
   await ana.page.getByRole('button', { name: 'Online' }).click();
   await ana.page.getByRole('button', { name: /^Crear sala/ }).click();
-  await ana.page.getByRole('button', { name: 'Invitar', exact: true }).click();
+  await ana.page.getByRole('button', { name: /^Invitar,/ }).click();
   await ana.page.getByRole('button', { name: 'Invitar a Leo' }).click();
   await expect(ana.page.getByText('Invitación enviada')).toBeVisible();
 
@@ -83,7 +81,7 @@ test('an invited friend can say no, and be removed after asking', async ({ party
   await leo.lookAgain();
   await leo.page.getByRole('button', { name: 'Ahora no' }).click();
   await expect(leo.page.getByText('Ana te invita a su sala')).toBeHidden();
-  await ana.page.getByRole('button', { name: 'Invitar', exact: true }).click();
+  await ana.page.getByRole('button', { name: /^Invitar,/ }).click();
   await expect(ana.page.getByRole('button', { name: 'Invitar a Leo' })).toBeVisible(LOOK);
 
   await ana.page.getByRole('button', { name: 'Salir de la sala' }).click();

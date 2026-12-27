@@ -1,10 +1,12 @@
 <script lang="ts">
   import { CENTER, DIGITS, columnOf, distance, rowOf, shiftOf } from '../play/cells';
   import type { Play } from '../play/play.svelte';
+  import Aim from './Aim.svelte';
   import { dissolve, land } from './transitions';
 
   const ENTRANCE = 900;
   const ENTRANCE_STEP = 70;
+  const RIPPLE_STEP = 16;
 
   interface Props {
     play: Play;
@@ -41,6 +43,10 @@
     return () => clearTimeout(timer);
   });
 
+  const isHollow = $derived(
+    aimed !== null && (play.washOf(aimed) !== null || play.wrong.includes(aimed)),
+  );
+
   function delayOf(cell: number): number {
     return entering ? distance(cell, CENTER) * ENTRANCE_STEP : 0;
   }
@@ -62,6 +68,7 @@
       style:--wash={play.washOf(cell)}
       style:left="{shiftOf(columnOf(cell))}%"
       style:top="{shiftOf(rowOf(cell))}%"
+      style:--near="{Math.round(distance(cell, play.selected) * RIPPLE_STEP)}ms"
       style:--after="{won ? Math.round(distance(cell, lastPlaced) * 70) : 0}ms"
     >
       {#if square.kind === 'notes' && !isBlank}
@@ -102,16 +109,19 @@
       {/if}
     </div>
   {/each}
+  <Aim cell={aimed} {isHollow} />
 </div>
 
 <style>
   .digits {
+    isolation: isolate;
     position: absolute;
     inset: 0;
     display: grid;
     grid-template: repeat(9, 1fr) / repeat(9, 1fr);
     place-items: center;
-    font-size: calc(0.6 * var(--b));
+    font-family: var(--figures);
+    font-size: calc(0.66 * var(--b));
     line-height: 1;
   }
 
@@ -119,10 +129,10 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 90%;
-    height: 90%;
-    border-radius: calc(0.19 * var(--b));
-    background: var(--wash, var(--cell));
+    width: 97.4%;
+    height: 97.4%;
+    border-radius: calc(0.16 * var(--b));
+    background: var(--wash, none);
     transition:
       background 0.2s ease,
       box-shadow 0.2s ease,
@@ -130,24 +140,21 @@
   }
 
   .square > * {
+    z-index: 2;
     grid-area: 1 / 1;
   }
 
   .match {
     background: var(--wash, var(--same));
+    transition-delay: var(--near);
+  }
+
+  .match .digit:not(.mine) {
+    color: var(--same-ink);
   }
 
   .match[style*='--wash'] {
-    box-shadow: inset 0 0 0 calc(0.045 * var(--b)) var(--ink);
-  }
-
-  .aimed {
-    background: var(--wash, var(--chosen));
-    box-shadow: inset 0 0 0 calc((0.034 + 0.02 * var(--focus, 0)) * var(--b)) var(--chosen-rim);
-  }
-
-  .aimed[style*='--wash'] {
-    box-shadow: inset 0 0 0 calc(0.07 * var(--b)) var(--ink);
+    box-shadow: inset 0 0 0 max(1.5px, calc(0.05 * var(--b))) var(--fill);
   }
 
   .aside {
@@ -155,19 +162,26 @@
   }
 
   .digit {
-    transition: color 0.3s ease var(--after);
+    position: relative;
+    transition: color 0.25s ease var(--after);
   }
 
   .mine {
     color: var(--by, var(--mine));
   }
 
-  .square[style*='--wash'] .mine {
-    color: inherit;
+  .aimed:not([style*='--wash']) .digit:not(.wrong) {
+    color: var(--chosen-ink);
+  }
+
+  .square:has(> .wrong) {
+    background: var(--mistake);
   }
 
   .digit.wrong {
     color: var(--wrong);
+    text-decoration: line-through;
+    text-decoration-thickness: 0.07em;
   }
 
   .notes {
@@ -176,7 +190,10 @@
     display: grid;
     grid-template: repeat(3, 1fr) / repeat(3, 1fr);
     place-items: center;
-    font-size: max(9px, calc(0.255 * var(--b)));
+    font-family: 'DM Sans Variable', sans-serif;
+    font-size: max(10.5px, calc(0.26 * var(--b)));
+    color: var(--soft);
+    transition: color 0.25s ease;
   }
 
   .notes span {
@@ -201,6 +218,10 @@
   .notes .noted.twin {
     background: var(--same);
     opacity: 1;
+  }
+
+  .aimed .notes {
+    color: var(--chosen-ink);
   }
 
   .aimed .notes .noted.twin {

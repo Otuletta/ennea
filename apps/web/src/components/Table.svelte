@@ -2,443 +2,504 @@
   import type { Snippet } from 'svelte';
 
   import { layout } from '../layout/layout.svelte';
-  import Mark, { type Exit } from './Mark.svelte';
+  import Bar from './Bar.svelte';
+  import ThemeButton from './ThemeButton.svelte';
+  import { rise } from './transitions';
 
   interface Props {
-    exit?: Exit;
     corner?: Snippet;
-    figures?: Snippet;
-    rope?: Snippet;
+    title?: Snippet;
     time?: Snippet;
     score?: Snippet;
     status?: Snippet;
-    rail?: Snippet;
+    rivals?: Snippet;
+    pacer?: Snippet;
+    task?: Snippet;
     board: Snippet;
-    low?: Snippet;
+    keys?: Snippet;
+    tools?: Snippet;
     panel?: Snippet;
     message?: Snippet;
-    backdrop?: Snippet;
+    review?: Snippet;
     news?: Snippet;
   }
 
   let {
-    exit,
     corner,
-    figures,
-    rope,
+    title,
     time,
     score,
     status,
-    rail,
+    rivals,
+    pacer,
+    task,
     board,
-    low,
+    keys,
+    tools,
     panel,
     message,
-    backdrop,
+    review,
     news,
   }: Props = $props();
 
-  const isNarrow = $derived(layout.isPhone || layout.isTall);
+  const isWide = $derived(layout.name === 'wide');
+  const others = $derived(rivals ?? pacer ?? task);
+  const guide = $derived(rivals ? undefined : (message ?? review));
+  const aside = $derived(isWide ? (panel ?? guide ?? rivals ?? tools) : undefined);
+  const kind = $derived(panel ? 'panel' : guide ? 'guide' : 'usual');
+  const isRoomy = $derived(panel !== undefined || guide !== undefined);
+  const middle = $derived.by(() => {
+    if (!isWide) return layout.isTurned ? others : undefined;
+    return rivals ? (message ?? tools) : (pacer ?? task);
+  });
 </script>
 
-<main class={{ shared: rail, telling: message, plain: !rope }}>
-  {#if backdrop}<div class="backdrop">{@render backdrop()}</div>{/if}
-  <div class="table">
-    <header>
-      <Mark {exit} />
-      {#if layout.isStacked}
-        <div class="clock">
-          {@render time?.()}
-          {#if rail}{@render score?.()}{/if}
+<main
+  class={{
+    shared: rivals,
+    paced: pacer,
+    tasked: task,
+    telling: message,
+    reviewing: review,
+  }}
+>
+  <Bar>
+    {@render corner?.()}
+    {#if !layout.isTurned}<ThemeButton />{/if}
+  </Bar>
+
+  <div class="figures">
+    <div class="title">{@render title?.()}</div>
+    {#if middle}<div class="middle">{@render middle()}</div>{/if}
+    {#if news && !layout.isStacked}<div class="news">{@render news()}</div>{/if}
+    <div class="time">{@render time?.()}</div>
+    <div class="score">{@render score?.()}</div>
+    <div class="status">{@render status?.()}</div>
+  </div>
+
+  {#if others && layout.isStacked}
+    <div class="strip">
+      {@render others()}
+      {#if news}<div class="news">{@render news()}</div>{/if}
+    </div>
+  {/if}
+
+  <div class="place"><div class="square">{@render board()}</div></div>
+
+  {#if isWide}
+    <div class="low">{@render keys?.()}</div>
+    {#if aside}<div class={['side', { roomy: isRoomy }]}>
+        {#key kind}<div class="pane" in:rise={{ duration: 300 }}>{@render aside()}</div>{/key}
+      </div>{/if}
+  {:else}
+    <div class="low">
+      {#if message}
+        {@render message()}
+      {:else if review}
+        {@render review()}
+      {:else}
+        <div class="controls" in:rise={{ duration: 300, distance: 10 }}>
+          {@render keys?.()}
+          {@render tools?.()}
         </div>
       {/if}
-      <div class="corner">{@render corner?.()}</div>
-    </header>
-
-    {#if panel}<div class="panel">{@render panel()}</div>{/if}
-    {#if !panel || layout.isTurned}
-      <div class="figures">
-        {@render figures?.()}
-        {#if rope}<div class="rope">{@render rope()}</div>{/if}
-        {#if rail && layout.isStacked}
-          <div class="others">{@render status?.()}{@render rail()}</div>
-        {:else}
-          <div class="counts">
-            {#if !layout.isStacked}{@render time?.()}{/if}
-            {@render score?.()}
-            {@render status?.()}
-            {#if isNarrow}{@render rail?.()}{/if}
-          </div>
-        {/if}
-        {#if news && isNarrow}<div class="news">{@render news()}</div>{/if}
-      </div>
-    {/if}
-
-    <div class="place">
-      <div class="square">{@render board()}</div>
-      {#if news && !isNarrow}<div class="news">{@render news()}</div>{/if}
     </div>
-    {#if !panel}<div class="low">{@render (message ?? low)?.()}</div>{/if}
-    {#if rail && !isNarrow}<div class="rail">{@render rail()}</div>{/if}
-  </div>
+  {/if}
 </main>
 
 <style>
   main {
-    --board: calc(756 * var(--u));
-    --panel: calc(440 * var(--u));
+    --board: calc(620 * var(--u));
+    --b: calc(var(--board) / 9);
 
     position: relative;
+    width: min(100vw, calc(1440 * var(--u)));
     height: 100dvh;
-    overflow: clip;
+    margin: 0 auto;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
 
-  .shared {
-    --board: calc(680 * var(--u));
-    --panel: calc(336 * var(--u));
-  }
-
-  .backdrop {
+  .figures,
+  .place,
+  .low,
+  .side {
     position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .table {
-    position: absolute;
-    top: calc(50% - var(--board) / 2);
-    left: calc(50% - 640 * var(--u));
-    display: grid;
-    grid-template:
-      'head place rail' auto
-      'figures place rail' minmax(0, 1fr)
-      'low place rail' auto / var(--panel) var(--board) auto;
-    justify-content: space-between;
-    width: calc(1280 * var(--u));
-    height: var(--board);
-  }
-
-  header {
-    display: flex;
-    grid-area: head;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .corner {
-    --part: corner;
-
-    display: flex;
-    margin-right: calc(-14 * var(--u));
+    top: calc(50% - 344 * var(--u));
   }
 
   .figures {
     --part: figures;
 
-    position: relative;
-    grid-area: figures;
-    min-height: 0;
-  }
-
-  .rope {
-    --gap: calc(50vw - 640 * var(--u) - 176 * var(--u));
-
-    position: absolute;
-    top: 50%;
-    left: calc(-176 * var(--u));
-    height: calc(300 * var(--u));
-    translate: 0 -50%;
-    mask-image: linear-gradient(to right, transparent, #000 clamp(0px, var(--gap), 130 * var(--u)));
-  }
-
-  .rope,
-  .counts,
-  .others {
-    transition: opacity 0.3s ease;
-  }
-
-  .figures:has(:global([data-news])) > :is(.rope, .others) {
-    opacity: 0;
-  }
-
-  .rope > :global(*) {
-    height: 100%;
-  }
-
-  .shared .rope {
-    left: calc(-150 * var(--u));
-    height: calc(226 * var(--u));
-    mask-image: linear-gradient(to right, transparent, #000 20%);
-  }
-
-  .counts {
-    position: absolute;
-    top: 50%;
-    right: 0;
+    left: calc(56 * var(--u));
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: calc(4 * var(--u));
-    translate: 0 -50%;
+    width: calc(326 * var(--u));
+    height: var(--board);
   }
 
-  .shared.plain .counts {
-    right: auto;
-    left: 0;
-    align-items: flex-start;
+  .title {
+    margin-bottom: auto;
   }
 
-  .panel {
-    --part: panel;
-
-    grid-row: 2 / 4;
-    grid-column: 1;
+  .middle {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    justify-content: center;
     min-height: 0;
-    padding-top: calc(28 * var(--u));
+    margin: calc(16 * var(--u)) 0 auto;
+  }
+
+  .news {
+    display: grid;
+    align-items: center;
+    height: 0;
+  }
+
+  .news > :global(*) {
+    translate: 0 calc(-28 * var(--u));
+  }
+
+  .score {
+    margin-top: calc(20 * var(--u));
+  }
+
+  .status {
+    margin-top: calc(12 * var(--u));
+  }
+
+  :is(.title, .time, .score, .status):empty {
+    display: none;
   }
 
   .place {
     --part: place;
 
-    position: relative;
-    grid-area: place;
-    display: grid;
-    place-items: center;
+    left: calc(50% - var(--board) / 2);
   }
 
   .square {
-    --b: calc(var(--board) / 9);
-
     position: relative;
     width: var(--board);
     height: var(--board);
   }
 
-  .news {
-    position: absolute;
-    top: calc(100% + 42 * var(--u));
-    left: 50%;
-    width: max-content;
-    max-width: 100%;
-    pointer-events: none;
-    translate: -50%;
-  }
-
   .low {
     --part: low;
 
-    position: relative;
-    display: grid;
-    grid-area: low;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: end;
-    min-height: calc(384 * var(--u));
+    top: calc(50% + 294 * var(--u));
+    left: calc(50% - 330 * var(--u));
+    width: calc(660 * var(--u));
+    height: calc(138 * var(--u));
   }
 
-  .rail {
-    --part: rail;
+  .side {
+    --part: side;
 
-    position: relative;
-    grid-area: rail;
-    width: calc(156 * var(--u));
+    right: calc(44 * var(--u));
+    width: calc(264 * var(--u));
+    height: var(--board);
+  }
+
+  .pane {
+    height: 100%;
+  }
+
+  .roomy .pane {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .roomy {
+    width: calc(330 * var(--u));
+    height: calc(752 * var(--u));
+    overflow-y: auto;
+    scrollbar-width: none;
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    .shared {
-      --kept: 366;
-    }
-
-    .figures {
-      container-type: size;
-    }
-
-    .figures:has(:global(.watched)) {
-      z-index: 1;
-    }
-
-    @container (height < 48px) {
-      .counts {
-        display: none;
-      }
-    }
-
     main {
       --board: min(
-        calc(100vw - 20 * var(--u)),
-        calc(100dvh - var(--top) - var(--bottom) - var(--kept, 350) * var(--u))
+        calc(100vw - 24 * var(--u)),
+        calc(100dvh - env(safe-area-inset-top) - var(--foot) - var(--kept) * var(--u))
       );
-      --panel: calc(100vw - 20 * var(--u));
-    }
+      --foot: max(env(safe-area-inset-bottom), calc(12 * var(--u)));
+      --lowest: 164;
+      --kept: 328;
 
-    .table {
-      top: var(--top);
-      right: calc(10 * var(--u));
-      bottom: var(--bottom);
-      left: calc(10 * var(--u));
-      grid-template:
-        'head' auto
-        'place' auto
-        'figures' minmax(0, 1fr)
-        'low' auto / minmax(0, 1fr);
-      width: auto;
-      height: auto;
-    }
-
-    header {
-      margin-bottom: calc(8 * var(--u));
-      padding: 0 calc(4 * var(--u));
-    }
-
-    .clock {
-      position: absolute;
-      left: 50%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      translate: -50%;
+      width: 100vw;
+      padding: env(safe-area-inset-top) 0 var(--foot);
     }
 
-    .clock {
-      transition: opacity 0.25s ease;
+    .shared {
+      --lowest: 146;
+      --kept: 364;
     }
 
-    &:has(:global([data-said='true'] > *)) .clock {
+    .paced {
+      --kept: 392;
+    }
+
+    .tasked {
+      --kept: 400;
+      --task: max(52px, calc(62 * var(--u)));
+    }
+
+    .reviewing {
+      --lowest: 250;
+      --kept: 404;
+    }
+
+    main > :global(header) {
+      width: 100%;
+    }
+
+    .figures,
+    .place,
+    .low,
+    .strip {
+      position: relative;
+      inset: auto;
+      flex: none;
+      width: var(--board);
+      height: auto;
+    }
+
+    .figures {
+      display: grid;
+      grid-template:
+        'title time' auto
+        'score status' minmax(max(20px, calc(24 * var(--u))), auto) / minmax(0, 1fr) auto;
+      gap: calc(4 * var(--u)) calc(12 * var(--u));
+      align-items: center;
+      padding: 0 calc(4 * var(--u));
+    }
+
+    .title {
+      min-width: 0;
+      margin: 0;
+    }
+
+    .title,
+    .score {
+      justify-self: start;
+    }
+
+    .time,
+    .status {
+      justify-self: end;
+    }
+
+    .score,
+    .status {
+      margin: 0;
+    }
+
+    .strip,
+    .place,
+    .low {
+      margin-top: auto;
+    }
+
+    .strip {
+      height: calc(60 * var(--u));
+    }
+
+    .tasked .strip {
+      order: 1;
+      height: var(--task);
+      margin-top: calc(10 * var(--u));
+    }
+
+    .tasked .low {
+      order: 2;
+    }
+
+    .strip > :global(*) {
+      transition: opacity 0.3s ease;
+    }
+
+    .strip:has(:global([data-news])) > :global(:not(.news)) {
       opacity: 0;
     }
 
-    .corner {
-      margin-right: calc(-8 * var(--u));
-    }
-
-    .rope,
-    .shared .rope {
-      left: calc(-10 * var(--u));
-      height: min(100%, calc(158 * var(--u)));
-      translate: -31% -50%;
-      mask-image: none;
-    }
-
-    .shared .rope {
-      height: min(100%, calc(118 * var(--u)));
-    }
-
-    .counts {
-      right: calc(6 * var(--u));
-      gap: 0;
-    }
-
-    .others {
+    .news {
       position: absolute;
-      inset: 0 calc(6 * var(--u)) 0 0;
+      inset: 0;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .news > :global(*) {
+      translate: none;
+    }
+
+    .low,
+    .controls {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      gap: calc(4 * var(--u));
-      container-type: size;
+      justify-content: space-between;
+      gap: min(calc(26 * var(--u)), 2.4dvh);
     }
 
-    .panel {
-      grid-row: 3 / 5;
-      padding: calc(12 * var(--u)) calc(8 * var(--u)) 0;
+    .controls {
+      flex: 1;
     }
 
     .low {
-      min-height: calc(202 * var(--u));
+      width: calc(100vw - 16 * var(--u));
+      max-width: calc(var(--board) + 24 * var(--u));
+      min-height: calc(var(--lowest) * var(--u));
     }
 
-    .news {
-      top: 50%;
-      width: 100%;
-      max-width: none;
-      translate: -50% -50%;
-    }
-
-    .telling :is(.counts, .others) {
-      display: none;
+    :is(.shared, .telling, .reviewing) .low {
+      width: var(--board);
     }
 
     .telling .low {
-      padding: 0 calc(8 * var(--u));
+      justify-content: flex-end;
+      height: calc(var(--lowest) * var(--u));
     }
+
+    .tasked.telling .strip {
+      display: none;
+    }
+
+    .tasked.telling .low {
+      height: calc((var(--lowest) + 10) * var(--u) + var(--task));
+    }
+  }
+
+  :global([data-layout~='upright']) {
+    .low {
+      max-width: none;
+    }
+
+    :is(.shared, .telling, .reviewing) .low {
+      width: calc(100vw - 24 * var(--u));
+    }
+  }
+
+  :global([data-layout='tall']) main {
+    --lowest: 176;
+    --kept: 384;
+  }
+
+  :global([data-layout='tall']) main > :global(header) {
+    width: calc(var(--board) + 24 * var(--u));
+  }
+
+  :global([data-layout='tall']) main:is(.shared, .paced, .tasked) {
+    --kept: 450;
   }
 
   :global([data-layout~='turned']) {
     main {
-      --board: calc(340 * var(--u));
-      --panel: calc(170 * var(--u));
+      --board: calc(350 * var(--u));
+
+      display: grid;
+      grid-template:
+        'bar place low' auto
+        'figures place low' minmax(0, 1fr) / calc(184 * var(--u)) var(--board) calc(196 * var(--u));
+      gap: calc(6 * var(--u)) calc(22 * var(--u));
+      align-content: center;
+      justify-content: center;
+      width: auto;
+      padding: calc(20 * var(--u)) env(safe-area-inset-right) calc(20 * var(--u))
+        env(safe-area-inset-left);
     }
 
-    .table {
-      top: calc(50% - 179 * var(--u));
-      left: calc(50% - 372 * var(--u));
-      grid-template:
-        'head place low' auto
-        'figures place low' minmax(0, 1fr) / var(--panel) var(--board) calc(181 * var(--u));
-      align-items: center;
-      width: calc(744 * var(--u));
-      height: calc(358 * var(--u));
+    main > :global(header) {
+      grid-area: bar;
+      justify-content: flex-start;
+      height: max(40px, calc(44 * var(--u)));
+      margin-left: calc(-10 * var(--u));
+      padding: 0;
+    }
+
+    main > :global(header .mark) {
+      display: none;
     }
 
     .figures,
+    .place,
     .low {
-      align-self: stretch;
-    }
-
-    .corner {
-      margin-right: calc(-8 * var(--u));
-    }
-
-    .rope {
-      --gap: calc(50vw - 372 * var(--u));
-
-      top: calc(8 * var(--u));
-      left: calc(-1 * var(--gap));
-      height: calc(150 * var(--u));
-      translate: none;
-      mask-image: none;
-    }
-
-    .shared .rope {
-      top: 0;
-      left: calc(-1 * var(--gap));
-      height: calc(118 * var(--u));
-      mask-image: none;
-    }
-
-    .counts {
-      top: auto;
-      right: auto;
-      bottom: 0;
-      left: 0;
-      align-items: flex-start;
-      gap: calc(2 * var(--u));
-      translate: none;
-    }
-
-    .figures:has(:global([data-news])) .counts {
-      opacity: 0;
-    }
-
-    .news {
-      width: 100%;
-      max-width: none;
-      top: 50%;
-      translate: -50% -50%;
-    }
-
-    .low {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: auto;
       min-height: 0;
+    }
+
+    .figures {
+      grid-area: figures;
       contain: size;
     }
 
-    .panel {
+    .middle {
+      flex: 1 1 0;
+      margin: calc(8 * var(--u)) 0;
+    }
+
+    .title {
+      margin: 0;
+    }
+
+    .title:last-of-type,
+    .figures:not(:has(.middle)) .title {
+      margin-bottom: auto;
+    }
+
+    .figures:has(:global([data-news])) .middle {
+      visibility: hidden;
+    }
+
+    .news {
+      position: absolute;
+      inset: calc(44 * var(--u)) 0 calc(96 * var(--u));
+      height: auto;
+    }
+
+    .news > :global(*) {
+      translate: none;
+    }
+
+    .score {
+      margin-top: calc(6 * var(--u));
+    }
+
+    .status {
+      margin-top: calc(2 * var(--u));
+    }
+
+    .place {
+      grid-area: place;
+      align-self: center;
+    }
+
+    .low {
       grid-area: low;
-      align-self: stretch;
-      padding: 0;
+      display: flex;
+      flex-direction: column;
+      contain: size;
+    }
+
+    .controls {
+      display: flex;
+      flex: 1;
+      flex-direction: column-reverse;
+      gap: calc(8 * var(--u));
+      min-height: 0;
+    }
+
+    :is(.telling, .reviewing) .low {
+      overflow-y: auto;
+      scrollbar-width: none;
     }
   }
 </style>

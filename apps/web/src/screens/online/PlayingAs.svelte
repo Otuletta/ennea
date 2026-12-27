@@ -48,7 +48,7 @@
   }
 
   input:focus {
-    box-shadow: inset 0 0 0 2px var(--chosen-rim);
+    box-shadow: inset 0 0 0 2px var(--chosen);
   }
 
   :global(:is([data-layout='tall'], [data-layout~='phone'])) label {

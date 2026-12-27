@@ -76,7 +76,7 @@
   }
 
   button:disabled {
-    color: var(--faint);
+    color: var(--soft);
   }
 
   .days span {
@@ -98,7 +98,7 @@
   }
 
   .forgiven span {
-    box-shadow: inset 0 0 0 max(1.5px, calc(3 * var(--u))) var(--chosen-rim);
+    box-shadow: inset 0 0 0 max(1.5px, calc(3 * var(--u))) var(--chosen);
   }
 
   .today span {

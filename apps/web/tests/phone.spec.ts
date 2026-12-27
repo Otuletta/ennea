@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { chosenLevel } from './menu';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { expect, test } from './support';
 
@@ -89,18 +90,18 @@ test('the edge that tints the browser bar follows the theme and the sheet', asyn
       return getComputedStyle(strip).backgroundColor;
     });
   await page.goto('/ajustes');
-  await expect.poll(edge).toBe('rgb(213, 225, 232)');
+  await expect.poll(edge).toBe('rgb(219, 225, 233)');
   await page.getByRole('radio', { name: 'Oscuro' }).tap();
-  await expect.poll(edge).toBe('rgb(31, 41, 49)');
+  await expect.poll(edge).toBe('rgb(15, 19, 24)');
 
   await page.getByRole('button', { name: /^Límite de fallos/ }).tap();
-  await expect.poll(edge).toBe('rgb(42, 55, 65)');
+  await expect.poll(edge).toBe('rgb(38, 48, 60)');
   await page.keyboard.press('Escape');
-  await expect.poll(edge).toBe('rgb(31, 41, 49)');
+  await expect.poll(edge).toBe('rgb(15, 19, 24)');
 });
 
 test('a swipe goes to the next level and round to the first one', async ({ page }) => {
-  const chosen = page.getByRole('heading', { level: 1 });
+  const chosen = chosenLevel(page);
   const swipe = (distance: number) =>
     page.locator('main').evaluate((surface, distance) => {
       const touch = { pointerType: 'touch', isPrimary: true, bubbles: true };
@@ -162,7 +163,7 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   });
   await ana.page.goto('/online');
   await ana.press(/^Crear sala/);
-  await ana.press('Invitar');
+  await ana.press(/^Invitar,/);
   await ana.press('Compartir enlace');
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);
   await ana.page.keyboard.press('Escape');
@@ -175,10 +176,11 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   await sheet.getByRole('radio', { name: /^Duelo/ }).click();
   await expect(sheet).toBeHidden();
   await ana.pick('Nivel', 'Difícil');
-  await ana.pick('Poderes', 'Sin poderes');
+  await ana.powers.click();
   await expect(leo.option('Modo', 'Duelo')).toBeDisabled();
   await expect(leo.option('Nivel', 'Difícil')).toBeDisabled();
-  await expect(leo.option('Poderes', 'Sin poderes')).toBeDisabled();
+  await expect(leo.powers).not.toBeChecked();
+  await expect(leo.powers).toBeDisabled();
 });
 
 test.describe('in a match', () => {

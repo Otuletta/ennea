@@ -30,10 +30,7 @@
 <style>
   dl {
     display: grid;
-    grid-template-rows: repeat(6, auto);
-    grid-auto-flow: column;
-    justify-content: start;
-    gap: calc(8 * var(--u)) calc(28 * var(--u));
+    gap: calc(8 * var(--u));
     margin: calc(16 * var(--u)) 0 0;
     font-size: max(13px, calc(20 * var(--u)));
     line-height: 1.3;
@@ -57,6 +54,7 @@
 
   :global([data-layout='tall']) dl {
     grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
     justify-content: space-between;
     gap: calc(4 * var(--u)) calc(20 * var(--u));
     margin-top: calc(8 * var(--u));

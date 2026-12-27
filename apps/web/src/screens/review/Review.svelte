@@ -72,7 +72,7 @@
     }
 
     .review:not(.lesson) {
-      height: calc(358 * var(--u));
+      height: 100%;
     }
 
     .moments,

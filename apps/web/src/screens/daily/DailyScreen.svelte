@@ -7,7 +7,7 @@
   import { router } from '../../navigation/router.svelte';
   import { transition } from '../../theme/transition';
   import SoloScreen from '../solo/SoloScreen.svelte';
-  import TodaysKnot from './TodaysKnot.svelte';
+  import Today from './Today.svelte';
 
   let { day }: { day?: number } = $props();
 
@@ -29,5 +29,5 @@
 {#if game}
   <SoloScreen {game} />
 {:else if isNew}
-  <TodaysKnot onplay={start} />
+  <Today onplay={start} />
 {/if}

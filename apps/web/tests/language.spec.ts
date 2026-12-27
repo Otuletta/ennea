@@ -78,6 +78,6 @@ test('a game goes on when the language changes in another tab', async ({
   await other.goto('/ajustes');
   await other.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /^\d+ cells left$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Level: Medium' })).toBeVisible();
   await expect(page).toHaveURL('/solo');
 });

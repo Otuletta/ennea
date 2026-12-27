@@ -29,7 +29,7 @@ export const rulesText: typeof es.rulesText = {
     keys: { title: 'With the keyboard' },
     end: {
       title: 'You know how to play',
-      body: 'Every correct digit loosens the knot of the game. The last one sets the rope free.',
+      body: 'Fill the board without repeating a digit. The last one wins the game.',
     },
   },
   help: (limit) => ({

@@ -9,14 +9,15 @@
   let { game }: { game: SessionGame } = $props();
 
   const isPlaying = $derived(game.phase === 'playing');
-  const hintLabel = $derived(game.hintsLeft === null ? text.hint : text.hintsLeft(game.hintsLeft));
 </script>
 
 <Tools>
   <ToolButton
     icon="hint"
     shortcut={SHORTCUTS.hint}
-    label={hintLabel}
+    label={text.hint}
+    name={game.hintsLeft === null ? text.hint : text.hintsLeft(game.hintsLeft)}
+    amount={game.hintsLeft ?? undefined}
     disabled={!isPlaying || !game.canHint}
     onclick={() => game.requestHint()}
   />
@@ -33,22 +34,19 @@
     icon="autoNotes"
     shortcut={SHORTCUTS.autoNotes}
     title={text.autoNotesTip}
-    label={text.autoNotesShort}
+    label={layout.name === 'wide' ? text.autoNotes : text.autoNotesShort}
     name={text.autoNotes}
     disabled={!isPlaying || !game.hasBlanks}
     onclick={() => game.fillNotes()}
   />
-  {#if !layout.isStacked}
-    <ToolButton
-      icon="erase"
-      shortcut={SHORTCUTS.erase}
-      label={text.erase}
-      disabled={!isPlaying || !game.canErase}
-      onclick={() => game.erase()}
-    />
-  {/if}
   <ToolButton
-    bare
+    icon="erase"
+    shortcut={SHORTCUTS.erase}
+    label={text.erase}
+    disabled={!isPlaying || !game.canErase}
+    onclick={() => game.erase()}
+  />
+  <ToolButton
     icon="undo"
     shortcut={SHORTCUTS.undo}
     label={text.undo}
@@ -56,7 +54,6 @@
     onclick={() => game.undo()}
   />
   <ToolButton
-    bare
     icon="redo"
     shortcut={SHORTCUTS.redo}
     label={text.redo}

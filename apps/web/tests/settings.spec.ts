@@ -23,7 +23,7 @@ test('the look, the language and the name stay as they were chosen', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
-test('the account is reached from the menu and from the settings', async ({ page }) => {
+test('the account is reached from the home screen and from the settings', async ({ page }) => {
   await page.goto('/');
   await openAccount(page);
   await expect(page).toHaveURL('/cuenta');

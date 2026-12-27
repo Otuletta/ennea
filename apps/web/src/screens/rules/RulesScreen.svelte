@@ -1,14 +1,15 @@
 <script lang="ts">
-  import EraseKey from '../../components/EraseKey.svelte';
   import Message from '../../components/Message.svelte';
   import Pill from '../../components/Pill.svelte';
   import PlayKeypad from '../../components/PlayKeypad.svelte';
+  import ToolButton from '../../components/ToolButton.svelte';
+  import Tools from '../../components/Tools.svelte';
   import { layout } from '../../layout/layout.svelte';
   import { RULES_STEPS, RulesGame } from '../../lessons/rules-game.svelte';
   import { router } from '../../navigation/router.svelte';
-  import { hasKeyboard, runKey } from '../../play/keyboard';
+  import { SHORTCUTS, hasKeyboard, runKey } from '../../play/keyboard';
   import { sessionCommand } from '../../play/session-keyboard';
-  import { startGame, unfinishedGame } from '../../solo/current-game.svelte';
+  import { playLevel } from '../../solo/current-game.svelte';
   import { chosenLimit } from '../../solo/preferences.svelte';
   import { courseText, rulesText, text } from '../../text';
   import LessonTable from '../lessons/LessonTable.svelte';
@@ -37,8 +38,7 @@
   });
 
   function play() {
-    if (unfinishedGame()) return router.go({ screen: 'home' });
-    startGame('beginner');
+    playLevel('beginner');
     router.go({ screen: 'solo' });
   }
 </script>
@@ -48,7 +48,7 @@
 {#snippet told()}
   {#if notice}
     {#key game.step}
-      <Message {...notice} content={game.step === 'keys' ? keys : undefined}>
+      <Message {...notice} content={game.step === 'keys' ? list : undefined}>
         {#if isLast}
           <Pill main onclick={play}>{text.play}</Pill>
           <Pill onclick={() => router.go({ screen: 'course' })}>{courseText.learn}</Pill>
@@ -63,20 +63,29 @@
   {/if}
 {/snippet}
 
-{#snippet keys()}<KeyList />{/snippet}
+{#snippet list()}<KeyList />{/snippet}
 
 <LessonTable
   play={game}
   title={rulesText.tryIt}
   task={game.hasMissed ? rulesText.missed(game.house.kind) : rulesText.task(game.house.kind)}
-  loose={index / (steps.length - 1)}
+  done={index / (steps.length - 1)}
   count="{index + 1}/{steps.length}"
   label={rulesText.step(index + 1, steps.length)}
   notice={notice ? told : undefined}
 >
-  {#snippet low()}
-    <PlayKeypad play={game}>
-      {#snippet last()}{#if layout.isStacked}<EraseKey {game} />{/if}{/snippet}
-    </PlayKeypad>
+  {#snippet keys()}
+    <PlayKeypad play={game} />
+  {/snippet}
+  {#snippet tools()}
+    <Tools>
+      <ToolButton
+        icon="erase"
+        shortcut={SHORTCUTS.erase}
+        label={text.erase}
+        disabled={game.phase !== 'playing' || !game.canErase}
+        onclick={() => game.erase()}
+      />
+    </Tools>
   {/snippet}
 </LessonTable>

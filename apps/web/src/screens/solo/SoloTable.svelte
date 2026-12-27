@@ -1,19 +1,23 @@
 <script lang="ts">
+  import type { Level } from '@sudoku/model';
+
   import { RacedGame } from '../../challenge/raced-game.svelte';
+  import BarButton from '../../components/BarButton.svelte';
   import Board from '../../components/Board.svelte';
   import Clock from '../../components/Clock.svelte';
-  import EraseKey from '../../components/EraseKey.svelte';
+  import Mistakes from '../../components/Mistakes.svelte';
+  import Picker from '../../components/Picker.svelte';
   import PlayKeypad from '../../components/PlayKeypad.svelte';
-  import RoundButton from '../../components/RoundButton.svelte';
   import ScoreLine from '../../components/ScoreLine.svelte';
   import Sparks from '../../components/Sparks.svelte';
-  import Status from '../../components/Status.svelte';
   import Table from '../../components/Table.svelte';
+  import TableTitle from '../../components/TableTitle.svelte';
   import { DailyGame } from '../../daily/daily-game.svelte';
-  import { layout } from '../../layout/layout.svelte';
-  import Loosening from '../../ropes/Loosening.svelte';
+  import { router } from '../../navigation/router.svelte';
+  import { playLevel } from '../../solo/current-game.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
-  import { challengeText, clock, dailyText, text } from '../../text';
+  import { LEVELS, clock, dailyText, text } from '../../text';
+  import { transition } from '../../theme/transition';
   import HintMessage from './HintMessage.svelte';
   import Pacer from './Pacer.svelte';
   import PauseVeil from './PauseVeil.svelte';
@@ -21,10 +25,19 @@
 
   let { game }: { game: SoloGame } = $props();
 
+  const levels = $derived(
+    (Object.keys(LEVELS) as Level[]).map((id) => ({ id, title: LEVELS[id] })),
+  );
   const isPaused = $derived(game.phase === 'hidden');
   const raced = $derived(game instanceof RacedGame ? game : null);
   const day = $derived(game instanceof DailyGame ? game.day : null);
-  const open = $derived(game.board.filter(({ kind }) => kind !== 'given').length);
+  const { level } = $derived(game.view);
+
+  function change(next: Level) {
+    if (next === level) return;
+    game.pause();
+    transition('screen', () => playLevel(next));
+  }
 </script>
 
 {#snippet hint()}
@@ -35,10 +48,18 @@
   {#if raced}<Pacer game={raced} />{/if}
 {/snippet}
 
-<Table rail={raced ? rival : undefined} message={game.hint ? hint : undefined}>
+<Table pacer={raced ? rival : undefined} message={game.hint ? hint : undefined}>
   {#snippet corner()}
+    <BarButton icon="home" label={text.home} onclick={() => router.go({ screen: 'home' })} />
+    {#if day !== null}
+      <BarButton
+        icon="calendar"
+        label={dailyText.calendar}
+        onclick={() => router.go({ screen: 'calendar' })}
+      />
+    {/if}
     {#if !game.isOver}
-      <RoundButton
+      <BarButton
         icon={isPaused ? 'play' : 'pause'}
         label={isPaused ? text.resume : text.pause}
         onclick={() => game.togglePause()}
@@ -46,32 +67,26 @@
     {/if}
   {/snippet}
 
-  {#snippet rope()}
-    <Loosening
-      name="loosening-{game.view.level}"
-      loose={1 - game.remaining / open}
-      label={text.remaining(game.remaining)}
-    />
+  {#snippet title()}
+    {#if day !== null}
+      <TableTitle title={dailyText.dayName(day)} detail={LEVELS[level]} />
+    {:else if raced}
+      <TableTitle title={LEVELS[level]} />
+    {:else}
+      <TableTitle title={LEVELS[level]}>
+        <Picker label={text.level} items={levels} value={level} onpick={change} />
+      </TableTitle>
+    {/if}
   {/snippet}
 
   {#snippet time()}<Clock time={clock(game.seconds)} />{/snippet}
 
   {#snippet score()}
-    {#key game.round}
-      <ScoreLine
-        score={game.view.score}
-        counting={!game.isOver}
-        bare={layout.isStacked && raced !== null}
-      />
-    {/key}
+    {#key game.round}<ScoreLine score={game.view.score} counting={!game.isOver} />{/key}
   {/snippet}
 
   {#snippet status()}
-    {#if day !== null}<Status>{dailyText.dayName(day)}</Status>{/if}
-    {#if raced && !layout.isStacked}<Status>{challengeText.lead(raced.lead)}</Status>{/if}
-    <Status bad={game.view.mistakes > 0}>
-      {text.mistakes(game.view.mistakes, game.view.rules.mistakeLimit)}
-    </Status>
+    <Mistakes made={game.view.mistakes} limit={game.view.rules.mistakeLimit} />
   {/snippet}
 
   {#snippet board()}
@@ -81,10 +96,6 @@
     </Board>
   {/snippet}
 
-  {#snippet low()}
-    <SoloTools {game} />
-    <PlayKeypad play={game}>
-      {#snippet last()}{#if layout.isStacked}<EraseKey {game} />{/if}{/snippet}
-    </PlayKeypad>
-  {/snippet}
+  {#snippet keys()}<PlayKeypad play={game} />{/snippet}
+  {#snippet tools()}<SoloTools {game} />{/snippet}
 </Table>

@@ -65,7 +65,7 @@
   }
 
   .next {
-    background: var(--coral);
+    background: var(--accent);
     opacity: 1;
   }
 

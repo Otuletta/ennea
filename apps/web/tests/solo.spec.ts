@@ -1,3 +1,4 @@
+import { levels } from './menu';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { solve } from './solver';
 import { expect, test } from './support';
@@ -23,7 +24,7 @@ test('can be solved from start to finish with the keyboard', async ({ table, pag
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await expect(page.getByText('Sin fallos y sin pistas.')).toBeVisible();
   await page.getByRole('button', { name: 'Otra partida' }).click();
-  await expect(page.getByRole('img', { name: /^Quedan \d+ casillas$/ })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: /vacía$/ })).not.toHaveCount(0);
 });
 
 test('can be played with the mouse alone', async ({ table, page }) => {
@@ -43,7 +44,7 @@ test('ends after three mistakes and offers the same puzzle again', async ({ tabl
   for (const cell of open.slice(0, 3)) await table.place(cell, wrong(cell));
   await expect(page.getByRole('heading', { name: 'Casi' })).toBeVisible();
   await page.getByRole('button', { name: 'Otra vez' }).click();
-  await expect(page.getByRole('img', { name: `Quedan ${open.length} casillas` })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: /vacía$/ })).toHaveCount(open.length);
 });
 
 test('repeating a wrong digit erases it and undo brings it back', async ({ table, page }) => {
@@ -125,7 +126,7 @@ test('a game without a limit goes on after any number of mistakes', async ({ tab
   const solution = solve(board);
   const empty = board.flatMap((digit, cell) => (digit === 0 ? [cell] : [])).slice(0, 5);
   for (const cell of empty) await table.place(cell, (solution[cell]! % 9) + 1);
-  await expect(page.getByText('5 fallos', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: '5 fallos' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
 
@@ -160,7 +161,7 @@ test('the best score of each level is remembered', async ({ table, page }) => {
 
   await page.evaluate(() => {
     localStorage.setItem('sudoku.best', '{"medium":9999}');
-    localStorage.removeItem('sudoku.game.v1');
+    localStorage.removeItem('sudoku.game.v1.medium');
   });
   await page.reload();
   await page.getByRole('button', { name: 'Seguir', exact: true }).last().click();
@@ -207,7 +208,7 @@ test('a complete digit is ticked off the list', async ({ table, page }) => {
     .getByRole('group', { name: 'Números' })
     .getByRole('button')
     .nth(digit - 1);
-  await expect(key).toHaveAccessibleName(`${digit}, falta 1`);
+  await expect(key).toHaveAccessibleName(String(digit));
   await expect(key.locator('svg')).toHaveCount(0);
   await table.place(last, digit);
   await expect(key).toHaveAccessibleName(`${digit}, completo`);
@@ -275,8 +276,8 @@ test('the board stays alive when another game starts after a reload', async ({ t
   await table.open(savedGame(MEDIUM));
   await page.reload();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await page.getByRole('button', { name: 'Nivel anterior' }).click();
-  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await levels(page).getByRole('button', { name: 'Fácil' }).click();
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
   const cell = (await table.digits()).indexOf(0);
   await table.place(cell, 5);

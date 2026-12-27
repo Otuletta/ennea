@@ -10,7 +10,6 @@
   import { createRoom } from '../../room/api';
   import { Opening } from '../../room/opening.svelte';
   import { search } from '../../room/search.svelte';
-  import Pair from '../../ropes/Pair.svelte';
   import { text } from '../../text';
   import { transition } from '../../theme/transition';
   import EnterCode from './EnterCode.svelte';
@@ -41,8 +40,7 @@
 {#if entry.isOpen}
   <EnterCode {entry} onclose={() => transition('screen', () => entry.close())} />
 {:else}
-  <Frame grounded>
-    {#snippet picture()}<Pair hold="apart" />{/snippet}
+  <Frame>
     {#snippet corner()}<PlayingAs />{/snippet}
 
     <div class="welcome">

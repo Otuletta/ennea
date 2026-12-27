@@ -69,10 +69,10 @@ test('an unfinished game is not lost by learning the rules', async ({ table }) =
     await next(page, step);
   }
   await button(page, 'Jugar').click();
-  await expect(page).toHaveURL('/');
-  await page.getByRole('button', { name: /^Seguir la partida/ }).click();
-  await expect(table.cell(0)).toBeAttached();
-  expect(await table.digits()).toEqual(board);
+  await expect(page).toHaveURL('/solo');
+  await page.getByRole('button', { name: 'Nivel: Principiante' }).click();
+  await page.getByRole('radio', { name: 'Medio' }).click();
+  await expect.poll(() => table.digits()).toEqual(board);
 });
 
 test.describe('on a phone', () => {

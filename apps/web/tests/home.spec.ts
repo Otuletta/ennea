@@ -1,10 +1,7 @@
-import type { Page } from '@playwright/test';
-
+import { chosenLevel, levels } from './menu';
 import { MEDIUM, savedGame } from './puzzles';
 import { solve } from './solver';
 import { expect, test } from './support';
-
-const levelOf = (page: Page) => page.getByRole('heading', { level: 1 });
 
 test('has its name and its icons', async ({ page, request }) => {
   await page.goto('/');
@@ -20,26 +17,23 @@ test('has its name and its icons', async ({ page, request }) => {
 
 test('starts a game of the chosen level and remembers it', async ({ page, table }) => {
   await page.goto('/');
-  await expect(levelOf(page)).toHaveText('Medio');
-  await expect(page.getByText('Parejas, tríos y líneas')).toBeVisible();
-  for (const next of ['Difícil', 'Experto']) {
-    await page.getByRole('button', { name: 'Nivel siguiente' }).click();
-    await expect(levelOf(page)).toHaveText(next);
-  }
+  await expect(chosenLevel(page)).toHaveText('Medio');
+  await levels(page).getByRole('button', { name: 'Experto' }).click();
+  await expect(chosenLevel(page)).toHaveText('Experto');
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(table.cell(0)).toBeAttached();
   await expect(page).toHaveURL('/solo');
 
   await page.goto('/');
-  await expect(levelOf(page)).toHaveText('Experto');
+  await expect(chosenLevel(page)).toHaveText('Experto');
   await expect(page.getByRole('button', { name: /^Seguir la partida, Experto/ })).toBeVisible();
 });
 
 test('the mistakes allowed are chosen before playing and remembered', async ({ page, table }) => {
-  await page.goto('/ajustes');
-  await page.getByRole('button', { name: 'Límite de fallos: 3 fallos' }).click();
-  await page.getByRole('radio', { name: '1 fallo', exact: true }).click();
-  await page.getByRole('button', { name: 'Inicio' }).click();
+  await page.goto('/');
+  const limits = page.getByRole('group', { name: 'Límite de fallos' });
+  await expect(limits.getByRole('button', { pressed: true })).toHaveAccessibleName('3 fallos');
+  await limits.getByRole('button', { name: '1 fallo', exact: true }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
   await expect(table.cell(0)).toBeAttached();
   const board = await table.digits();
@@ -54,10 +48,10 @@ test('the mistakes allowed are chosen before playing and remembered', async ({ p
 
 test('levels can be chosen and played from the keyboard', async ({ page }) => {
   await page.goto('/');
-  await expect(levelOf(page)).toHaveText('Medio');
+  await expect(chosenLevel(page)).toHaveText('Medio');
   await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await expect(levelOf(page)).toHaveText('Experto');
+  await page.keyboard.press('ArrowDown');
+  await expect(chosenLevel(page)).toHaveText('Experto');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
@@ -65,35 +59,29 @@ test('levels can be chosen and played from the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Seguir la partida, Difícil/ })).toBeVisible();
 });
 
-test('levels go round and every one shows its own knot', async ({ page }) => {
+test('every level brings its own row of numbers to the front', async ({ page }) => {
   await page.goto('/');
-  const levels = {
-    hard: 'Difícil',
-    expert: 'Experto',
-    master: 'Maestro',
-    beginner: 'Principiante',
-    easy: 'Fácil',
-    medium: 'Medio',
+  const row = page.locator('.stage svg');
+  let last = '';
+  const settle = async (previous: string) => {
+    await expect
+      .poll(async () => {
+        const now = await row.innerHTML();
+        const isStill = now === last && now !== previous;
+        last = now;
+        return isStill;
+      })
+      .toBe(true);
+    return last;
   };
-  for (const [level, name] of Object.entries(levels)) {
-    await page.getByRole('button', { name: 'Nivel siguiente' }).click();
-    await expect(levelOf(page)).toHaveText(name);
-    await expect(page.locator(`img[src*="knot-${level}"]`)).toBeVisible();
+  await expect(chosenLevel(page)).toHaveText('Medio');
+  const seen = new Set<string>();
+  for (const name of ['Difícil', 'Experto', 'Maestro', 'Principiante', 'Fácil', 'Medio']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(chosenLevel(page)).toHaveText(name);
+    seen.add(await settle([...seen].at(-1) ?? ''));
   }
-});
-
-test('the menu opens from the logo and closes with the keyboard', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir el menú' }).click();
-  const menu = page.getByRole('navigation', { name: 'Más formas de jugar' });
-  await expect(menu.getByRole('button')).toHaveCount(6);
-  await expect(page.getByRole('link', { name: 'Privacidad' })).toHaveAttribute(
-    'href',
-    '/privacidad',
-  );
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(levelOf(page)).toHaveText('Medio');
+  expect(seen.size).toBe(6);
 });
 
 test('offers the unfinished game and goes back to it running', async ({ page, table }) => {
@@ -108,15 +96,49 @@ test('offers the unfinished game and goes back to it running', async ({ page, ta
 test('the unfinished game is thrown away only after asking', async ({ page, table }) => {
   await table.open(savedGame(MEDIUM));
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await page.getByRole('button', { name: 'Descartar la partida' }).click();
-  await expect(page.getByRole('alertdialog', { name: '¿Descartar la partida?' })).toBeVisible();
-  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Cerrar' }).click();
   await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Descartar la partida' }).click();
-  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Jugar', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await page.getByRole('button', { name: 'Dejar esta y empezar otra' }).click();
+  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  expect(await table.digits()).not.toEqual([...MEDIUM.givens].map((given) => Number(given) || 0));
+});
+
+test('each level keeps its own unfinished game', async ({ page, table }) => {
+  await table.open(savedGame(MEDIUM));
+  await page.getByRole('button', { name: 'Nivel: Medio' }).click();
+  await page.getByRole('radio', { name: 'Fácil' }).click();
+  await expect(page.getByRole('button', { name: 'Nivel: Fácil' })).toBeVisible();
+  const easy = await table.digits();
+  await page.getByRole('button', { name: 'Inicio' }).click();
+  await levels(page)
+    .getByRole('button', { name: /^Medio/ })
+    .click();
+  await page.getByRole('button', { name: /^Seguir la partida, Medio/ }).click();
+  await expect(table.cell(0)).toBeAttached();
+  expect(await table.digits()).toEqual([...MEDIUM.givens].map((given) => Number(given) || 0));
+
+  await page.getByRole('button', { name: 'Nivel: Medio' }).click();
+  await page.getByRole('radio', { name: 'Fácil' }).click();
+  await expect.poll(() => table.digits()).toEqual(easy);
+});
+
+test('a game left halfway in the previous version is not lost', async ({ page, table }) => {
+  await page.goto('/ajustes');
+  await page.evaluate(
+    (game) => {
+      localStorage.clear();
+      localStorage.setItem('sudoku.game.v1', game);
+    },
+    JSON.stringify(savedGame(MEDIUM)),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Seguir la partida, Medio/ }).click();
+  await expect(table.cell(0)).toBeAttached();
+  expect(await table.digits()).toEqual([...MEDIUM.givens].map((given) => Number(given) || 0));
   expect(await page.evaluate(() => localStorage['sudoku.game.v1'])).toBeUndefined();
 });
 

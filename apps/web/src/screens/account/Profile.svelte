@@ -7,7 +7,6 @@
   import Title from '../../components/Title.svelte';
   import { today } from '../../daily/calendar';
   import { dailyRecord } from '../../daily/record.svelte';
-  import Entrance from '../../ropes/Entrance.svelte';
   import { text } from '../../text';
 
   let { profile }: { profile: Profile } = $props();
@@ -35,8 +34,6 @@
 </script>
 
 <Frame>
-  {#snippet picture()}<Entrance />{/snippet}
-
   <Title
     title={isLeaving ? text.deleteAccount : profile.name}
     {detail}

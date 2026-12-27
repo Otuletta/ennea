@@ -9,36 +9,23 @@
   let { room, match }: { room: Room; match: Match } = $props();
 
   const isCutting = $derived(match.untilCut !== null);
+  const isInDanger = $derived(match.isInDanger && isCutting);
+  const isCrowded = $derived(layout.name !== 'wide');
   const standing = $derived.by(() => {
-    if (match.isInDanger && isCutting) return text.inDanger;
+    if (isInDanger) return text.inDanger;
     if (room.mode === 'duel') return text.lead(match.lead);
     if (room.mode === 'coop') return text.remaining(match.remaining);
     return text.position(match.place, match.ranking.length);
   });
+  const isStanding = $derived(!isCrowded || !(match.arsenal?.trouble || isCutting) || isInDanger);
 </script>
 
-{#if room.mode === 'duel' && layout.isStacked}
-  {#if match.arsenal}
-    <div class="between"><StatusLine arsenal={match.arsenal} /></div>
-  {/if}
-{:else}
-  {#if match.arsenal}<StatusLine arsenal={match.arsenal} />{/if}
-  {#if !layout.isStacked || !match.arsenal?.trouble}
-    <Status bad={match.isInDanger && isCutting}>{standing}</Status>
-  {/if}
+{#if match.arsenal}<StatusLine arsenal={match.arsenal} />{/if}
+{#if isStanding && !(isCrowded && match.arsenal?.trouble)}
+  <Status bad={isInDanger}>{standing}</Status>
 {/if}
-{#if isCutting}
+{#if isCutting && !(isCrowded && match.arsenal?.trouble)}
   <div role="timer">
-    <Status>{text.cutIn(clock(Math.ceil(match.untilCut! / 1000)))}</Status>
+    <Status bad={isInDanger}>{text.cutIn(clock(Math.ceil(match.untilCut! / 1000)))}</Status>
   </div>
 {/if}
-
-<style>
-  .between {
-    position: absolute;
-    top: calc(4 * var(--u));
-    left: 50%;
-    max-width: 36%;
-    translate: -50%;
-  }
-</style>

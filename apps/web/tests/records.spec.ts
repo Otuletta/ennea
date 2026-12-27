@@ -1,7 +1,6 @@
 import type { RecordView } from '@sudoku/model';
 
 import { signInByEmail } from './member';
-import { openMenu } from './menu';
 import { expect, test } from './support';
 
 test('a guest sees the best points of this device and can sign in', async ({ page }) => {
@@ -10,7 +9,6 @@ test('a guest sees the best points of this device and can sign in', async ({ pag
     localStorage['sudoku.name'] ??= 'Ana';
   });
   await page.goto('/');
-  await openMenu(page);
   await page.getByRole('button', { name: 'Récords' }).click();
   await expect(page).toHaveURL('/records');
   const levels = page.getByRole('list', { name: 'Récords' }).getByRole('listitem');
@@ -45,12 +43,12 @@ test('each mode has its own records', async ({ page }) => {
   await page.getByRole('radio', { name: 'Duelo' }).click();
   await expect(page.getByText('3 ganadas en total')).toBeVisible();
   const levels = page.getByRole('list', { name: 'Récords' }).getByRole('listitem');
-  await expect(levels.filter({ hasText: 'Fácil' })).toHaveText('Fácil – Sin jugar');
+  await expect(levels.filter({ hasText: 'Fácil' })).toHaveText('Fácil Sin jugar –');
   await expect(levels.filter({ hasText: 'Medio' })).toHaveText(
-    /^\s*Medio\s*7:12\s*1800 puntos\s*2 ganadas$/,
+    /^\s*Medio\s*1800 puntos, 2 ganadas\s*7:12$/,
   );
   await expect(levels.filter({ hasText: 'Difícil' })).toHaveText(
-    /^\s*Difícil\s*1:01:35\s*1 ganada$/,
+    /^\s*Difícil\s*1 ganada\s*1:01:35$/,
   );
 });
 

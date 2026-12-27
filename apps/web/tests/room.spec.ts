@@ -20,7 +20,8 @@ test('a race ends for everyone when somebody fills the board', async ({ party })
   await expect(ana.page.getByRole('heading', heading('Gana Leo'))).toBeVisible();
 
   await ana.press('Repasar');
-  await ana.page.getByRole('button', { name: /^Leo/ }).click();
+  const standings = ana.page.getByRole('list', { name: 'Clasificación' });
+  await standings.getByRole('button', { name: 'Leo' }).click();
   await expect.poll(async () => (await ana.digits()).includes(0), { timeout: 12_000 }).toBe(false);
   await ana.page.keyboard.press('Escape');
 
@@ -82,7 +83,7 @@ test('three blocks in a line win before the board is full', async ({ party }) =>
 
   await puzzle.finish(leo, inBlock(4));
   const standings = leo.page.getByRole('list', { name: 'Clasificación' });
-  await expect(standings.getByRole('img', { name: '1 bloque', exact: true })).toBeVisible();
+  await expect(standings.getByRole('listitem').first()).toHaveText(/^1?\s*Tú\s+1 \/ 3\s*$/);
   for (const block of [0, 1, 2]) await puzzle.finish(ana, inBlock(block));
   await expect(ana.page.getByRole('heading', heading('Has ganado'))).toBeVisible();
   await expect(leo.page.getByRole('heading', heading('Gana Ana'))).toBeVisible();
@@ -146,7 +147,7 @@ test('a team shares the board, sees each other and wins together', async ({ part
   ] as const) {
     await expect(page.getByRole('img', { name: /^20 puntos, racha ×1/ })).toBeVisible();
     const team = page.getByRole('list', { name: 'Equipo' }).getByRole('listitem');
-    await expect(team).toHaveText([/^Tú\s+10\s*$/, /^(Ana|Leo)\s+10\s*$/]);
+    await expect(team).toHaveText([/^1\s*Tú\s+10\s*$/, /^\d\s*(Ana|Leo)\s+10\s*$/]);
     const theirs = await digitAt(page, other).evaluate((digit) => getComputedStyle(digit).color);
     await expect(digitAt(page, own)).not.toHaveCSS('color', theirs);
   }
@@ -264,9 +265,9 @@ test('players can pair up and split again before starting', async ({ party }) =>
   await expect(leo.page.getByRole('button', { name: /Ir por libre/ })).toBeVisible();
   const colors = await leo.page
     .getByRole('list', { name: 'Jugadores' })
-    .locator('.rope')
-    .evaluateAll((ropes: HTMLElement[]) =>
-      ropes.map((rope) => rope.style.getPropertyValue('--column')),
+    .getByRole('listitem')
+    .evaluateAll((seats: HTMLElement[]) =>
+      seats.map((seat) => seat.style.getPropertyValue('--color')),
     );
   expect(colors[0]).toBe(colors[1]);
   expect(colors[2]).not.toBe(colors[1]);
@@ -318,7 +319,6 @@ test('a name with strange characters can still play', async ({ party }) => {
 
 test('the link can be copied and leads to the room', async ({ party }) => {
   const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
-  await ana!.press('Invitar');
   await ana!.press('Copiar enlace');
   await expect(ana!.page.getByText('Copiado')).toBeVisible();
 
@@ -346,7 +346,6 @@ test('says so when the link cannot be copied', async ({ party }) => {
   await ana!.page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
   });
-  await ana!.press('Invitar');
   await ana!.press('Copiar enlace');
   await expect(ana!.page.getByRole('button', { name: 'No se ha podido copiar' })).toBeVisible();
 });

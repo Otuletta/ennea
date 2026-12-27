@@ -58,7 +58,7 @@
     min-width: 10px;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--coral);
+    background: var(--accent);
   }
 
   @media (hover: hover) {

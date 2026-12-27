@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import RopeEnd from '../ropes/RopeEnd.svelte';
+  import { tintOf } from '../room/colors';
 
   interface Props {
     color: number;
@@ -16,12 +16,12 @@
 </script>
 
 <div class={['person', { strong }]}>
-  <div class="end"><RopeEnd {color} width={20} height={58} /></div>
+  <i class="dot" style:background={tintOf(color)}></i>
   <div class="who">
     <span class="name">{name}</span>
     {#if detail}<span class="detail">{detail}</span>{/if}
     {#if share !== undefined}
-      <i style:width="{share * 100}%" style:background="var(--tint-{color % 16})"></i>
+      <i style:width="{share * 100}%" class="share" style:background={tintOf(color)}></i>
     {/if}
   </div>
   {#if children}<div class="aside">{@render children()}</div>{/if}
@@ -35,8 +35,11 @@
     height: max(56px, var(--row, calc(108 * var(--u))));
   }
 
-  .end {
+  .dot {
     flex: none;
+    width: max(12px, calc(20 * var(--u)));
+    aspect-ratio: 1;
+    border-radius: 50%;
   }
 
   .who {
@@ -68,7 +71,7 @@
     color: var(--mine);
   }
 
-  i {
+  .share {
     height: calc(12 * var(--u));
     margin-top: calc(9 * var(--u));
     border-radius: 999px;
@@ -90,8 +93,8 @@
       height: max(56px, var(--row, calc(74 * var(--u))));
     }
 
-    .end {
-      zoom: 0.74;
+    .dot {
+      width: max(11px, calc(14 * var(--u)));
     }
 
     .name {
@@ -102,7 +105,7 @@
       font-size: max(13px, calc(15 * var(--u)));
     }
 
-    i {
+    .share {
       height: calc(8 * var(--u));
       margin-top: calc(6 * var(--u));
     }

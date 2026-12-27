@@ -6,10 +6,12 @@
 
 <style>
   .time {
-    font-size: calc(var(--time, 74) * var(--u));
+    margin-left: -0.04em;
+    font-size: calc(84 * var(--u));
+    font-weight: 300;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.045em;
     white-space: nowrap;
     transition: color 0.4s ease;
   }
@@ -18,23 +20,20 @@
     color: var(--wrong);
   }
 
-  :global([data-layout='wide'] main.shared) .time {
-    --time: 56;
-  }
-
-  :global([data-layout='wide'] main.shared.plain) .time {
-    --time: 104;
-  }
-
   :global(:is([data-layout='tall'], [data-layout~='upright'])) .time {
-    --time: 34;
+    margin: 0;
+    font-size: calc(30 * var(--u));
+    font-weight: 500;
+    line-height: calc(44 * var(--u));
+    letter-spacing: -0.02em;
   }
 
-  :global(:is([data-layout='tall'], [data-layout~='upright']) main.shared) .time {
-    --time: 28;
+  :global([data-layout='tall']) .time {
+    font-size: calc(38 * var(--u));
+    line-height: calc(52 * var(--u));
   }
 
-  :global([data-layout~='turned'] main) .time {
-    --time: 46;
+  :global([data-layout~='turned']) .time {
+    font-size: calc(46 * var(--u));
   }
 </style>

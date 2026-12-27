@@ -58,15 +58,15 @@
 <style>
   .cell {
     position: absolute;
-    top: calc((var(--y) - 0.45) * var(--b));
-    left: calc((var(--x) - 0.45) * var(--b));
-    width: calc(0.9 * var(--b));
-    height: calc(0.9 * var(--b));
+    top: calc((var(--y) - 0.487) * var(--b));
+    left: calc((var(--x) - 0.487) * var(--b));
+    width: calc(0.974 * var(--b));
+    height: calc(0.974 * var(--b));
     pointer-events: none;
   }
 
   .golden {
-    border-radius: calc(0.19 * var(--b));
+    border-radius: calc(0.16 * var(--b));
     background: linear-gradient(
       115deg,
       color-mix(in srgb, var(--sand) 42%, transparent) 35%,

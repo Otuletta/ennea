@@ -65,7 +65,6 @@
   title={step === 'code' ? text.askCode : text.account}
   detail={problem || advice}
   isAlert={problem !== ''}
-  lift={step === 'code' ? 90 : 45}
 >
   {#if step === 'ways'}
     {#each account.ways as id (id)}

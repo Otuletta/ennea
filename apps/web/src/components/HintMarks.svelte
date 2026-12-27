@@ -80,7 +80,7 @@
   .house {
     position: absolute;
     border-radius: calc(0.24 * var(--b));
-    box-shadow: inset 0 0 0 calc(0.045 * var(--b)) var(--chosen-rim);
+    box-shadow: inset 0 0 0 calc(0.045 * var(--b)) var(--chosen);
   }
 
   line {

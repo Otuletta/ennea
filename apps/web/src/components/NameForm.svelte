@@ -1,7 +1,6 @@
 <script lang="ts">
   import { LONGEST_NAME } from '@sudoku/model';
 
-  import Entrance from '../ropes/Entrance.svelte';
   import { text } from '../text';
   import Field from './Field.svelte';
   import Frame from './Frame.svelte';
@@ -23,8 +22,6 @@
 </script>
 
 <Frame>
-  {#snippet picture()}<Entrance />{/snippet}
-
   <Title title={text.askName} detail={title} small />
 
   {#snippet actions()}

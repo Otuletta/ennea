@@ -1,7 +1,6 @@
 <script lang="ts">
   import { hasSystemKey } from '../../play/keyboard';
   import type { Replay } from '../../replay/replay.svelte';
-  import Rope from '../../ropes/Rope.svelte';
   import { clock, text } from '../../text';
 
   let { replay }: { replay: Replay } = $props();
@@ -41,7 +40,6 @@
 <svelte:window onkeydown={handleKey} />
 
 <div class="timeline">
-  <div class="rope"><Rope name="end-flat" /></div>
   <div
     bind:this={rail}
     class="track"
@@ -71,21 +69,6 @@
     padding: 0 var(--reach);
   }
 
-  .rope {
-    position: absolute;
-    inset: calc(-20 * var(--u)) 0 calc(-20 * var(--u)) -60vw;
-    overflow: clip;
-    pointer-events: none;
-  }
-
-  .rope > :global(img) {
-    position: absolute;
-    top: 50%;
-    right: calc(-160 * var(--u));
-    width: max(calc(1040 * var(--u)), 50vw);
-    translate: 0 -50%;
-  }
-
   .track {
     position: relative;
     height: 100%;
@@ -97,7 +80,9 @@
   .track::before {
     content: '';
     position: absolute;
-    inset: 0 calc(-1 * var(--reach));
+    inset: calc(50% - 3 * var(--u)) calc(-1 * var(--reach));
+    border-radius: 9px;
+    background: var(--rule);
   }
 
   i {
@@ -106,7 +91,7 @@
     width: calc(8 * var(--u));
     height: calc(27 * var(--u));
     border-radius: calc(2 * var(--u));
-    background: var(--coral);
+    background: var(--accent);
     translate: -50% -50%;
     transition: height 0.2s ease;
   }
@@ -120,7 +105,7 @@
     top: 50%;
     width: calc(34 * var(--u));
     height: calc(34 * var(--u));
-    border: calc(4 * var(--u)) solid var(--glow);
+    border: calc(4 * var(--u)) solid var(--ground);
     border-radius: 50%;
     background: var(--fill);
     translate: -50% -50%;
@@ -129,23 +114,5 @@
   .track:focus-visible span {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
-  }
-
-  :global(:is([data-layout='tall'], [data-layout~='upright'])) .rope {
-    right: calc(-14 * var(--u));
-
-    & > :global(img) {
-      right: calc(-190 * var(--u));
-      width: calc(100vw + 420 * var(--u));
-    }
-  }
-
-  :global([data-layout~='turned']) .rope {
-    left: 0;
-    mask-image: linear-gradient(to right, transparent, #000 12%);
-
-    & > :global(img) {
-      width: calc(860 * var(--u));
-    }
   }
 </style>

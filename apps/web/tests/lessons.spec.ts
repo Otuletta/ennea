@@ -62,7 +62,6 @@ async function learnFirst(table: Table): Promise<void> {
 test('three exercises without help open the next stage', async ({ table }) => {
   const { page } = table;
   await page.goto('/');
-  await button(page, 'Abrir el menú').click();
   await button(page, 'Aprender').click();
   await expect(page).toHaveURL('/aprender');
   await expect(page.getByText(/^Sabes 0 de 22 técnicas\./)).toBeVisible();
@@ -129,7 +128,6 @@ test('every lesson has an example that ends with a number', async ({ page }) => 
   }, JSON.stringify(LESSONS));
   await page.goto('/aprender');
   await expect(page.getByText(/^Ya sabes las 22 técnicas\./)).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Camino completo' })).toBeVisible();
 
   for (const stage of LESSONS.keys()) {
     await page.goto(`/aprender/${stage + 1}`);

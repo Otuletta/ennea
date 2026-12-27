@@ -10,7 +10,9 @@ export class Table {
   async open(saved?: SavedGame): Promise<void> {
     if (saved) {
       await this.page.addInitScript((game) => {
-        localStorage.setItem('sudoku.game.v1', localStorage['sudoku.game.v1'] ?? game);
+        const { level } = JSON.parse(game).puzzle;
+        localStorage.setItem('sudoku.level', level);
+        localStorage[`sudoku.game.v1.${level}`] ??= game;
       }, JSON.stringify(saved));
     }
     await this.page.goto('/solo');

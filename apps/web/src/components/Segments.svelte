@@ -1,4 +1,6 @@
 <script lang="ts" generics="Id extends string">
+  import Lens from './Lens.svelte';
+
   interface Props {
     label: string;
     options: Record<Id, string>;
@@ -12,6 +14,7 @@
 </script>
 
 <div role="radiogroup" aria-label={label}>
+  <Lens at={entries.findIndex(([id]) => id === value)} />
   {#each entries as [id, title] (id)}
     <button
       role="radio"
@@ -25,6 +28,8 @@
 
 <style>
   div {
+    isolation: isolate;
+    position: relative;
     display: flex;
     padding: calc(4 * var(--u));
     border-radius: 999px;
@@ -39,13 +44,10 @@
     font-size: max(15px, calc(23 * var(--u)));
     line-height: 1.2;
     white-space: nowrap;
-    transition:
-      background 0.25s ease,
-      color 0.25s ease;
+    transition: color 0.25s ease;
   }
 
   [aria-checked='true'] {
-    background: var(--fill);
     color: var(--on);
   }
 

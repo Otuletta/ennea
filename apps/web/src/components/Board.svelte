@@ -4,7 +4,6 @@
 
   import { ROWS, columnOf, rowOf } from '../play/cells';
   import type { Play } from '../play/play.svelte';
-  import Rope from '../ropes/Rope.svelte';
   import { text } from '../text';
   import Digits from './Digits.svelte';
   import HintMarks from './HintMarks.svelte';
@@ -21,6 +20,8 @@
   }
 
   let { play, layer, cover, veil }: Props = $props();
+
+  let board: HTMLElement;
 
   const hidden = $derived(play.phase === 'hidden');
   const eliminating = $derived(
@@ -40,9 +41,10 @@
 
   function shake(steps: number[], duration: number) {
     if (prefersReducedMotion.current) return;
-    const frames = steps.map((step) => `translateX(calc(${step} * var(--u)))`);
-    const target = document.querySelector(`[data-square="${play.selected}"]`);
-    target?.animate({ transform: frames }, { duration, easing: 'ease-out' });
+    const frames = steps.map((step) => `calc(${step} * var(--u))`);
+    for (const part of board.querySelectorAll(`[data-square="${play.selected}"], .aim`)) {
+      part.animate({ translate: frames }, { duration, easing: 'ease-out' });
+    }
   }
 
   function pick(event: PointerEvent) {
@@ -67,9 +69,11 @@
   }
 </script>
 
-<div class="board" data-anchor="board">
+<div class="board" data-anchor="board" bind:this={board}>
+  <div class="blocks" aria-hidden="true">
+    {#each { length: 9 }, block (block)}<i></i>{/each}
+  </div>
   <Digits {play} {aimed} isBlank={hidden} />
-  <div class="weave"><Rope name="weave" /></div>
 
   <div class={['content', { veiled: hidden }]}>
     <Waves {play} />
@@ -107,21 +111,28 @@
 
 <style>
   .board,
+  .blocks,
   .content,
   .cells {
     position: absolute;
     inset: 0;
   }
 
-  .weave {
-    position: absolute;
-    inset: -5%;
-    pointer-events: none;
+  .blocks {
+    display: grid;
+    grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+    gap: 1.3%;
   }
 
-  .weave > :global(img) {
-    width: 100%;
-    height: 100%;
+  .blocks i {
+    border-radius: calc(0.22 * var(--b));
+    background:
+      linear-gradient(var(--hairline), var(--hairline)) calc(100% / 3) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--hairline), var(--hairline)) calc(200% / 3) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--hairline), var(--hairline)) 0 calc(100% / 3) / 100% 1px no-repeat,
+      linear-gradient(var(--hairline), var(--hairline)) 0 calc(200% / 3) / 100% 1px no-repeat,
+      var(--cell);
+    box-shadow: 0 calc(0.07 * var(--b)) calc(0.26 * var(--b)) var(--lifted);
   }
 
   .content {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import BarButton from '../../components/BarButton.svelte';
   import Board from '../../components/Board.svelte';
   import Clock from '../../components/Clock.svelte';
   import Message from '../../components/Message.svelte';
@@ -9,13 +10,11 @@
   import ScoreLine from '../../components/ScoreLine.svelte';
   import Sparks from '../../components/Sparks.svelte';
   import Table from '../../components/Table.svelte';
-  import { layout } from '../../layout/layout.svelte';
+  import TableTitle from '../../components/TableTitle.svelte';
   import { hasSystemKey, playCommand, runKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import type { Room } from '../../room/room.svelte';
-  import Loosening from '../../ropes/Loosening.svelte';
-  import { clock, text } from '../../text';
-  import AutoNotesKey from './AutoNotesKey.svelte';
+  import { LEVELS, MODES, clock, text } from '../../text';
   import ChatButton from './chat/ChatButton.svelte';
   import Countdown from './Countdown.svelte';
   import Frost from './Frost.svelte';
@@ -29,9 +28,7 @@
   import Effects from './powers/Effects.svelte';
   import Herald from './powers/Herald.svelte';
   import Veils from './powers/Veils.svelte';
-  import DuelRope from './rivals/DuelRope.svelte';
   import Rivals from './rivals/Rivals.svelte';
-  import TimeRope from './rivals/TimeRope.svelte';
 
   const TICK = 100;
   const LAST_SECONDS = 10;
@@ -53,15 +50,6 @@
   const isEliminated = $derived(match.mine?.eliminated ?? false);
   const isOut = $derived(verdict !== null || isEliminated);
   const left = $derived(match.untilEnd === null ? null : Math.ceil(match.untilEnd / 1000));
-  const open = $derived(match.board.filter(({ kind }) => kind !== 'given').length);
-  const hasOwnRope = $derived.by(() => {
-    if (mode === 'duel') return false;
-    return !(layout.isStacked && (mode === 'sprint' || mode === 'conquest'));
-  });
-  const ropeInBackground = $derived.by(() => {
-    if (mode === 'duel') return layout.name === 'wide';
-    return mode === 'sprint' && !layout.isStacked;
-  });
 
   $effect(() => {
     const timer = setInterval(() => match.tick(), TICK);
@@ -79,18 +67,6 @@
 
 <svelte:window onkeydown={(event) => runKey(event, commandFor(event))} />
 
-{#snippet ownRope()}
-  <Loosening
-    name={mode === 'coop' ? 'team' : `loosening-${settings.level}`}
-    loose={1 - match.remaining / open}
-    label={text.remaining(match.remaining)}
-  />
-{/snippet}
-
-{#snippet behind()}
-  {#if mode === 'duel'}<DuelRope {match} />{:else}<TimeRope left={match.timeLeft} />{/if}
-{/snippet}
-
 {#snippet bulletin()}<Herald arsenal={arsenal!} />{/snippet}
 
 {#snippet intro()}<MatchIntro {room} {match} />{/snippet}
@@ -106,13 +82,17 @@
 {/snippet}
 
 <Table
-  exit={{ label: text.leaveRoom, act: onleave }}
-  rope={hasOwnRope ? ownRope : undefined}
-  backdrop={ropeInBackground ? behind : undefined}
-  panel={panel ?? (isWaiting ? intro : undefined)}
+  message={isOut ? news : isWaiting ? intro : undefined}
+  {panel}
   news={arsenal && isPlaying ? bulletin : undefined}
 >
-  {#snippet corner()}<ChatButton {room} />{/snippet}
+  {#snippet corner()}
+    <ChatButton {room} />
+    <BarButton icon="people" label={text.players} onclick={() => room.togglePeople()} />
+    <BarButton icon="leave" label={text.leaveRoom} onclick={onleave} />
+  {/snippet}
+
+  {#snippet title()}<TableTitle title={MODES[mode]} detail={LEVELS[settings.level]} />{/snippet}
 
   {#snippet time()}
     {#if !isWaiting}
@@ -124,16 +104,14 @@
   {/snippet}
 
   {#snippet score()}
-    {#if !isWaiting}
-      <ScoreLine score={match.score} counting={!isOut} bare={layout.isStacked} />
-    {/if}
+    {#if !isWaiting}<ScoreLine score={match.score} counting={!isOut} />{/if}
   {/snippet}
 
   {#snippet status()}
     {#if isPlaying}<MatchStatus {room} {match} />{/if}
   {/snippet}
 
-  {#snippet rail()}<Rivals {match} {room} />{/snippet}
+  {#snippet rivals()}<Rivals {match} {room} />{/snippet}
 
   {#snippet board()}
     <Board play={match}>
@@ -153,16 +131,8 @@
     {#if arsenal && isPlaying}<Aura {arsenal} />{/if}
   {/snippet}
 
-  {#snippet low()}
-    {#if isOut}
-      {@render news()}
-    {:else}
-      <MatchTools {room} {match} />
-      <PlayKeypad play={match} thawed={match.thawed}>
-        {#snippet last()}{#if layout.isStacked}<AutoNotesKey {match} />{/if}{/snippet}
-      </PlayKeypad>
-    {/if}
-  {/snippet}
+  {#snippet keys()}<PlayKeypad play={match} thawed={match.thawed} />{/snippet}
+  {#snippet tools()}<MatchTools {room} {match} />{/snippet}
 </Table>
 
 {#if arsenal}<Effects {arsenal} {isPlaying} />{/if}

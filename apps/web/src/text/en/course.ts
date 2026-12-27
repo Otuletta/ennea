@@ -44,9 +44,9 @@ export const courseText: typeof es.courseText = {
       ? `You know all ${total} techniques.`
       : `You know ${learnt} of ${total} techniques.`,
   learntOf: (learnt) => `${learnt} of ${total}`,
-  knots: (left) => {
+  left: (left) => {
     if (left === 0) return 'Path complete';
-    return left === 1 ? 'One knot left to untie' : `${left} knots left to untie`;
+    return left === 1 ? 'One technique left to learn' : `${left} techniques left to learn`;
   },
 
   name: (lesson) => LONGER_NAMES[lesson] ?? techniqueName(lesson),
@@ -76,13 +76,13 @@ export const courseText: typeof es.courseText = {
   strayed: { title: 'Almost', body: 'It is right, but it takes another technique.' },
   proven: (proven) => ({
     title: 'That is it',
-    body: `${proven} of ${EXERCISES} done. Each one unties a knot.`,
+    body: `${proven} of ${EXERCISES} done.`,
   }),
   learnt: (lesson) => ({
     title: 'Learned',
     body:
       stageOf(lesson) === total
-        ? 'That was the last one. The whole rope is free.'
-        : `The rope is free. Stage ${stageOf(lesson) + 1} is open.`,
+        ? 'That was the last one. You know every technique.'
+        : `Stage ${stageOf(lesson) + 1} is open.`,
   }),
 };

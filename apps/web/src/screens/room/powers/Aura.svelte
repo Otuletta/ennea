@@ -4,7 +4,6 @@
   import { fade, scale } from 'svelte/transition';
 
   import type { Arsenal } from '../../../room/arsenal.svelte';
-  import Rope from '../../../ropes/Rope.svelte';
 
   let { arsenal }: { arsenal: Arsenal } = $props();
 
@@ -24,7 +23,7 @@
   <div class="fever" aria-hidden="true" transition:fade={{ duration: 800 }}></div>
 {/if}
 {#if isShielded}
-  <div class="shield" in:lay out:scale={{ start: 1.06, duration: 700 }}><Rope name="ring" /></div>
+  <div class="shield" aria-hidden="true" in:lay out:scale={{ start: 1.06, duration: 700 }}></div>
 {/if}
 {#if isMirrored}
   <div class="mirror" aria-hidden="true" transition:fade={{ duration: 420 }}><i></i></div>
@@ -46,12 +45,9 @@
   }
 
   .shield {
-    inset: -9%;
-  }
-
-  .shield > :global(img) {
-    width: 100%;
-    height: 100%;
+    inset: calc(-0.13 * var(--b));
+    border: max(2px, calc(0.055 * var(--b))) solid var(--fill);
+    border-radius: calc(0.34 * var(--b));
   }
 
   .mirror {

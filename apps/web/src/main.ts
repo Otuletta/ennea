@@ -1,4 +1,5 @@
-import '@fontsource/livvic/500.css';
+import '@fontsource-variable/dm-sans/opsz.css';
+import '@fontsource/dm-serif-display/400.css';
 import './app.css';
 
 import { mount } from 'svelte';

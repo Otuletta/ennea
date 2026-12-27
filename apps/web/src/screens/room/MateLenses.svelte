@@ -4,7 +4,7 @@
   import { columnOf, rowOf, shiftOf } from '../../play/cells';
   import type { Match } from '../../room/match.svelte';
   import type { Teams } from '../../room/teams';
-  import { penOf } from '../../ropes/colors';
+  import { penOf } from '../../room/colors';
 
   let { match, teams }: { match: Match; teams: Teams } = $props();
 
@@ -40,8 +40,8 @@
   .lens::before {
     content: '';
     position: absolute;
-    inset: 5%;
-    border-radius: calc(0.19 * var(--b));
+    inset: 1.5%;
+    border-radius: calc(0.16 * var(--b));
     box-shadow: inset 0 0 0 max(1.5px, calc(0.045 * var(--b))) var(--pen);
   }
 </style>

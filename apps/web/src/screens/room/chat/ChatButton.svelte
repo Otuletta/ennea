@@ -1,19 +1,19 @@
 <script lang="ts">
-  import RoundButton from '../../../components/RoundButton.svelte';
+  import BarButton from '../../../components/BarButton.svelte';
   import { SHORTCUTS } from '../../../play/keyboard';
   import type { Room } from '../../../room/room.svelte';
   import { chatEntry } from './entry';
 
-  let { room, filled = false }: { room: Room; filled?: boolean } = $props();
+  let { room }: { room: Room } = $props();
 
-  const { icon, label } = $derived(chatEntry(room));
+  const { icon, label, name } = $derived(chatEntry(room));
 </script>
 
-<RoundButton
+<BarButton
   {icon}
   {label}
-  {filled}
-  badge={room.talk.unread}
+  tip={name}
+  news={room.talk.unread > 0}
   shortcut={SHORTCUTS.chat}
   onclick={() => room.toggleTalk()}
 />

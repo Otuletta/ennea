@@ -6,7 +6,7 @@ import type { SoloResult } from '@sudoku/model';
 
 import { codeFor } from './mailbox';
 import { chooseName } from './member';
-import { openAccount, openMenu } from './menu';
+import { openAccount } from './menu';
 import { MEDIUM, savedGame } from './puzzles';
 import { expect, test } from './support';
 
@@ -106,7 +106,7 @@ test('games won before having an account are not lost', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
   await page.goto('/records');
   await expect(recordAt(page, 'Difícil')).toHaveText(
-    /^\s*Difícil\s*4:11\s*1720 puntos\s*2 resueltos$/,
+    /^\s*Difícil\s*1720 puntos, 2 resueltos\s*4:11$/,
   );
   await expect(page.getByText('2 resueltos en total')).toBeVisible();
   const kept = await (await page.request.get('/api/results')).json();
@@ -120,7 +120,6 @@ test('a game solved while signed in is added', async ({ page, table }) => {
   for (const cell of open) await table.place(cell, Number(MEDIUM.solution[cell]));
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
-  await openMenu(page);
   await page.getByRole('button', { name: 'Récords' }).click();
   await expect(recordAt(page, 'Medio')).toContainText('1 resuelto');
 });

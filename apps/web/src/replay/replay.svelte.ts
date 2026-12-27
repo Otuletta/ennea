@@ -3,7 +3,7 @@ import { CENTER } from '../play/cells';
 import { digitBehind } from '../play/hints';
 import { Play, type Phase } from '../play/play.svelte';
 import { momentsIn, type Moment } from './moments';
-import { penOf, washOf } from '../ropes/colors';
+import { penOf, washOf } from '../room/colors';
 import { isStanding, type Solved, type Track } from './track';
 
 export const SPEEDS = [1, 2, 4, 8, 16];

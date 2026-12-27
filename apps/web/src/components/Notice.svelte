@@ -1,6 +1,5 @@
 <script lang="ts">
   import { router } from '../navigation/router.svelte';
-  import LevelKnot from '../ropes/LevelKnot.svelte';
   import { text } from '../text';
   import Frame from './Frame.svelte';
   import Pill from './Pill.svelte';
@@ -19,8 +18,6 @@
 </script>
 
 <Frame>
-  {#snippet picture()}<LevelKnot level="beginner" alone />{/snippet}
-
   <div role="status" in:rise|global={{ delay: title ? 0 : PATIENCE }}>
     <Title title={title ?? body} detail={title ? body : undefined} small />
   </div>

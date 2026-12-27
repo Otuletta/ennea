@@ -57,7 +57,7 @@
   }
 
   .harm i {
-    background: var(--coral);
+    background: var(--accent);
     color: var(--ground);
   }
 

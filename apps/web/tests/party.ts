@@ -2,7 +2,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 
 import type { Level, Mode } from '@sudoku/model';
 
-import { LEVELS, MODES, powersText } from '../src/text/es';
+import { LEVELS, MODES } from '../src/text/es';
 import { Extra } from './extra';
 import { solve } from './solver';
 import { Table } from './table';
@@ -24,12 +24,16 @@ export class Guest extends Table {
     await this.page.getByRole('button', { name: 'Salir', exact: true }).click();
   }
 
-  option(kind: 'Modo' | 'Nivel' | 'Poderes', chosen?: string): Locator {
+  get powers(): Locator {
+    return this.page.getByRole('switch', { name: 'Poderes' });
+  }
+
+  option(kind: 'Modo' | 'Nivel', chosen?: string): Locator {
     const name = chosen ? `${kind}: ${chosen}` : new RegExp(`^${kind}: `);
     return this.page.getByRole('button', { name, exact: true });
   }
 
-  async pick(kind: 'Modo' | 'Nivel' | 'Poderes', option: string): Promise<void> {
+  async pick(kind: 'Modo' | 'Nivel', option: string): Promise<void> {
     await this.option(kind).click();
     await this.page.getByRole('radio', { name: new RegExp(`^${option}`) }).click();
   }
@@ -97,8 +101,8 @@ export class Party {
     await host.pick('Nivel', LEVELS[level]);
     await expect(last.option('Nivel', LEVELS[level])).toBeVisible();
     if (!powers) {
-      await host.pick('Poderes', powersText.off);
-      await expect(last.option('Poderes', powersText.off)).toBeVisible();
+      await host.powers.click();
+      await expect(last.powers).not.toBeChecked();
     }
   }
 
@@ -120,9 +124,8 @@ export class Party {
     for (const guest of others) await guest.press('Estoy listo');
     for (const extra of this.#extras) extra.command({ type: 'setReady', ready: true });
     await host!.press('Empezar');
-    await expect(host!.page.getByRole('group', { name: 'Números' })).toBeVisible({
-      timeout: 14_000,
-    });
+    const keys = host!.page.getByRole('group', { name: 'Números' }).getByRole('button');
+    await expect(keys.first()).toBeEnabled({ timeout: 14_000 });
     return Puzzle.on(host!);
   }
 }

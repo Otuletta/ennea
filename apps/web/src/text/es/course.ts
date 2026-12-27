@@ -41,9 +41,9 @@ export const courseText = {
   progress: (learnt: number) =>
     learnt === total ? `Ya sabes las ${total} técnicas.` : `Sabes ${learnt} de ${total} técnicas.`,
   learntOf: (learnt: number) => `${learnt} de ${total}`,
-  knots: (left: number): string => {
+  left: (left: number): string => {
     if (left === 0) return 'Camino completo';
-    return left === 1 ? 'Queda un nudo por soltar' : `Quedan ${left} nudos por soltar`;
+    return left === 1 ? 'Queda una técnica por aprender' : `Quedan ${left} técnicas por aprender`;
   },
 
   name: (lesson: Technique) => LONGER_NAMES[lesson] ?? techniqueName(lesson),
@@ -74,13 +74,13 @@ export const courseText = {
   strayed: { title: 'Casi', body: 'Es correcto, pero sale con otra técnica.' },
   proven: (proven: number) => ({
     title: 'Eso es',
-    body: `Llevas ${proven} de ${EXERCISES}. Cada una suelta un nudo.`,
+    body: `Llevas ${proven} de ${EXERCISES}.`,
   }),
   learnt: (lesson: Technique) => ({
     title: 'Aprendida',
     body:
       stageOf(lesson) === total
-        ? 'Era la última. La cuerda entera queda libre.'
-        : `La cuerda está libre. Se abre la etapa ${stageOf(lesson) + 1}.`,
+        ? 'Era la última. Ya conoces todas las técnicas.'
+        : `Se abre la etapa ${stageOf(lesson) + 1}.`,
   }),
 };

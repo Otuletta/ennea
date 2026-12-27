@@ -143,8 +143,7 @@ export const text = {
     if (mistakes === 0) return `Sin fallos y con ${count(hints, 'pista', 'pistas')}.`;
     return `Con ${count(mistakes, 'fallo', 'fallos')} y ${count(hints, 'pista', 'pistas')}.`;
   },
-  outOfMistakes: (limit: number, time: string) =>
-    `${count(limit, 'fallo', 'fallos')} en ${time}. El nudo sigue atado.`,
+  outOfMistakes: (limit: number, time: string) => `${count(limit, 'fallo', 'fallos')} en ${time}.`,
   score: ({ total, multiplier, climb }: Score, counting: boolean, isRecord: boolean) => {
     const points = count(total, 'punto', 'puntos');
     if (!counting) return isRecord ? `${points}, récord` : points;
@@ -166,14 +165,15 @@ export const text = {
   settings: 'Ajustes',
   appearance: 'Aspecto',
   themes: { light: 'Claro', dark: 'Oscuro' },
+  toTheme: { light: 'Pasar a claro', dark: 'Pasar a oscuro' },
   language: 'Idioma',
+  languages: { es: 'Español', en: 'English' },
+  speak: { es: 'Leer en español', en: 'Read in English' },
   startWithNotes: 'Autonotas al empezar',
   privacy: 'Privacidad',
   home: 'Inicio',
-  openMenu: 'Abrir el menú',
-  closeMenu: 'Cerrar el menú',
-  previousLevel: 'Nivel anterior',
-  nextLevel: 'Nivel siguiente',
+  halfway: (level: string) => `${level}, a medias`,
+  renew: 'Dejar esta y empezar otra',
   play: 'Jugar',
   alone: 'Solo',
   online: 'Online',
@@ -198,9 +198,6 @@ export const text = {
   roomCode: 'Código de la sala',
   yourName: 'Tu nombre',
   continueGame: 'Seguir la partida',
-  discardGame: 'Descartar la partida',
-  askDiscard: '¿Descartar la partida?',
-  discard: 'Descartar',
   no: 'No',
   tryAgain: 'Reintentar',
   notOpened: 'No se ha podido conectar. Prueba otra vez.',
@@ -313,6 +310,7 @@ export const text = {
   players: 'Jugadores',
   hosting: 'Líder',
   isReady: 'Listo',
+  isPending: 'Aún no',
   offline: 'Sin conexión',
   joinTeam: (name: string) => `Ir con ${name}`,
   goAlone: 'Ir por libre',
@@ -323,7 +321,7 @@ export const text = {
   duelInTeams: 'Dos equipos. Cada acierto tira de la cuerda, y los difíciles tiran más.',
   needsRivals: 'Falta un rival',
   waitingFor: (names: string[]) =>
-    `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length > 3 ? names.length : list(names)}`,
+    `${names.length === 1 ? 'Falta' : 'Faltan'} ${names.length === 1 ? names[0] : names.length}`,
   waitingForHost: (name: string) => `${name} empieza la partida.`,
   leaveRoom: 'Salir de la sala',
 
@@ -432,6 +430,5 @@ export const text = {
   emptyCell: 'vacía',
   cellNotes: (digits: number[]) => `notas ${list(digits)}`,
   wrongDigit: (digit: number) => `${digit}, incorrecto`,
-  digit: (digit: number, left: number) =>
-    left === 0 ? `${digit}, completo` : `${digit}, ${left === 1 ? 'falta' : 'faltan'} ${left}`,
+  complete: (digit: number) => `${digit}, completo`,
 };

@@ -41,7 +41,6 @@ test('somebody can be kicked out in the middle of a match', async ({ party }) =>
   const guests = await party.gather('race', 'beginner', ['Ana', 'Leo', 'Mar']);
   const [ana, leo, mar] = guests;
   await party.start(guests);
-  await ana!.press('Chat');
   await ana!.press('Jugadores');
   const panel = ana!.page.getByRole('dialog');
   await panel.getByRole('button', { name: seatOf('Leo') }).click();
@@ -51,7 +50,7 @@ test('somebody can be kicked out in the middle of a match', async ({ party }) =>
   await expect(
     leo!.page.getByRole('heading', { name: 'Te han expulsado de la sala' }),
   ).toBeVisible();
-  const rivals = mar!.page.getByRole('list', { name: 'Rivales' });
+  const rivals = mar!.page.getByRole('list', { name: 'Clasificación' });
   await expect(rivals.getByRole('listitem').filter({ hasText: 'Leo' })).toContainText('Se ha ido');
 });
 

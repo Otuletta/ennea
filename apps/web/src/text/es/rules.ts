@@ -28,7 +28,7 @@ export const rulesText = {
     keys: { title: 'Con el teclado' },
     end: {
       title: 'Ya sabes jugar',
-      body: 'Cada acierto afloja el nudo de la partida. Con el último número, la cuerda queda libre.',
+      body: 'Llena el tablero sin repetir ningún número. Con el último, ganas la partida.',
     },
   },
   help: (limit: number | null) => ({

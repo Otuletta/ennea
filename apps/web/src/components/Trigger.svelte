@@ -39,6 +39,7 @@
   }
 
   span {
+    padding-right: 0.06em;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -57,8 +58,8 @@
 
     & > :global(svg) {
       flex: none;
-      width: 1.3em;
-      height: 1.3em;
+      width: max(18px, calc(24 * var(--u)));
+      height: auto;
     }
   }
 </style>

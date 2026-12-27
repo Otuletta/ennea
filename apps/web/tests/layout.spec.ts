@@ -13,6 +13,7 @@ import {
 
 import { speak } from './language';
 import { Member } from './member';
+import { levels } from './menu';
 import { MEDIUM, beforeSkyscraper, savedGame } from './puzzles';
 import { solve } from './solver';
 import { expect, test } from './support';
@@ -67,14 +68,12 @@ test.describe.configure({ timeout: 240_000 });
 test('the home screen fits every window', async ({ page }) => {
   await page.goto('/');
   await expectToFit(page, 'levels');
-  await page.getByRole('button', { name: 'Nivel siguiente' }).click();
-  await expect(page.getByRole('heading', { name: 'Difícil' })).toBeVisible();
-  await expectToFit(page, 'a level with a long detail');
+  await levels(page).getByRole('button', { name: 'Principiante' }).click();
+  await expectToFit(page, 'the level with the longest name');
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.reload();
-  await page.getByRole('button', { name: 'Abrir el menú' }).click();
-  await expect(page.getByLabel('3 en línea')).toBeVisible();
-  await expectToFit(page, 'menu with friends online');
+  await expect(page.getByRole('button', { name: 'Amigos, 3 en línea' })).toBeVisible();
+  await expectToFit(page, 'friends online');
 });
 
 test('the home screen fits every window with an unfinished game', async ({ page, table }) => {
@@ -82,15 +81,17 @@ test('the home screen fits every window with an unfinished game', async ({ page,
   await page.getByRole('button', { name: 'Inicio' }).click();
   await expect(page.getByRole('button', { name: /^Seguir la partida/ })).toBeVisible();
   await expectToFit(page, 'unfinished game');
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await expect(page.getByRole('button', { name: 'Dejar esta y empezar otra' })).toBeVisible();
+  await expectToFit(page, 'leaving the game for another');
 });
 
 test('the home screen fits every window with a long streak', async ({ page }) => {
   await keepStreak(page, 365);
   await mockFriends(page, ['Leo', 'Mar', 'Noa'], []);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir el menú' }).click();
-  await expect(page.getByRole('button', { name: /resuelto, racha de 365 días$/ })).toBeVisible();
-  await expect(page.getByLabel('3 en línea')).toBeVisible();
+  await page.getByRole('button', { name: /^Sudoku del día, resuelto, racha de 365 días$/ }).click();
+  await expect(page.getByRole('button', { name: /^Jugar, .*racha de 365 días$/ })).toBeVisible();
   await expectToFit(page, 'streak');
 });
 
@@ -226,7 +227,7 @@ test('the friends fit every window', async ({ page }) => {
   await expectToFit(page, 'adding a friend');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Invitar a Leo' }).click();
-  await page.getByRole('button', { name: 'Invitar', exact: true }).click();
+  await page.getByRole('button', { name: /^Invitar,/ }).click();
   await expectToFit(page, 'inviting');
 });
 
@@ -422,8 +423,7 @@ test('the powers and whom to aim at fit every phone', async ({ party }) => {
   const host = await party.open('race', 'beginner', 'Ana', { powers: true });
   await party.fill(host, CROWD);
   const { page } = host;
-  await expectSheetToFit(page, 'choice of powers', /^Poderes: /);
-  await expectSheetToFit(page, 'every power', /^Poderes: /, ['Ver los poderes']);
+  await expectSheetToFit(page, 'every power', 'Ver los poderes');
   const wire = await Wire.under(page);
   await expect(page.getByRole('list', { name: 'Jugadores' })).toContainText(CROWD.at(-1)!);
   await party.start([host]);
@@ -572,7 +572,7 @@ async function stillness(page: Page): Promise<void> {
 
 function misplaced(page: Page): Promise<string[]> {
   return page.evaluate(
-    (reach) => {
+    ({ reach, across }) => {
       const BOARD = '.place > .square';
       const SHAPES = `${BOARD}, .mark, kbd`;
       const scope = document.querySelector('dialog[open]') ?? document.querySelector('main')!;
@@ -620,6 +620,7 @@ function misplaced(page: Page): Promise<string[]> {
       function isPart(part: HTMLElement): boolean {
         if (part.closest('svg')) return false;
         if (part.matches(SHAPES)) return true;
+        if (part.closest('.keys') && !part.matches('button')) return false;
         if (part.closest(`${BOARD}, .mark, [aria-hidden="true"]`)) return false;
         const { visibility, color } = getComputedStyle(part);
         if (visibility === 'hidden' || color === 'rgba(0, 0, 0, 0)') return false;
@@ -631,7 +632,7 @@ function misplaced(page: Page): Promise<string[]> {
 
       function inkOf(part: HTMLElement): DOMRect {
         const { backgroundColor, fontSize } = getComputedStyle(part);
-        const isShape = part.matches(`${SHAPES}, input, [role="slider"]`);
+        const isShape = part.matches(`${SHAPES}, .keys > button, input, [role="slider"]`);
         if (isShape || backgroundColor !== 'rgba(0, 0, 0, 0)') return visibleRect(part);
         const { left, top, width, height } = visibleRect(part, true);
         const air = 0.16 * parseFloat(fontSize);
@@ -665,13 +666,16 @@ function misplaced(page: Page): Promise<string[]> {
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
         return [
-          [x - reach, y],
-          [x + reach, y],
+          [x - across, y],
+          [x + across, y],
           [x, y - reach],
           [x, y + reach],
         ].some(([left, top]) => !part.contains(document.elementFromPoint(left!, top!)));
       }
     },
-    Math.min(TOUCH_REACH, page.viewportSize()!.height / 18),
+    {
+      reach: Math.min(TOUCH_REACH, page.viewportSize()!.height / 18),
+      across: Math.min(TOUCH_REACH, page.viewportSize()!.width / 20),
+    },
   );
 }

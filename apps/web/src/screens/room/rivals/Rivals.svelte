@@ -1,32 +1,35 @@
 <script lang="ts">
   import { layout } from '../../../layout/layout.svelte';
   import type { Match } from '../../../room/match.svelte';
-  import { TRAITS } from '../../../room/modes';
+  import { tintOf } from '../../../room/colors';
   import { nearest } from '../../../room/nearest';
   import type { Room } from '../../../room/room.svelte';
   import { OWN_COLOR } from '../../../room/teams';
   import { numeral, text } from '../../../text';
-  import BlockRows from './BlockRows.svelte';
-  import Crowd from './Crowd.svelte';
-  import Duelists from './Duelists.svelte';
-  import RopeRow from './RopeRow.svelte';
+  import Pull from './Pull.svelte';
+  import Ranking from './Ranking.svelte';
   import type { RivalSide } from './side';
-  import Strips from './Strips.svelte';
-  import TimeRope from './TimeRope.svelte';
 
   const BLOCKS_TO_WIN = 3;
-  const LONGEST_LIST = { wide: Infinity, stacked: 6, turned: 3 };
+  const LONGEST_LIST = { wide: Infinity, stacked: 5, turned: 3 };
 
   let { match, room }: { match: Match; room: Room } = $props();
 
   const { mode } = $derived(room);
-  const { sharesBoard, hasRivals } = $derived(TRAITS[mode]);
   const space = $derived(layout.isTurned ? 'turned' : layout.isStacked ? 'stacked' : 'wide');
   const open = $derived(match.board.filter(({ kind }) => kind !== 'given').length);
-  const best = $derived(Math.max(1, ...match.ranking.map(({ points }) => points)));
-  const sides = $derived<RivalSide[]>(hasRivals ? match.ranking.map(describeSide) : describeTeam());
-  const pick = $derived(space === 'wide' ? look : undefined);
-  const rivals = $derived(sides.filter(({ isMine }) => !isMine));
+  const best = $derived(
+    Math.max(1, ...(mode === 'coop' ? match.members : match.ranking).map(({ points }) => points)),
+  );
+  const most = $derived(Math.max(1, ...match.ranking.map(({ solved }) => solved.length)));
+  const sides = $derived(mode === 'coop' ? describeTeam() : match.ranking.map(describeSide));
+  const shown = $derived(
+    nearest(
+      sides,
+      sides.findIndex(({ isMine }) => isMine),
+      LONGEST_LIST[space],
+    ),
+  );
   const alive = $derived(
     match.ranking.filter(({ eliminated, forfeited }) => !eliminated && !forfeited),
   );
@@ -35,130 +38,143 @@
       ? (alive.at(-1)?.team ?? null)
       : null,
   );
+  const mine = $derived(sides.find(({ isMine }) => isMine));
+  const theirs = $derived(sides.find(({ isMine }) => !isMine));
 
-  function describeSide({
-    team,
-    points,
-    solved,
-    forfeited,
-    eliminated,
-  }: Match['ranking'][number]): RivalSide {
+  function describeSide(
+    { team, points, solved, forfeited, eliminated }: Match['ranking'][number],
+    index: number,
+  ): RivalSide {
     const {
       name = '',
       color = OWN_COLOR,
       players = [],
       isMine = false,
     } = room.teams.of(team) ?? {};
-    const isAlone = players.length === 1;
     return {
       id: team,
-      name: isMine && isAlone ? text.you : name,
+      place: index + 1,
+      name: isMine && players.length === 1 ? text.you : name,
       color,
       players: players.map(({ id }) => id),
       isMine,
       isAway: forfeited || eliminated,
-      solved: solved.length,
-      loose: solved.length / open,
-      points,
-      share: points / best,
-      blocks: Math.min(BLOCKS_TO_WIN, match.blockCounts.get(team) ?? 0),
       note: forfeited ? text.gaveUp : eliminated ? text.eliminated : '',
+      ...progressOf(team, solved.length, points),
     };
+  }
+
+  function progressOf(team: number, solved: number, points: number) {
+    switch (mode) {
+      case 'lines': {
+        const blocks = Math.min(BLOCKS_TO_WIN, match.blockCounts.get(team) ?? 0);
+        return { value: `${blocks} / ${BLOCKS_TO_WIN}`, share: blocks / BLOCKS_TO_WIN };
+      }
+      case 'conquest':
+      case 'duel':
+        return { value: numeral(points), share: points / best };
+      case 'sprint':
+        return { value: numeral(solved), share: solved / most };
+      default:
+        return { value: text.progress(solved, open), share: solved / open };
+    }
   }
 
   function describeTeam(): RivalSide[] {
     const team = room.me ? [room.me, ...room.teams.mates] : room.teams.mates;
-    return team.map(({ id, name, presence }) => {
-      const isMine = id === room.you;
-      const { points = 0, solved = [] } = match.members.find(({ player }) => player === id) ?? {};
-      return {
-        id,
-        name: isMine ? text.you : name,
-        color: room.teams.colorOfPlayer(id),
-        players: [id],
-        isMine,
-        isAway: presence !== 'online',
-        solved: solved.length,
-        loose: solved.length / open,
-        points,
-        share: 1,
-        blocks: 0,
-        note: presence === 'gone' ? text.gaveUp : presence === 'offline' ? text.offline : '',
-      };
-    });
-  }
-
-  function valueOf({ solved, points, blocks }: RivalSide): string {
-    if (mode === 'lines') return text.blocks(blocks);
-    if (sharesBoard) return numeral(points);
-    return mode === 'sprint' ? numeral(solved) : text.progress(solved, open);
+    const pointsOf = (id: number) => match.members.find(({ player }) => player === id)?.points ?? 0;
+    return team
+      .toSorted((a, b) => pointsOf(b.id) - pointsOf(a.id))
+      .map(({ id, name, presence }, index) => {
+        const isMine = id === room.you;
+        return {
+          id,
+          place: index + 1,
+          name: isMine ? text.you : name,
+          color: room.teams.colorOfPlayer(id),
+          players: [id],
+          isMine,
+          isAway: presence !== 'online',
+          value: numeral(pointsOf(id)),
+          share: pointsOf(id) / best,
+          note: presence === 'gone' ? text.gaveUp : presence === 'offline' ? text.offline : '',
+        };
+      });
   }
 
   function look({ players }: RivalSide) {
     if (players.length === 1) room.openPerson(players[0]!);
     else room.togglePeople();
   }
-
-  function near(all: RivalSide[], most: number): RivalSide[] {
-    const position = match.ranking.findIndex((side) => side === match.mine);
-    return nearest(all, position, most);
-  }
 </script>
 
-{#snippet crowd(all: RivalSide[], label: string)}
-  <Crowd
-    sides={near(all, LONGEST_LIST[space])}
-    {label}
-    {valueOf}
-    arsenal={match.arsenal}
-    onpick={pick}
-  />
-  {@render everyone()}
-{/snippet}
-
-{#snippet everyone()}
-  {#if !pick}
-    <button aria-label={text.players} onclick={() => room.togglePeople()}></button>
-  {/if}
-{/snippet}
-
-{#if mode === 'duel'}
-  <Duelists {match} {sides} onpick={pick} />
-  {@render everyone()}
-{:else if mode === 'coop'}
-  {@render crowd(sides, text.team)}
-{:else if mode === 'sprint' && space === 'stacked'}
-  <TimeRope left={match.timeLeft} />
-  {@render crowd(sides, text.rivals)}
-{:else if mode === 'conquest'}
-  {#if space !== 'turned' && sides.length <= (space === 'wide' ? 5 : 4)}
-    <Strips {sides} arsenal={match.arsenal} onpick={pick} />
-    {@render everyone()}
-  {:else}
-    {@render crowd(sides, text.standings)}
-  {/if}
-{:else if mode === 'lines'}
-  {#if space !== 'turned' && sides.length <= (space === 'wide' ? 6 : 4)}
-    <BlockRows {sides} most={BLOCKS_TO_WIN} arsenal={match.arsenal} onpick={pick} />
-    {@render everyone()}
-  {:else}
-    {@render crowd(sides, text.standings)}
-  {/if}
-{:else if space !== 'turned' && rivals.length <= 4}
-  <RopeRow
-    sides={rivals}
+<div class={['rivals', { duel: mode === 'duel' }]}>
+  <Ranking
+    sides={shown}
     {nextOut}
-    detailOf={mode === 'sprint' ? ({ solved }) => text.cellsSolved(solved) : valueOf}
+    label={mode === 'coop' ? text.team : text.standings}
     arsenal={match.arsenal}
-    onpick={look}
+    onpick={space === 'wide' ? look : undefined}
   />
-{:else}
-  {@render crowd(rivals, text.rivals)}
-{/if}
+  {#if mode === 'duel' && mine && theirs}
+    <Pull {match} mine={tintOf(mine.color)} theirs={tintOf(theirs.color)} />
+  {/if}
+</div>
 
 <style>
-  button {
-    position: absolute;
-    inset: 0;
+  .rivals {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .rivals > :global(ul) {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .duel > :global(ul) {
+    flex: none;
+    height: auto;
+  }
+
+  .duel {
+    gap: calc(28 * var(--u));
+  }
+
+  .duel > :global(ul > li) {
+    flex: none;
+    height: calc(110 * var(--u));
+  }
+
+  :global(:is([data-layout='tall'], [data-layout~='upright'])) .duel {
+    gap: calc(8 * var(--u));
+    justify-content: center;
+
+    & > :global(ul) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(24 * var(--u));
+    }
+
+    & > :global(ul > li) {
+      height: auto;
+    }
+
+    & > :global(ul .row) {
+      grid-template: 'name value' auto / minmax(0, 1fr) auto;
+    }
+
+    & > :global(ul .row > i) {
+      display: none;
+    }
+  }
+
+  :global([data-layout~='turned']) .duel {
+    gap: calc(8 * var(--u));
+    justify-content: center;
+
+    & > :global(ul > li) {
+      height: calc(38 * var(--u));
+    }
   }
 </style>

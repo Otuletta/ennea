@@ -13,19 +13,7 @@
   const isPlaying = $derived(match.phase === 'playing');
 </script>
 
-<Tools>
-  {#if match.arsenal}
-    <PowerSlot arsenal={match.arsenal} disabled={!isPlaying} onuse={() => room.usePower()} />
-  {/if}
-  {#if room.teams.mates.length > 0}
-    <ToolButton
-      icon="ping"
-      shortcut={SHORTCUTS.ping}
-      label={text.ping}
-      disabled={!isPlaying}
-      onclick={() => match.ping()}
-    />
-  {/if}
+<Tools pills>
   <ToolButton
     icon="notes"
     shortcut={SHORTCUTS.notes}
@@ -35,15 +23,25 @@
     disabled={!isPlaying}
     onclick={() => match.toggleNoting()}
   />
-  {#if !layout.isStacked}
+  <ToolButton
+    icon="autoNotes"
+    shortcut={SHORTCUTS.autoNotes}
+    title={text.autoNotesTip}
+    label={layout.name === 'wide' ? text.autoNotes : text.autoNotesShort}
+    name={text.autoNotes}
+    disabled={!isPlaying || !match.hasBlanks}
+    onclick={() => match.fillNotes()}
+  />
+  {#if room.teams.mates.length > 0}
     <ToolButton
-      icon="autoNotes"
-      shortcut={SHORTCUTS.autoNotes}
-      title={text.autoNotesTip}
-      label={text.autoNotesShort}
-      name={text.autoNotes}
-      disabled={!isPlaying || !match.hasBlanks}
-      onclick={() => match.fillNotes()}
+      icon="ping"
+      shortcut={SHORTCUTS.ping}
+      label={text.ping}
+      disabled={!isPlaying}
+      onclick={() => match.ping()}
     />
+  {/if}
+  {#if match.arsenal}
+    <PowerSlot arsenal={match.arsenal} disabled={!isPlaying} onuse={() => room.usePower()} />
   {/if}
 </Tools>

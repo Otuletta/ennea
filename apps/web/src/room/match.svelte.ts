@@ -15,7 +15,7 @@ import type {
 
 import { CELLS, blockOf, cellsOf, columnOf, rowOf } from '../play/cells';
 import { Play, type Phase } from '../play/play.svelte';
-import { penOf, washOf } from '../ropes/colors';
+import { penOf, washOf } from './colors';
 import { Arsenal } from './arsenal.svelte';
 import { TRAITS } from './modes';
 import { OWN_COLOR, type Teams } from './teams';

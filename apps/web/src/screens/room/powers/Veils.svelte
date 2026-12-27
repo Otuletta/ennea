@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade, scale } from 'svelte/transition';
 
+  import Icon from '../../../components/Icon.svelte';
+  import { land } from '../../../components/transitions';
   import { blockOf, columnOf, middleOf, rowOf } from '../../../play/cells';
   import type { Arsenal } from '../../../room/arsenal.svelte';
   import type { Match } from '../../../room/match.svelte';
-  import Rope from '../../../ropes/Rope.svelte';
   import Cracks from './Cracks.svelte';
 
   const CLOUDS = [
@@ -22,7 +22,7 @@
 
   let { match, arsenal }: { match: Match; arsenal: Arsenal } = $props();
 
-  let ties = $state<HTMLElement>();
+  let bars = $state<HTMLElement>();
 
   const { selected } = $derived(match);
   const isInFog = $derived(blockOf(selected) === arsenal.foggedBlock);
@@ -30,18 +30,8 @@
   $effect(() => {
     if (match.refusals === 0 || prefersReducedMotion.current) return;
     const frames = TUG.map((step) => ({ transform: `translateX(${step}%)` }));
-    ties?.animate(frames, { duration: 340, easing: 'ease-out' });
+    bars?.animate(frames, { duration: 340, easing: 'ease-out' });
   });
-
-  function draw(_: Element, { from, delay }: { from: 'top' | 'left'; delay: number }) {
-    return {
-      delay: prefersReducedMotion.current ? 0 : delay,
-      duration: prefersReducedMotion.current ? 0 : 650,
-      easing: cubicOut,
-      css: (_t: number, hidden: number) =>
-        `clip-path: inset(0 ${from === 'left' ? hidden * 100 : 0}% ${from === 'top' ? hidden * 100 : 0}% 0)`,
-    };
-  }
 </script>
 
 {#if arsenal.foggedBlock !== null}
@@ -81,10 +71,9 @@
     style:--y={Math.floor(arsenal.lockedBlock / 3)}
     in:fade={{ duration: 300 }}
     out:scale={{ start: 1.25, duration: 600 }}
-    bind:this={ties}
+    bind:this={bars}
   >
-    <div class="upright" in:draw={{ from: 'top', delay: 0 }}><Rope name="end-upright" /></div>
-    <div class="flat" in:draw={{ from: 'left', delay: 250 }}><Rope name="tied-flat" /></div>
+    <i in:land={{ delay: 160 }}><Icon name="lock" size={40} /></i>
   </div>
 {/if}
 
@@ -139,58 +128,37 @@
 
   .torch {
     position: absolute;
-    top: calc((var(--y) - 0.45) * var(--b));
-    left: calc((var(--x) - 0.45) * var(--b));
-    width: calc(0.9 * var(--b));
-    height: calc(0.9 * var(--b));
-    border-radius: calc(0.19 * var(--b));
+    top: calc((var(--y) - 0.487) * var(--b));
+    left: calc((var(--x) - 0.487) * var(--b));
+    width: calc(0.974 * var(--b));
+    height: calc(0.974 * var(--b));
+    border-radius: calc(0.16 * var(--b));
     background: color-mix(in srgb, var(--chosen) 72%, transparent);
-    box-shadow: inset 0 0 0 calc(0.034 * var(--b)) var(--chosen-rim);
+    box-shadow: inset 0 0 0 calc(0.034 * var(--b)) var(--chosen);
     pointer-events: none;
   }
 
   .lock::before {
     content: '';
     position: absolute;
-    inset: 3%;
-    border-radius: calc(0.2 * var(--b));
-    background: color-mix(in srgb, var(--ground) 62%, transparent);
+    inset: 0.6%;
+    border-radius: calc(0.22 * var(--b));
+    background: color-mix(in srgb, var(--ground) 72%, transparent);
   }
 
-  .upright,
-  .flat {
+  .lock i {
     position: absolute;
-    overflow: hidden;
+    inset: calc(50% - 0.62 * var(--b));
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--on);
   }
 
-  .upright {
-    inset: calc(-0.2 * var(--b)) auto calc(-0.2 * var(--b)) 50%;
-    width: calc(1.04 * var(--b));
-    margin-left: calc(-0.52 * var(--b));
-    mask-image: linear-gradient(transparent, #000 7% 93%, transparent);
-  }
-
-  .upright > :global(img) {
-    position: absolute;
-    bottom: -120%;
-    width: 100%;
-    height: auto;
-  }
-
-  .flat {
-    inset: 50% calc(-0.2 * var(--b)) auto;
-    height: calc(1.9 * var(--b));
-    margin-top: calc(-0.95 * var(--b));
-    mask-image: linear-gradient(to right, transparent, #000 7% 93%, transparent);
-  }
-
-  .flat > :global(img) {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 142%;
-    height: auto;
-    translate: -50% -52%;
+  .lock i > :global(svg) {
+    width: 56%;
+    height: 56%;
   }
 
   .night {

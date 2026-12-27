@@ -38,6 +38,15 @@ export function rise(
   };
 }
 
+export function unfold(_: Element, { delay = 0, duration = 260 }: Timing = {}): TransitionConfig {
+  return {
+    ...pace(delay, duration),
+    easing: cubicOut,
+    css: (t, u) =>
+      `opacity: ${t}; transform: translateY(calc(${u * -10} * var(--u))) scale(${1 - u * 0.04})`,
+  };
+}
+
 function pace(delay: number, duration: number): TransitionConfig {
   return prefersReducedMotion.current ? { delay: 0, duration: 0 } : { delay, duration };
 }

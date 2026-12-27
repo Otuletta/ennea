@@ -13,7 +13,7 @@ export const challengeText = {
   notCreated: 'No se ha podido crear',
   own: 'Tu reto',
   invitation: (level: Level, elapsed: number) =>
-    `${LEVELS[level]}, en ${timeOf(elapsed)}. Pasa tu nudo a quien quieras. Jugará este mismo tablero, cuando pueda.`,
+    `${LEVELS[level]}, en ${timeOf(elapsed)}. Pásale el reto a quien quieras. Jugará este mismo tablero, cuando pueda.`,
   terms: (level: Level, elapsed: number) =>
     `${LEVELS[level]}. Lo soltó en ${timeOf(elapsed)}. Mismo tablero, y solo hay un intento.`,
   accept: 'Aceptar el reto',

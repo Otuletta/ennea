@@ -14,8 +14,6 @@
   import { language } from '../../text/language.svelte';
   import { theme } from '../../theme/theme.svelte';
 
-  const LANGUAGES = { es: 'Español', en: 'English' };
-
   const limits = $derived(
     MISTAKE_LIMITS.map((limit) => ({ id: String(limit), title: text.limit(limit) })),
   );
@@ -42,7 +40,7 @@
       <span>{text.language}</span>
       <Segments
         label={text.language}
-        options={LANGUAGES}
+        options={text.languages}
         value={language.current}
         onpick={(id) => language.choose(id)}
       />

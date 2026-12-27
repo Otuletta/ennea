@@ -1,7 +1,7 @@
 <script lang="ts">
   import { columnOf, middleOf, rowOf } from '../play/cells';
   import type { Spark, Sparks } from '../play/sparks.svelte';
-  import { tintOf } from '../ropes/colors';
+  import { tintOf } from '../room/colors';
   import { techniqueName } from '../text';
 
   const LIFETIME: Record<Spark['kind'], number> = { glint: 1_100, award: 1_400, ping: 2_000 };
@@ -61,9 +61,9 @@
   i {
     content: '';
     position: absolute;
-    inset: calc(0.05 * var(--b));
+    inset: calc(0.02 * var(--b));
     border: calc(0.035 * var(--b)) solid currentColor;
-    border-radius: calc(0.19 * var(--b));
+    border-radius: calc(0.16 * var(--b));
     opacity: 0;
     animation: ripple var(--life) var(--glide);
   }

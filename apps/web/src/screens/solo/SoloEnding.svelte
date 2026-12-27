@@ -10,8 +10,6 @@
   import { dailyRecord } from '../../daily/record.svelte';
   import { router } from '../../navigation/router.svelte';
   import type { Opening } from '../../room/opening.svelte';
-  import FreeRope from '../../ropes/FreeRope.svelte';
-  import LevelKnot from '../../ropes/LevelKnot.svelte';
   import type { SoloGame } from '../../solo/solo-game.svelte';
   import { challengeText, clock, dailyText, text } from '../../text';
   import Title from '../../components/Title.svelte';
@@ -52,11 +50,7 @@
   });
 </script>
 
-{#snippet picture()}
-  {#if isWon}<FreeRope />{:else}<LevelKnot {level} alone />{/if}
-{/snippet}
-
-<Frame {picture} grounded={isWon}>
+<Frame>
   {#if isWon}
     <Finish
       title={raced?.isWinner ? text.victory : text.won}

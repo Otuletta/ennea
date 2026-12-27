@@ -131,8 +131,7 @@ export const text: typeof es.text = {
     if (mistakes === 0) return `No mistakes and ${count(hints, 'hint', 'hints')}.`;
     return `${count(mistakes, 'mistake', 'mistakes')} and ${count(hints, 'hint', 'hints')}.`;
   },
-  outOfMistakes: (limit, time) =>
-    `${count(limit, 'mistake', 'mistakes')} in ${time}. The knot is still tied.`,
+  outOfMistakes: (limit, time) => `${count(limit, 'mistake', 'mistakes')} in ${time}.`,
   score: ({ total, multiplier, climb }, counting, isRecord) => {
     const points = count(total, 'point', 'points');
     if (!counting) return isRecord ? `${points}, a record` : points;
@@ -154,14 +153,15 @@ export const text: typeof es.text = {
   settings: 'Settings',
   appearance: 'Look',
   themes: { light: 'Light', dark: 'Dark' },
+  toTheme: { light: 'Switch to light', dark: 'Switch to dark' },
   language: 'Language',
+  languages: { es: 'Español', en: 'English' },
+  speak: { es: 'Leer en español', en: 'Read in English' },
+  halfway: (level: string) => `${level}, halfway`,
+  renew: 'Leave it and start another',
   startWithNotes: 'Auto notes at the start',
   privacy: 'Privacy',
   home: 'Home',
-  openMenu: 'Open the menu',
-  closeMenu: 'Close the menu',
-  previousLevel: 'Previous level',
-  nextLevel: 'Next level',
   play: 'Play',
   alone: 'Solo',
   online: 'Online',
@@ -186,9 +186,6 @@ export const text: typeof es.text = {
   roomCode: 'Room code',
   yourName: 'Your name',
   continueGame: 'Resume your game',
-  discardGame: 'Discard your game',
-  askDiscard: 'Discard your game?',
-  discard: 'Discard',
   no: 'No',
   tryAgain: 'Try again',
   notOpened: 'Could not connect. Try again.',
@@ -301,6 +298,7 @@ export const text: typeof es.text = {
   players: 'Players',
   hosting: 'Host',
   isReady: 'Ready',
+  isPending: 'Not yet',
   offline: 'No connection',
   joinTeam: (name) => `Team up with ${name}`,
   pairAdvice: 'Tap someone to join their team.',
@@ -310,7 +308,7 @@ export const text: typeof es.text = {
   notReady: 'Not yet',
   duelInTeams: 'Two teams. Every correct digit pulls the rope, and hard ones pull more.',
   needsRivals: 'You need a rival',
-  waitingFor: (names) => `Waiting for ${names.length > 3 ? names.length : list(names)}`,
+  waitingFor: (names) => `Waiting for ${names.length === 1 ? names[0] : names.length}`,
   waitingForHost: (name) => `${name} starts the game.`,
   leaveRoom: 'Leave the room',
 
@@ -416,5 +414,5 @@ export const text: typeof es.text = {
   emptyCell: 'empty',
   cellNotes: (digits) => `notes ${list(digits)}`,
   wrongDigit: (digit) => `${digit}, wrong`,
-  digit: (digit, left) => (left === 0 ? `${digit}, complete` : `${digit}, ${left} left`),
+  complete: (digit) => `${digit}, complete`,
 };

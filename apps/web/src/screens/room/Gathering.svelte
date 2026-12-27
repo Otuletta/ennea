@@ -8,7 +8,6 @@
   import Title from '../../components/Title.svelte';
   import { router } from '../../navigation/router.svelte';
   import type { Room } from '../../room/room.svelte';
-  import Pair from '../../ropes/Pair.svelte';
   import { LEVELS, MODES, challengeText, list, text } from '../../text';
 
   const TICK = 200;
@@ -62,9 +61,7 @@
   }
 </script>
 
-<Frame exit={{ label: text.stopSearching, act: onleave }} grounded>
-  {#snippet picture()}<Pair hold={isAlone ? 'near' : 'tied'} />{/snippet}
-
+<Frame exit={{ label: text.stopSearching, act: onleave }}>
   <div class="search">
     <Title {title} detail={status} />
     <p>{MODES[room.settings.mode]}, {LEVELS[room.settings.level].toLowerCase()}</p>

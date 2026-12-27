@@ -4,14 +4,14 @@
   import type { Recap, Settings } from '@sudoku/model';
 
   import Frame from '../../components/Frame.svelte';
+  import PersonRow from '../../components/PersonRow.svelte';
   import Pill from '../../components/Pill.svelte';
-  import { layout } from '../../layout/layout.svelte';
+  import Side from '../../components/Side.svelte';
   import { hasSystemKey } from '../../play/keyboard';
   import type { Match } from '../../room/match.svelte';
   import { TRAITS } from '../../room/modes';
   import type { Room } from '../../room/room.svelte';
   import { OWN_COLOR } from '../../room/teams';
-  import Hanging, { type Hung } from '../../ropes/Hanging.svelte';
   import { LEVELS, MODES, clock, numeral, text } from '../../text';
   import { transition } from '../../theme/transition';
   import ChatButton from './chat/ChatButton.svelte';
@@ -20,6 +20,17 @@
   import Rematch from './Rematch.svelte';
 
   const MOST_DETAILED = 6;
+
+  interface Row {
+    id: number;
+    name: string;
+    color: number;
+    note?: string;
+    detail: string;
+    share: number;
+    isMine: boolean;
+    look?: () => void;
+  }
 
   interface Props {
     room: Room;
@@ -48,40 +59,35 @@
       ),
     ),
   );
-  const ropes = $derived<Hung[]>(mode === 'coop' ? hangMates() : hangSides());
+  const rows = $derived(mode === 'coop' ? describeMates() : describeSides());
 
-  function hangSides(): Hung[] {
-    return standings.map(({ team, points, place, forfeited, eliminated }) => {
+  function describeSides(): Row[] {
+    return standings.map(({ team, points, forfeited, eliminated }) => {
       const { name = '', color = OWN_COLOR, players = [], isMine = false } = teams.of(team) ?? {};
       const solved = match.ranking.find((side) => side.team === team)?.solved.length ?? 0;
-      const note = forfeited ? text.gaveUp : eliminated ? text.eliminated : '';
-      const detail = note || detailOf(team, solved, points);
-      const isAlone = players.length === 1;
       return {
         id: team,
-        name: isMine && isAlone ? text.you : name,
+        name: isMine && players.length === 1 ? text.you : name,
         color,
-        isTied: isDecidedByPoints || mode === 'lines' ? place > 1 : solved < total,
-        detail,
-        reach: isDecidedByPoints ? points / best : solved / total,
-        isAway: forfeited,
-        label: [name, detail, text.points(points)].join(', '),
-        onpick: isMine ? undefined : () => look(players.map(({ id }) => id)),
+        note: forfeited ? text.gaveUp : eliminated ? text.eliminated : undefined,
+        detail: detailOf(team, solved, points),
+        share: isDecidedByPoints ? points / best : solved / total,
+        isMine,
+        look: isMine ? undefined : () => look(players.map(({ id }) => id)),
       };
     });
   }
 
-  function hangMates(): Hung[] {
+  function describeMates(): Row[] {
     const most = Math.max(1, ...match.members.map(({ points }) => points));
     return match.members.map(({ player, points }) => ({
       id: player,
       name: player === room.you ? text.you : teams.nameOf(player),
       color: teams.colorOfPlayer(player),
-      isTied: match.remaining > 0,
       detail: numeral(points),
-      reach: points / most,
-      label: `${teams.nameOf(player)}, ${text.points(points)}`,
-      onpick: player === room.you ? undefined : () => look([player]),
+      share: points / most,
+      isMine: player === room.you,
+      look: player === room.you ? undefined : () => look([player]),
     }));
   }
 
@@ -114,11 +120,7 @@
   <MatchReview {room} {match} {recap} {panel} onclose={() => review(false)} />
 {:else}
   <Frame exit={{ label: text.leaveRoom, act: onleave }} tall={panel !== undefined}>
-    {#snippet picture()}<Hanging
-        {ropes}
-        label={text.standings}
-        foot={layout.isTurned ? 72 : 300}
-      />{/snippet}
+    {#snippet corner()}<ChatButton {room} />{/snippet}
 
     {#if panel}
       <div class="panel">{@render panel()}</div>
@@ -133,6 +135,23 @@
       </div>
     {/if}
 
+    <Side>
+      <ol aria-label={text.standings}>
+        {#each rows as { id, name, color, note, detail, share, isMine, look } (id)}
+          <li>
+            <svelte:element
+              this={look ? 'button' : 'div'}
+              class="row"
+              role={look ? undefined : 'presentation'}
+              onclick={look}
+            >
+              <PersonRow {color} {name} detail={note} {share} strong={isMine}>{detail}</PersonRow>
+            </svelte:element>
+          </li>
+        {/each}
+      </ol>
+    </Side>
+
     {#snippet actions()}
       {#if !panel}
         <Rematch {room} />
@@ -144,13 +163,24 @@
             {text.room}
           </Pill>
         {/if}
-        <ChatButton {room} filled />
       {/if}
     {/snippet}
   </Frame>
 {/if}
 
 <style>
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+
   .outcome {
     width: calc(440 * var(--u));
   }

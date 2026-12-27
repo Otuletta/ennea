@@ -4,7 +4,6 @@
   import type { Challenge } from '../../challenge/challenge.svelte';
   import Frame from '../../components/Frame.svelte';
   import Pill from '../../components/Pill.svelte';
-  import LevelKnot from '../../ropes/LevelKnot.svelte';
   import { challengeText } from '../../text';
   import AcceptPill from './AcceptPill.svelte';
   import Heading from './Heading.svelte';
@@ -20,16 +19,9 @@
   let { challenge, view, onaccept, onlook }: Props = $props();
 
   const { level } = $derived(view.race.puzzle);
-  const isLong = $derived(!challenge.isOver && challengeText.against(view.host).length > 16);
 </script>
 
 <Frame>
-  {#snippet picture()}
-    <div style:--lift={isLong ? 48 : undefined}>
-      <LevelKnot level={challenge.isOver ? level : 'challenge'} alone />
-    </div>
-  {/snippet}
-
   {#if challenge.isOver}
     <Heading
       title={challengeText.own}

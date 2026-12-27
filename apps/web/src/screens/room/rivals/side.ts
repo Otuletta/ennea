@@ -7,10 +7,8 @@ export interface RivalSide {
   players: PlayerId[];
   isMine: boolean;
   isAway: boolean;
-  solved: number;
-  loose: number;
-  points: number;
+  place: number;
+  value: string;
   share: number;
-  blocks: number;
   note: string;
 }

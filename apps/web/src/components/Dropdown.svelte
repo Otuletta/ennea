@@ -4,7 +4,7 @@
   import { layout } from '../layout/layout.svelte';
   import Sheet from './Sheet.svelte';
   import Trigger from './Trigger.svelte';
-  import { rise } from './transitions';
+  import { unfold } from './transitions';
 
   const MARGIN = 24;
 
@@ -72,7 +72,8 @@
   {:else if open}
     <div
       class={['popover', { right: toRight }]}
-      transition:rise={{ duration: 200 }}
+      in:unfold
+      out:unfold={{ duration: 160 }}
       {@attach keepInside}
     >
       {@render children()}
@@ -98,6 +99,7 @@
     overflow-y: auto;
     scrollbar-width: none;
     border-radius: calc(36 * var(--u));
+    transform-origin: calc(60 * var(--u)) 0;
     background: var(--sheet);
     box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) var(--shade);
   }
@@ -105,5 +107,6 @@
   .right {
     right: calc(-22 * var(--u));
     left: auto;
+    transform-origin: calc(100% - 60 * var(--u)) 0;
   }
 </style>

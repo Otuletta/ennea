@@ -11,10 +11,12 @@
     children?: Snippet;
   }
 
+  const LONG = 120;
+
   let { title, body, delay = 0, content, children }: Props = $props();
 </script>
 
-<div class="message" role="status" in:rise={{ delay }}>
+<div class={['message', { long: body && body.length > LONG }]} role="status" in:rise={{ delay }}>
   <div>
     <h2>{title}</h2>
     {#if body}<p>{body}</p>{/if}
@@ -28,8 +30,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: calc(24 * var(--u));
-    min-height: calc(384 * var(--u));
+    gap: calc(20 * var(--u));
   }
 
   h2,
@@ -38,7 +39,7 @@
   }
 
   h2 {
-    font-size: max(20px, calc(42 * var(--u)));
+    font-size: max(18px, calc(32 * var(--u)));
     line-height: 1.1;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -46,39 +47,64 @@
 
   p {
     margin-top: calc(12 * var(--u));
-    font-size: max(14px, calc(23 * var(--u)));
+    font-size: max(14px, calc(21 * var(--u)));
     line-height: 1.4;
     text-wrap: pretty;
   }
 
   .answers {
     display: flex;
-    gap: calc(12 * var(--u));
+    gap: calc(10 * var(--u));
   }
 
   .answers > :global(button) {
     flex: 1 1 auto;
     min-width: 0;
+    height: max(46px, calc(60 * var(--u)));
+    padding: 0 calc(16 * var(--u));
+    font-size: max(14px, calc(21 * var(--u)));
   }
 
   .answers > :global(.main) {
     flex-grow: 1.6;
   }
 
+  .answers > :global(.main:hover:not(:active)) {
+    scale: 1;
+  }
+
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     .message {
-      gap: calc(18 * var(--u));
-      min-height: calc(202 * var(--u));
+      gap: calc(14 * var(--u));
+      min-height: calc(164 * var(--u));
     }
 
     h2 {
-      font-size: calc(30 * var(--u));
+      font-size: calc(26 * var(--u));
     }
 
     p {
       margin-top: calc(6 * var(--u));
       font-size: max(14px, calc(17.5 * var(--u)));
       line-height: 1.38;
+    }
+
+    .long {
+      gap: calc(6 * var(--u));
+    }
+
+    .long h2 {
+      font-size: calc(24 * var(--u));
+    }
+
+    .long p {
+      margin-top: calc(2 * var(--u));
+      font-size: max(13px, calc(15.5 * var(--u)));
+      line-height: 1.28;
+    }
+
+    .long .answers > :global(button) {
+      height: max(44px, calc(60 * var(--u)));
     }
 
     .answers {
@@ -89,7 +115,7 @@
   :global([data-layout~='turned']) {
     .message {
       gap: calc(10 * var(--u));
-      min-height: calc(358 * var(--u));
+      min-height: 100%;
     }
 
     h2 {
@@ -100,6 +126,12 @@
       margin-top: calc(6 * var(--u));
       font-size: max(12.5px, calc(15 * var(--u)));
       line-height: 1.35;
+    }
+
+    .long p {
+      margin-top: calc(3 * var(--u));
+      font-size: max(12px, calc(13.5 * var(--u)));
+      line-height: 1.28;
     }
 
     .answers {

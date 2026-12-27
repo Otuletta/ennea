@@ -6,9 +6,8 @@
   let { onresume }: { onresume: () => void } = $props();
 </script>
 
-<button class="veil" onclick={onresume}>
+<button class="veil" aria-label={text.resume} onclick={onresume}>
   <span class="play" in:land={{ delay: 120 }} out:dissolve><Icon name="play" size={40} /></span>
-  <span class="label" in:land={{ delay: 180 }} out:dissolve>{text.resume}</span>
 </button>
 
 <style>
@@ -16,10 +15,8 @@
     position: absolute;
     inset: 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: calc(18 * var(--u));
     width: 100%;
   }
 
@@ -43,9 +40,5 @@
     .veil:hover .play {
       transform: scale(1.06);
     }
-  }
-
-  .label {
-    font-size: max(15px, calc(22 * var(--u)));
   }
 </style>
