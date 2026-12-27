@@ -51,6 +51,7 @@
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) dl {
     flex: none;
+    gap: calc(10 * var(--u));
     justify-content: space-between;
     padding: 0 calc(4 * var(--u));
 

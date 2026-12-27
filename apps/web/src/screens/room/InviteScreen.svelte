@@ -125,6 +125,7 @@
     right: 0;
     left: 0;
     display: flex;
+    gap: calc(40 * var(--u));
     justify-content: space-between;
     margin: 0;
     padding: 0 calc(56 * var(--u));
@@ -206,6 +207,7 @@
       position: static;
       flex: 1;
       flex-direction: column;
+      gap: 0;
       justify-content: flex-start;
       min-height: 0;
       margin-top: calc(12 * var(--u));
@@ -260,6 +262,7 @@
     ul {
       position: static;
       flex: none;
+      gap: calc(18 * var(--u));
       padding: calc(6 * var(--u)) 0 0;
     }
 
@@ -267,7 +270,6 @@
       display: flex;
       gap: calc(8 * var(--u));
       max-width: calc(260 * var(--u));
-      margin-right: calc(18 * var(--u));
     }
 
     b {

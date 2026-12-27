@@ -162,7 +162,7 @@
     font-size: calc(112 * var(--u));
     font-weight: 300;
     line-height: 0.73;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.03em;
   }
 
   .number {
