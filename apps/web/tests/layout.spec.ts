@@ -575,7 +575,8 @@ function misplaced(page: Page): Promise<string[]> {
     ({ reach, across }) => {
       const BOARD = '.place > .square';
       const SHAPES = `${BOARD}, .mark, kbd`;
-      const scope = document.querySelector('dialog[open]') ?? document.querySelector('main')!;
+      const scope =
+        document.querySelector('dialog[open], main > .panel') ?? document.querySelector('main')!;
       const parts = [...scope.querySelectorAll<HTMLElement>('*')].filter(isPart).map((part) => ({
         part,
         name: part.innerText?.trim().split('\n')[0] || part.classList[0] || part.localName,

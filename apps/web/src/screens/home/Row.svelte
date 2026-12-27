@@ -97,7 +97,7 @@
       <stop offset="1" stop-color="var(--stand)" stop-opacity="0" />
     </radialGradient>
   </defs>
-  {#each figures as { standing, hop }, index (index)}
+  {#each figures as { standing, drop, hop }, index (index)}
     {const { x, reach } = $derived(standing.current)}
     {const height = $derived(Math.max(0, hop.current) / frame.size)}
     <ellipse
@@ -105,7 +105,7 @@
       rx="1"
       ry={blur}
       fill="url(#{id}-shade)"
-      opacity={1 - height * 1.6}
+      opacity={Math.max(0, 1 - drop.current) * (1 - height * 1.6)}
       transform="translate({x}) scale({(reach + blur * 0.6) * (1 - height)} 1)"
     />
   {/each}

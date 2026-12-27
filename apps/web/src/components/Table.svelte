@@ -207,11 +207,6 @@
     height: 100%;
   }
 
-  .roomy .pane {
-    height: auto;
-    min-height: 100%;
-  }
-
   .roomy {
     width: calc(330 * var(--u));
     height: calc(752 * var(--u));

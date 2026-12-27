@@ -180,6 +180,10 @@
     box-shadow: 0 calc(18 * var(--u)) calc(60 * var(--u)) var(--shade);
   }
 
+  .panel > :global([role='dialog']) {
+    height: auto;
+  }
+
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
     main {
       display: flex;

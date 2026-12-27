@@ -127,10 +127,8 @@ test('each level keeps its own unfinished game', async ({ page, table }) => {
 });
 
 test('a game left halfway in the previous version is not lost', async ({ page, table }) => {
-  await page.goto('/ajustes');
-  await page.evaluate(
+  await page.addInitScript(
     (game) => {
-      localStorage.clear();
       localStorage.setItem('sudoku.game.v1', game);
     },
     JSON.stringify(savedGame(MEDIUM)),
