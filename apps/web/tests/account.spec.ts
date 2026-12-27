@@ -105,9 +105,7 @@ test('games won before having an account are not lost', async ({ page }) => {
   await enterByEmail(page);
   await expect.poll(() => page.evaluate(() => localStorage['sudoku.results'])).toBe('[]');
   await page.goto('/records');
-  await expect(recordAt(page, 'Difícil')).toHaveText(
-    /^\s*Difícil\s*1720 puntos, 2 resueltos\s*4:11$/,
-  );
+  await expect(recordAt(page, 'Difícil')).toHaveText(/^\s*Difícil\s*1720\s*4:11\s*2\s*$/);
   await expect(page.getByText('2 resueltos en total')).toBeVisible();
   const kept = await (await page.request.get('/api/results')).json();
   expect(kept).toMatchObject([{ mode: 'solo', level: 'hard', played: 3, won: 2 }]);
@@ -121,7 +119,7 @@ test('a game solved while signed in is added', async ({ page, table }) => {
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
   await page.getByRole('button', { name: 'Inicio' }).click();
   await page.getByRole('button', { name: 'Récords' }).click();
-  await expect(recordAt(page, 'Medio')).toContainText('1 resuelto');
+  await expect(recordAt(page, 'Medio')).toHaveText(/^\s*Medio\s*\d+\s*\d+:\d\d\s*1\s*$/);
 });
 
 test('signing out goes back to the ways of entering', async ({ page, table }) => {
@@ -137,7 +135,7 @@ test('deleting the account asks first and forgets the results', async ({ page })
   const email = await enterByEmail(page);
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
   await expect(page.getByRole('alert')).toContainText('No se puede deshacer');
-  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Conservar mi cuenta' }).click();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Borrar cuenta' }).click();
@@ -205,18 +203,25 @@ test.describe('with Google and Apple', () => {
       return route.fulfill({ json: { url: '/cuenta?error=access_denied' } });
     });
     await page.goto('/cuenta');
-    await page.getByRole('button', { name: /^Google/ }).click();
+    await page.getByRole('button', { name: /Google$/ }).click();
     await expect(page.getByRole('alert')).toHaveText('No se ha podido entrar. Prueba otra vez.');
     await expect(page).toHaveURL('/cuenta');
     expect(asked).toMatchObject({ provider: 'google', callbackURL: '/cuenta' });
   });
 
   test('email is one more way, and there is a way back', async ({ page }) => {
+    await page.route('**/api/auth/email-otp/*', (route) => route.fulfill({ json: {} }));
     await page.goto('/cuenta');
-    await page.getByRole('button', { name: /^Correo/ }).click();
-    await expect(page.getByRole('textbox', { name: '¿Cuál es tu correo?' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /Apple$/ })).toBeVisible();
+    const field = page.getByRole('textbox', { name: '¿Cuál es tu correo?' });
+    await expect(field).toBeFocused();
+    await field.fill('ana@example.com');
+    await field.press('Enter');
+    await expect(page.getByRole('textbox', { name: 'Código del correo' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /Apple$/ })).toBeHidden();
     await page.getByRole('button', { name: 'Volver' }).click();
-    await expect(page.getByRole('button', { name: /^Apple/ })).toBeVisible();
+    await expect(field).toHaveValue('ana@example.com');
+    await expect(page.getByRole('button', { name: /Apple$/ })).toBeVisible();
     await page.getByRole('button', { name: 'Inicio' }).click();
     await expect(page).toHaveURL('/');
   });

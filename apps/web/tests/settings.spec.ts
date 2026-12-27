@@ -34,10 +34,11 @@ test('the account is reached from the home screen and from the settings', async 
 
 test('a new game starts with its notes and with the chosen limit', async ({ page, table }) => {
   await page.goto('/ajustes');
-  await page.getByRole('switch', { name: 'Autonotas al empezar' }).click();
-  await page.getByRole('button', { name: 'Límite de fallos: 3 fallos' }).click();
-  await page.getByRole('radio', { name: '1 fallo', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Límite de fallos: 1 fallo' })).toBeVisible();
+  const limits = page.getByRole('radiogroup', { name: 'Límite de fallos' });
+  await expect(limits.getByRole('radio', { name: '3 fallos' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Sí', exact: true }).click();
+  await limits.getByRole('radio', { name: '1 fallo', exact: true }).click();
+  await expect(limits.getByRole('radio', { name: '1 fallo', exact: true })).toBeChecked();
 
   await page.getByRole('button', { name: 'Inicio' }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
@@ -53,7 +54,7 @@ test('a new game starts with its notes and with the chosen limit', async ({ page
 
 test('a new game starts without notes unless they were asked for', async ({ page, table }) => {
   await page.goto('/ajustes');
-  await expect(page.getByRole('switch', { name: 'Autonotas al empezar' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked();
   await table.open();
   await expect(table.cell(0)).toBeAttached();
   const cell = (await table.digits()).indexOf(0);

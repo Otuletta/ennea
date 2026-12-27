@@ -138,15 +138,29 @@
   }
 
   :global([data-layout~='turned']) .calendar {
-    --row: calc(min(56, 282 / var(--weeks)) * var(--u));
+    --row: calc(58 * var(--u));
 
     top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
     right: calc(-6 * var(--u));
     left: auto;
     width: calc(440 * var(--u));
 
+    & .days {
+      flex: 0 1 calc(var(--weeks) * var(--row));
+      grid-auto-rows: minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    & button {
+      height: auto;
+    }
+
     & .week {
-      height: calc(20 * var(--u));
+      flex: none;
+      height: calc(18 * var(--u));
       font-size: max(12px, calc(13 * var(--u)));
     }
 

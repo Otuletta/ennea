@@ -53,7 +53,8 @@
 
 <style>
   h2 {
-    margin: calc(4 * var(--u)) 0 calc(14 * var(--u));
+    margin: 0 0 calc(14 * var(--u));
+    padding-top: calc(4 * var(--u));
     color: var(--soft);
     font-size: max(16px, calc(28 * var(--u)));
     font-weight: 400;

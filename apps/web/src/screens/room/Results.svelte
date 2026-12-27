@@ -164,6 +164,7 @@
       class={{ beside: panel, long: rows.length > standing }}
       style:--standing={standing}
       style:--rest={rows.length - standing}
+      style:--tiers={Math.max(4, Math.ceil((rows.length - standing) / 2))}
       aria-label={text.standings}
     >
       {#each rows as { id, figure, name, value, note, isAsking, look }, index (id)}
@@ -333,6 +334,7 @@
 
   .long .row {
     grid-column: 4;
+    align-self: stretch;
   }
 
   .long.beside .row {
@@ -443,9 +445,15 @@
 
     .long {
       grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, calc(190 * var(--u)));
-      grid-template-rows: repeat(7, minmax(0, calc(30 * var(--u))));
-      grid-auto-flow: column;
-      align-content: center;
+      grid-template-rows: repeat(var(--tiers), max(40px, calc(40 * var(--u))));
+      align-content: safe center;
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+
+    .long .stand {
+      position: sticky;
+      bottom: 0;
     }
 
     .long .row {

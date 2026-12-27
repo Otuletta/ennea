@@ -163,6 +163,7 @@
   }
 
   :global([data-layout~='turned']) .full {
+    position: relative;
     width: min(100vw, calc(844 * var(--u)));
     padding: calc(4 * var(--u)) max(env(safe-area-inset-right), calc(24 * var(--u)))
       max(env(safe-area-inset-bottom), calc(12 * var(--u)))
@@ -180,18 +181,24 @@
       display: flex;
       align-items: center;
       height: calc(50 * var(--u));
-      margin-left: calc(44 * var(--u));
+      right: max(calc(env(safe-area-inset-right) + 150px), calc(170 * var(--u)));
+      left: max(calc(env(safe-area-inset-left) + 44 * var(--u)), calc(68 * var(--u)));
+      margin: 0;
       padding: 0;
     }
 
     & h2 {
+      flex: 0 1 auto;
       font-size: calc(30 * var(--u));
-      line-height: 1.1;
+      line-height: 1.2;
     }
 
     & p {
+      flex: 0 1 auto;
       gap: calc(16 * var(--u));
+      min-width: 0;
       margin: 0 0 0 calc(20 * var(--u));
+      overflow: hidden;
       font-size: max(12.5px, calc(14.5 * var(--u)));
       white-space: nowrap;
     }

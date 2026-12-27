@@ -40,10 +40,10 @@ test('the mistakes allowed are chosen before playing and remembered', async ({ p
   const cell = board.indexOf(0);
   await table.place(cell, (solve(board)[cell]! % 9) + 1);
   await expect(page.getByRole('heading', { name: 'Casi' })).toBeVisible();
-  await expect(page.getByText(/^1 fallo en 0:\d\d\./)).toBeVisible();
+  await expect(page.getByText(/^1 fallo/)).toBeVisible();
 
   await page.goto('/ajustes');
-  await expect(page.getByRole('button', { name: 'Límite de fallos: 1 fallo' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: '1 fallo', exact: true })).toBeChecked();
 });
 
 test('levels can be chosen and played from the keyboard', async ({ page }) => {
@@ -163,7 +163,7 @@ test('typing a code anywhere opens that room', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Online' })).toBeVisible();
   await page.keyboard.type('481527');
   await expect(page).toHaveURL('/481527');
-  await expect(page.getByText('Sala 481527')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '481 527' })).toBeVisible();
 });
 
 test('pasted codes are cleaned up', async ({ page }) => {

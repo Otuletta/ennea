@@ -29,6 +29,7 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+    pointer-events: none;
     fill: var(--color, var(--soft));
     font-family: var(--figures);
   }

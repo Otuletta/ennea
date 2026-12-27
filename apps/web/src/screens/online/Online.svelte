@@ -192,12 +192,18 @@
 
     .scene {
       grid-area: scene;
+      grid-template-rows: minmax(0, auto) auto;
       align-content: end;
       min-height: 0;
+      padding-top: calc(8 * var(--u));
     }
 
     .picture {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
       height: auto;
+      min-height: 0;
     }
 
     p {

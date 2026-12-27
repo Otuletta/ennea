@@ -23,6 +23,7 @@
     detail?: string;
     isAlert?: boolean;
     isColumn?: boolean;
+    isSplit?: boolean;
     exit?: Exit;
     corner?: Snippet;
     aside?: Snippet;
@@ -37,6 +38,7 @@
     detail,
     isAlert = false,
     isColumn = false,
+    isSplit = false,
     exit,
     corner,
     aside,
@@ -50,7 +52,7 @@
   );
 </script>
 
-<main class={{ beside: panel }}>
+<main class={{ beside: panel, split: isSplit }}>
   <Bar>
     {@render corner?.()}
     <BarButton icon={way.icon} label={way.label} onclick={way.act} />
@@ -387,6 +389,18 @@
       flex: none;
       gap: calc(10 * var(--u));
       margin-top: calc(10 * var(--u));
+    }
+
+    .split > .actions {
+      position: absolute;
+      bottom: max(env(safe-area-inset-bottom), calc(14 * var(--u)));
+      flex-wrap: wrap;
+      width: calc(340 * var(--u));
+    }
+
+    .split > .actions > :global(.lead) {
+      flex: 1 0 100%;
+      margin-bottom: calc(6 * var(--u));
     }
   }
 </style>

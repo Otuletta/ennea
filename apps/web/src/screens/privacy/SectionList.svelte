@@ -86,7 +86,10 @@
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) ol {
     position: static;
+    min-height: 0;
     margin: auto 0;
+    overflow-y: auto;
+    scrollbar-width: none;
 
     & button {
       height: max(44px, calc(55 * var(--u)));
@@ -112,10 +115,12 @@
   :global([data-layout~='turned']) ol {
     position: static;
     display: grid;
-    grid-template-rows: repeat(5, auto);
+    grid-template-rows: repeat(5, minmax(0, 1fr));
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: column;
     column-gap: calc(40 * var(--u));
+    height: 100%;
+    max-height: max(200px, calc(232 * var(--u)));
     margin: auto 0;
 
     & li:nth-child(5) {
@@ -123,7 +128,7 @@
     }
 
     & button {
-      height: max(40px, calc(44 * var(--u)));
+      height: 100%;
       font-size: max(15px, calc(17 * var(--u)));
     }
 

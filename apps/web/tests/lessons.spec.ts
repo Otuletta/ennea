@@ -51,7 +51,7 @@ async function learnFirst(table: Table): Promise<void> {
   for (const proven of [1, 2]) {
     await useFullHouse(table);
     await expect(title(table.page)).toHaveText('Eso es');
-    await expect(table.page.getByRole('img', { name: `${proven}/3` })).toBeVisible();
+    await expect(table.page.getByRole('img', { name: `Llevas ${proven} de 3` })).toBeVisible();
     await button(table.page, 'Siguiente').click();
     await expect(button(table.page, 'Pista')).toBeEnabled();
   }
@@ -64,7 +64,7 @@ test('three exercises without help open the next stage', async ({ table }) => {
   await page.goto('/');
   await button(page, 'Aprender').click();
   await expect(page).toHaveURL('/aprender');
-  await expect(page.getByText(/^Sabes 0 de 22 técnicas\./)).toBeVisible();
+  await expect(page.getByText('Sabes 0 de 22 técnicas.')).toBeVisible();
   await button(page, /^Etapa 2, .*, cerrada$/).click();
   await expect(button(page, 'Antes, termina la etapa 1')).toBeDisabled();
 
@@ -75,7 +75,7 @@ test('three exercises without help open the next stage', async ({ table }) => {
 
   await button(page, 'Volver al camino').click();
   await page.reload();
-  await expect(page.getByText(/^Sabes 1 de 22 técnicas\./)).toBeVisible();
+  await expect(page.getByText('Sabes 1 de 22 técnicas.')).toBeVisible();
   await expect(button(page, 'Empezar la etapa 2')).toBeVisible();
   await expect(button(page, 'Etapa 1, Última casilla, aprendida')).toBeVisible();
 });
@@ -86,7 +86,7 @@ test('the example is played step by step before practising', async ({ page }) =>
   await button(page, /^Poner el \d$/).click();
   await expect(title(page)).toHaveText('Ahora tú');
   await button(page, 'Practicar').click();
-  await expect(page.getByRole('img', { name: '0/3' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Llevas 0 de 3' })).toBeVisible();
 });
 
 test('mistakes, other techniques and hints do not count', async ({ table }) => {
@@ -118,7 +118,7 @@ test('mistakes, other techniques and hints do not count', async ({ table }) => {
   await button(page, 'Cerrar').click();
   await useFullHouse(table);
   await expect(title(page)).toHaveText('Así sale');
-  await expect(page.getByRole('img', { name: '0/3' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Llevas 0 de 3' })).toBeVisible();
 });
 
 test('every lesson has an example that ends with a number', async ({ page }) => {
@@ -127,7 +127,7 @@ test('every lesson has an example that ends with a number', async ({ page }) => 
     localStorage.setItem('sudoku.lessons', learnt);
   }, JSON.stringify(LESSONS));
   await page.goto('/aprender');
-  await expect(page.getByText(/^Ya sabes las 22 técnicas\./)).toBeVisible();
+  await expect(page.getByText('Ya sabes las 22 técnicas.')).toBeVisible();
 
   for (const stage of LESSONS.keys()) {
     await page.goto(`/aprender/${stage + 1}`);
@@ -149,7 +149,7 @@ test('what is learnt follows the account to another device', async ({ party }) =
 
   await computer.page.context().addCookies(await phone.page.context().cookies());
   await computer.page.goto('/aprender');
-  await expect(computer.page.getByText(/^Sabes 1 de 22 técnicas\./)).toBeVisible();
+  await expect(computer.page.getByText('Sabes 1 de 22 técnicas.')).toBeVisible();
 });
 
 test('a stage that is still closed leads back to the path', async ({ page }) => {

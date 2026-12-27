@@ -17,8 +17,8 @@ test.beforeEach(async ({ page, table }) => {
 
 test('shows where the player got stuck and what was missing', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Momentos' })).toBeVisible();
-  const stall = page.getByRole('listitem').getByRole('button', { name: '40 s sin avanzar' });
-  const technique = await stall.locator('span').innerText();
+  const stall = page.getByRole('listitem').getByRole('button', { name: /^40 s sin avanzar/ });
+  const technique = (await stall.getAttribute('aria-label'))!.split(', ')[1]!;
   await stall.click();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', /^0:0\d$/);

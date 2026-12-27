@@ -24,7 +24,7 @@
   </section>
 {/snippet}
 
-<Page title={courseText.learn} detail={courseText.progress(learntLessons.count)} isColumn>
+<Page title={courseText.learn} detail={courseText.progress(learntLessons.count)} isColumn isSplit>
   <CoursePath bind:lesson />
   {#if layout.isStacked}{@render about()}{/if}
 

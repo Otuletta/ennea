@@ -35,7 +35,10 @@ test('two people become friends with a number and meet in a room', async ({ part
   await ana.page.getByRole('button', { name: 'Inicio' }).click();
   await ana.page.getByRole('button', { name: 'Online' }).click();
   await ana.page.getByRole('button', { name: /^Crear sala/ }).click();
-  await ana.page.getByRole('button', { name: /^Invitar,/ }).click();
+  await ana.page
+    .getByRole('button', { name: /^Invitar/ })
+    .first()
+    .click();
   await ana.page.getByRole('button', { name: 'Invitar a Leo' }).click();
   await expect(ana.page.getByText('Invitación enviada')).toBeVisible();
 
@@ -55,18 +58,21 @@ test('the points of the week rank you among your friends', async ({ party }) => 
   const [ana, leo] = await pair(party);
   await ana.page.getByRole('button', { name: 'Esta semana' }).click();
   const table = ana.page.getByRole('list', { name: 'Tabla de la semana' }).getByRole('listitem');
-  await expect(table).toHaveText([/^\s*Tú\s*0$/]);
+  await expect(table).toHaveText([/^\s*Tú\s*0 partidas\s*1\s*0$/]);
   await expect(ana.page.getByText(/^Agrega amigos y mirad quién suma más puntos/)).toBeVisible();
 
   await ana.befriend(leo);
   await leo.play(1_800);
   await ana.play(900);
   await ana.lookAgain();
-  await expect(table).toHaveText([/^\s*Leo\s*1800$/, /^\s*Tú\s*900$/]);
+  await expect(table).toHaveText([
+    /^\s*Leo\s*1 partida\s*1\s*1800$/,
+    /^\s*Tú\s*1 partida\s*2\s*900$/,
+  ]);
   await expect(
     ana.page.getByText(/^Gana quien más puntos sume de lunes a domingo\. Queda/),
   ).toBeVisible();
-  await ana.page.getByRole('button', { name: 'Amigos' }).click();
+  await ana.page.getByRole('button', { name: 'Volver' }).click();
   await expect(ana.page.getByRole('list', { name: 'Tus amigos' })).toContainText('Leo');
 });
 
@@ -84,6 +90,7 @@ test('an invited friend can say no, and be removed after asking', async ({ party
   await ana.page.getByRole('button', { name: /^Invitar,/ }).click();
   await expect(ana.page.getByRole('button', { name: 'Invitar a Leo' })).toBeVisible(LOOK);
 
+  await ana.page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await ana.page.getByRole('button', { name: 'Salir de la sala' }).click();
   await expect(ana.page).toHaveURL('/online');
   await ana.page.goto('/amigos');
@@ -116,9 +123,9 @@ test('a request can be declined', async ({ party }) => {
   const [ana, leo] = await pair(party);
   await leo.friends({ type: 'ask', number: (await ana.friends()).number });
   await ana.lookAgain();
-  await ana.page.getByRole('button', { name: /^Leo\s+Solicitud/ }).click();
+  await ana.page.getByRole('button', { name: /^Leo\s+Quiere agregarte/ }).click();
   await expect(ana.page.getByText('Leo quiere agregarte.')).toBeVisible();
-  await ana.page.getByRole('button', { name: 'Rechazar' }).click();
+  await ana.page.getByRole('button', { name: 'Rechazar', exact: true }).click();
   await expect(ana.page.getByRole('heading', { name: 'Aún no tienes amigos' })).toBeVisible();
 });
 

@@ -124,9 +124,14 @@ test('a rematch starts as soon as everybody accepts it', async ({ party }) => {
   const before = await leo.digits();
   await puzzle.finish(ana);
 
+  await ana.press('Repasar');
+  await expect(ana.page.getByRole('slider')).toBeVisible();
   await leo.press('Revancha');
   await expect(leo.page.getByRole('button', { name: 'Esperando a Ana' })).toBeVisible();
   await expect(ana.page.locator('.bubbles').getByText('Quiere la revancha')).toBeVisible();
+  await ana.press('Salir del repaso');
+  const standings = ana.page.getByRole('list', { name: 'Clasificación' });
+  await expect(standings).toContainText('Quiere revancha');
   await leo.press('Esperando a Ana');
   await expect(ana.page.getByRole('button', { name: 'Revancha', exact: true })).toBeVisible();
 

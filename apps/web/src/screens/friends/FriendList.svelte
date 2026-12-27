@@ -280,8 +280,8 @@
     }
 
     li {
-      flex-basis: calc(796 / var(--crowd) * var(--u));
-      max-width: calc(796 / var(--crowd) * var(--u));
+      flex-basis: max(104px, calc(796 / var(--crowd) * var(--u)));
+      max-width: max(104px, calc(796 / var(--crowd) * var(--u)));
     }
 
     .figure {

@@ -83,7 +83,7 @@
   </section>
 {/snippet}
 
-<Page {title} aside={turner} isColumn>
+<Page {title} aside={turner} isColumn isSplit>
   <MonthGrid {month} bind:day {now} forgiven={streak.forgiven} />
   {#if layout.isStacked}{@render summary()}{/if}
 

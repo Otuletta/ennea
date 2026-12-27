@@ -54,7 +54,7 @@
   const space = $derived.by((): readonly [number, number] => {
     if (layout.isTurned) return [250, 170];
     if (layout.isStacked) return [layout.isTall ? 250 : 170, layout.isTall ? 330 : 240];
-    return [others.length > 1 ? 440 : 330, 384];
+    return [others.length > 1 ? 390 : 330, 384];
   });
 
   $effect(() => {
@@ -249,8 +249,19 @@
   }
 
   :global(:is([data-layout='tall'], [data-layout~='upright'])) {
-    .side {
+    .sides {
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .side,
+    .arrived,
+    .rolling > div {
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      justify-content: flex-end;
+      min-height: 0;
     }
 
     .side:last-child {
@@ -258,7 +269,14 @@
     }
 
     .rolling {
+      grid-template-rows: minmax(0, 1fr);
       justify-items: center;
+      min-height: 0;
+    }
+
+    .who,
+    .time {
+      flex: none;
     }
 
     .who,

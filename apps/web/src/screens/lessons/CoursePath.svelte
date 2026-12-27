@@ -10,7 +10,7 @@
   let { lesson = $bindable() }: { lesson: Technique } = $props();
 
   const size = $derived.by(() => {
-    if (layout.isTurned) return 38;
+    if (layout.isTurned) return 42;
     if (layout.isTall) return 64;
     return layout.isStacked ? 48 : 86;
   });
@@ -92,6 +92,12 @@
     }
   }
 
+  @media (max-height: 620px) {
+    :global([data-layout~='upright']) .path {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
   :global([data-layout='tall']) .path {
     grid-auto-rows: calc(92 * var(--u));
 
@@ -101,10 +107,10 @@
   }
 
   :global([data-layout~='turned']) .path {
-    top: calc(4 * var(--u));
+    top: 0;
     right: calc(-6 * var(--u));
     left: auto;
-    grid-auto-rows: calc(66 * var(--u));
+    grid-auto-rows: calc(78 * var(--u));
     width: calc(430 * var(--u));
 
     & button::before {

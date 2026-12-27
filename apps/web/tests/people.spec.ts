@@ -18,7 +18,7 @@ test('the host hands the room over and the new one decides', async ({ party }) =
   await expect(ana!.page.getByRole('button', { name: 'Estoy listo' })).toBeVisible();
 
   await ana!.page.getByRole('button', { name: seatOf('Leo') }).click();
-  const menu = ana!.page.getByRole('dialog', { name: 'Leo' });
+  const menu = ana!.page.getByRole('group', { name: 'Leo' });
   await expect(menu.getByRole('button', { name: 'Denunciar' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Hacer líder' })).toBeHidden();
   await expect(menu.getByRole('button', { name: 'Expulsar de la sala' })).toBeHidden();
@@ -63,7 +63,7 @@ test('a report reaches the mailbox of the game with its reason', async ({ party,
   await expect(ana!.page.getByRole('button', { name: /^Chat, / })).toBeVisible();
 
   await ana!.choose('Leo', 'Denunciar');
-  const form = ana!.page.getByRole('dialog', { name: 'Denunciar a Leo' });
+  const form = ana!.page.getByRole('dialog', { name: 'Denunciar' });
   await expect(form.getByRole('button', { name: 'Enviar denuncia' })).toBeDisabled();
   await form.getByRole('radio', { name: 'Insultos o acoso' }).check({ force: true });
   await form.getByRole('textbox').fill('No para de insultar.');

@@ -23,7 +23,7 @@ const names = (descriptions: Record<string, { name: string }>) =>
   );
 
 const slotOf = (page: Page) => page.getByRole('button', { name: /^(Poder,|Usar )/ });
-const statusOf = (page: Page, status: RegExp) => page.locator('.status').getByText(status);
+const statusOf = (page: Page, status: RegExp) => page.locator('.state').getByText(status);
 const newsOf = (page: Page) => page.locator('.herald');
 
 async function rehearse(party: Party): Promise<{ guest: Guest; wire: Wire; open: number[] }> {
@@ -65,7 +65,14 @@ test('everybody can read what the powers do before starting', async ({ party }) 
   await ana!.press('Ver los poderes');
   for (const { page } of [ana!, leo!]) {
     const guide = page.getByRole('dialog', { name: 'Poderes' });
-    await expect(guide.getByRole('listitem').locator('small')).toHaveText(details);
+    const buttons = guide.getByRole('listitem').getByRole('button');
+    await expect(buttons).toHaveCount(details.length);
+    const read: string[] = [];
+    for (const button of await buttons.all()) {
+      await button.click();
+      read.push(await guide.locator('.about p').innerText());
+    }
+    expect(read.toSorted()).toEqual(details.toSorted());
     await page.keyboard.press('Escape');
     await expect(guide).toBeHidden();
   }
@@ -136,7 +143,9 @@ test('every punishment is told and shown where it happens', async ({ party }) =>
       (contest) => (handOf(contest).trouble = trouble),
       [{ type: 'punished', player: ME, hazard: trouble.type, from: LEO }],
     );
-    await expect(newsOf(page)).toHaveText(`${name} Te lo manda Leo. ${detail}`);
+    await expect(newsOf(page)).toHaveText(
+      new RegExp(`^\\s*${name} Te l[ao] manda Leo\\. ${detail}$`),
+    );
     await expect(statusOf(page, status)).toBeVisible();
     if (described) await expect(guest.cell(cell)).toHaveAccessibleName(described);
   }
@@ -245,11 +254,15 @@ test('the powers of the game can be looked up at any time', async ({ party }) =>
     };
   });
   await page.keyboard.press('p');
-  const panel = page.getByRole('dialog', { name: 'En esta partida' });
-  await expect(panel.getByRole('listitem')).toHaveText([
-    ...(['burn', 'fog', 'bomb'] as const).map((id) => new RegExp(HAZARDS[id].detail)),
-    ...(['fever', 'theft', 'blizzard'] as const).map((id) => new RegExp(BOOSTS[id].detail)),
-  ]);
+  const panel = page.getByRole('dialog', { name: 'Poderes' });
+  await expect(panel.getByText('En esta partida')).toBeVisible();
+  await expect(panel.getByRole('button', { pressed: true })).toHaveText(HAZARDS.burn.name);
+  await expect(panel.getByText(HAZARDS.burn.detail)).toBeVisible();
+  const drawn = [
+    ...(['fog', 'bomb', 'burn'] as const).map((id) => HAZARDS[id].name),
+    ...(['blizzard', 'fever', 'theft'] as const).map((id) => BOOSTS[id].name),
+  ];
+  await expect(panel.locator('button.drawn')).toHaveText(drawn);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 });
@@ -258,11 +271,14 @@ test('nothing flies around for whoever asks for less motion', async ({ party }) 
   const { guest, wire } = await rehearse(party);
   const { page } = guest;
   const isDrawing = () =>
-    page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width >= innerWidth);
+    page
+      .locator('canvas')
+      .evaluateAll((all: HTMLCanvasElement[]) => all.some(({ width }) => width >= innerWidth));
   const burn = () =>
-    wire.stage((contest) => {
-      handOf(contest).trouble = { type: 'burn', next: Date.now() + NEXT, left: 3 };
-    });
+    wire.stage(
+      (contest) => (handOf(contest).trouble = { type: 'burn', next: Date.now() + NEXT, left: 3 }),
+      [{ type: 'punished', player: ME, hazard: 'burn', from: LEO }],
+    );
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   burn();
@@ -270,5 +286,6 @@ test('nothing flies around for whoever asks for less motion', async ({ party }) 
   await page.waitForTimeout(300);
   expect(await isDrawing()).toBe(false);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  burn();
   await expect.poll(isDrawing).toBe(true);
 });

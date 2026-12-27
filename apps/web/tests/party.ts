@@ -38,6 +38,13 @@ export class Guest extends Table {
     await this.page.getByRole('radio', { name: new RegExp(`^${option}`) }).click();
   }
 
+  async turn(kind: 'Modo' | 'Nivel', option: string): Promise<void> {
+    const wheel = this.page.getByRole('radiogroup', { name: kind });
+    const word = wheel.getByRole('radio', { name: option, exact: true });
+    await word.press('Enter');
+    await expect(word).toBeChecked();
+  }
+
   async choose(player: string, option: string): Promise<void> {
     const seats = this.page.getByRole('list', { name: 'Jugadores' });
     await seats.getByRole('button', { name: player }).click();

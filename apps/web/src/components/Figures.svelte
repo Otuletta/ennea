@@ -82,7 +82,8 @@
 <style>
   svg {
     display: block;
-    flex: none;
+    flex: 0 1 auto;
+    min-height: 0;
     width: calc(var(--wide) * var(--u));
     height: calc(var(--high) * var(--u));
     overflow: visible;

@@ -19,7 +19,7 @@
 </script>
 
 <div class="stage">
-  <Figures figures={[{ glyph: String(value), ink: 'sand' }]} {within} />
+  <Figures figures={[{ glyph: String(value), ink: 'sand' }]} {within} label={String(value)} />
   {#if caption}<p>{caption}</p>{/if}
   {#if day !== undefined}<div class="week"><WeekRow {day} /></div>{/if}
 </div>

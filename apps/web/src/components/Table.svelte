@@ -384,8 +384,12 @@
       max-width: none;
     }
 
-    :is(.shared, .telling, .reviewing) .low {
+    :is(.telling, .reviewing) .low {
       width: calc(100vw - 24 * var(--u));
+    }
+
+    .shared:not(.telling) .low {
+      width: calc(100vw - 16 * var(--u));
     }
   }
 

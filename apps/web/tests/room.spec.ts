@@ -320,7 +320,7 @@ test('a name with strange characters can still play', async ({ party }) => {
 test('the link can be copied and leads to the room', async ({ party }) => {
   const [ana] = await party.gather('coop', 'easy', ['Ana', 'Leo']);
   await ana!.press('Copiar enlace');
-  await expect(ana!.page.getByText('Copiado')).toBeVisible();
+  await expect(ana!.page.getByRole('button', { name: 'Copiado' })).toBeVisible();
 
   const link = ana!.page.url();
   await ana!.press('Salir de la sala');

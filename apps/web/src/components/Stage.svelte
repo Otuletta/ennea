@@ -55,6 +55,7 @@
       flex-direction: column;
       justify-content: center;
       min-height: 0;
+      padding-top: calc(12 * var(--u));
     }
 
     .stand,

@@ -84,7 +84,7 @@
     }
 
     button {
-      min-width: calc(44 * var(--u));
+      min-width: max(42px, calc(44 * var(--u)));
       height: max(40px, calc(42 * var(--u)));
       padding: 0 calc(14 * var(--u));
       font-size: max(14.5px, calc(16 * var(--u)));

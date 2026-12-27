@@ -73,7 +73,7 @@
     >
       <i class="past" style:width="{across(replay.at)}%"></i>
       {#if !nameOf}
-        {#each replay.moments as moment (moment)}<i class="mark" style={spanOf(moment)}></i>{/each}
+        {#each replay.moments as moment (moment)}<i class="reach" style={spanOf(moment)}></i>{/each}
       {/if}
       <span style:left="{across(replay.at)}%"></span>
     </div>
@@ -179,7 +179,7 @@
     background: var(--blue-1);
   }
 
-  .mark {
+  .reach {
     background: var(--accent);
   }
 

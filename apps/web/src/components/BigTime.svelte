@@ -48,6 +48,7 @@
     gap: calc(14 * var(--u));
     height: auto;
     min-height: 0;
+    padding: calc(16 * var(--u)) 0;
   }
 
   :global([data-layout~='turned']) div {

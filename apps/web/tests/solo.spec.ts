@@ -22,7 +22,7 @@ test('can be solved from start to finish with the keyboard', async ({ table, pag
   await table.open(savedGame(MEDIUM));
   for (const cell of open) await table.place(cell, answer(cell));
   await expect(page.getByRole('heading', { name: 'Resuelto' })).toBeVisible();
-  await expect(page.getByText('Sin fallos y sin pistas.')).toBeVisible();
+  await expect(page.getByText('Sin fallos y sin pistas')).toBeVisible();
   await page.getByRole('button', { name: 'Otra partida' }).click();
   await expect(page.getByRole('gridcell', { name: /vacía$/ })).not.toHaveCount(0);
 });
@@ -117,7 +117,6 @@ test('every note is filled in at once, and undone and redone the same way', asyn
 test('a game without a limit goes on after any number of mistakes', async ({ table, page }) => {
   await page.addInitScript(() => localStorage.setItem('sudoku.level', 'beginner'));
   await page.goto('/ajustes');
-  await page.getByRole('button', { name: /^Límite de fallos/ }).click();
   await page.getByRole('radio', { name: 'Sin límite' }).click();
   await page.getByRole('button', { name: 'Inicio' }).click();
   await page.getByRole('button', { name: 'Jugar', exact: true }).click();
@@ -157,7 +156,8 @@ test('the best score of each level is remembered', async ({ table, page }) => {
   await finish();
   await expect(page.getByText('Tu récord en Medio', { exact: true })).toBeVisible();
   const best = await page.evaluate(() => JSON.parse(localStorage['sudoku.best']).medium);
-  await expect(page.getByText(`${best} puntos. Sin fallos y sin pistas.`)).toBeVisible();
+  await expect(page.getByText(`${best} puntos`, { exact: true })).toBeVisible();
+  await expect(page.getByText('Sin fallos y sin pistas')).toBeVisible();
 
   await page.evaluate(() => {
     localStorage.setItem('sudoku.best', '{"medium":9999}');

@@ -252,7 +252,7 @@
 
     li,
     .many li {
-      flex: 0 1 calc(40 * var(--u));
+      flex: 0 1 max(40px, calc(40 * var(--u)));
     }
 
     button[aria-pressed='true']::before,

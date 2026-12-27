@@ -62,12 +62,19 @@ test('a hint is explained and applied under the board', async ({ page, table }) 
   await expect(page.getByRole('group', { name: 'Números' })).toBeVisible();
 });
 
-test('a sheet can be thrown away or used to choose', async ({ page }) => {
-  await page.goto('/online');
-  const sheet = page.getByRole('dialog', { name: 'Nivel' });
-  const title = page.getByRole('heading', { name: 'Nivel', exact: true });
+async function openRecords(page: Page): Promise<void> {
+  const profile = { name: 'Ana', email: 'ana@example.com', isNamed: true };
+  await page.route('**/api/account', (route) => route.fulfill({ json: { ways: [], profile } }));
+  await page.route('**/api/results', (route) => route.fulfill({ json: [] }));
+  await page.goto('/records');
+}
 
-  await page.getByRole('button', { name: 'Nivel: Medio' }).tap();
+test('a sheet can be thrown away or used to choose', async ({ page }) => {
+  await openRecords(page);
+  const sheet = page.getByRole('dialog', { name: 'Modo' });
+  const title = page.getByRole('heading', { name: 'Modo', exact: true });
+
+  await page.getByRole('button', { name: 'Modo: Solo' }).tap();
   await expect(sheet).toBeVisible();
   await page.waitForTimeout(600);
   const { x, y } = (await title.boundingBox())!;
@@ -77,10 +84,10 @@ test('a sheet can be thrown away or used to choose', async ({ page }) => {
   await page.mouse.up();
   await expect(sheet).toBeHidden();
 
-  await page.getByRole('button', { name: 'Nivel: Medio' }).tap();
-  await sheet.getByRole('radio', { name: /^Fácil/ }).tap();
+  await page.getByRole('button', { name: 'Modo: Solo' }).tap();
+  await sheet.getByRole('radio', { name: /^Duelo/ }).tap();
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Nivel: Fácil' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Modo: Duelo' })).toBeVisible();
 });
 
 test('the edge that tints the browser bar follows the theme and the sheet', async ({ page }) => {
@@ -94,7 +101,8 @@ test('the edge that tints the browser bar follows the theme and the sheet', asyn
   await page.getByRole('radio', { name: 'Oscuro' }).tap();
   await expect.poll(edge).toBe('rgb(15, 19, 24)');
 
-  await page.getByRole('button', { name: /^Límite de fallos/ }).tap();
+  await openRecords(page);
+  await page.getByRole('button', { name: 'Modo: Solo' }).tap();
   await expect.poll(edge).toBe('rgb(38, 48, 60)');
   await page.keyboard.press('Escape');
   await expect.poll(edge).toBe('rgb(15, 19, 24)');
@@ -128,14 +136,14 @@ test('a swipe goes to the next level and round to the first one', async ({ page 
 test('a room code is typed on its own keypad', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Online' }).tap();
-  await page.getByRole('button', { name: /^Tengo un código/ }).tap();
-  const entry = page.getByRole('status');
+  await page.getByRole('button', { name: 'Con código' }).tap();
+  const entry = page.getByRole('textbox', { name: 'Código de la sala' });
   for (const digit of [1, 1, 1, 2]) await page.getByRole('button', { name: `${digit}` }).tap();
-  await expect(entry).toContainText(/1\s*1\s*1\s*2/);
+  await expect(entry).toHaveValue('1112');
   await page.getByRole('button', { name: 'Borrar' }).tap();
   for (const digit of [1, 1, 9]) await page.getByRole('button', { name: `${digit}` }).tap();
   await expect(page).toHaveURL('/111119');
-  await expect(page.getByText('Sala 111119')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '111 119' })).toBeVisible();
 });
 
 test('a stall is studied from its card', async ({ page, table }) => {
@@ -148,7 +156,7 @@ test('a stall is studied from its card', async ({ page, table }) => {
   await page.clock.runFor(2_000);
   await page.getByRole('button', { name: 'Repasar' }).tap();
   const stall = page.getByRole('button', { name: /sin avanzar/ }).first();
-  const technique = await stall.locator('span').innerText();
+  const technique = (await stall.getAttribute('aria-label'))!.split(', ')[1]!;
   await stall.tap();
   await expect(page.getByRole('heading', { name: technique })).toBeVisible();
   await page.getByRole('button', { name: 'Cerrar' }).tap();
@@ -163,7 +171,7 @@ test('the host sets the room up in a sheet and shares it', async ({ party }) => 
   });
   await ana.page.goto('/online');
   await ana.press(/^Crear sala/);
-  await ana.press(/^Invitar,/);
+  await ana.press(/^Invitar/);
   await ana.press('Compartir enlace');
   await expect(ana.page).toHaveTitle(`shared ${ana.page.url()}`);
   await ana.page.keyboard.press('Escape');

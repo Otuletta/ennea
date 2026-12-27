@@ -15,7 +15,7 @@ test.describe('with a browser in English', () => {
     await page.getByRole('button', { name: 'Online' }).click();
     await expect(page).toHaveURL('/online');
     await expect(page.getByRole('button', { name: 'Find a match' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Level: Medium' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Medium' })).toBeVisible();
   });
 
   test('links in Spanish open the same screen', async ({ page, table }) => {

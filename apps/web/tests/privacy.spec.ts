@@ -56,7 +56,7 @@ test('it can be read to the end on a phone', async ({ page }) => {
       .evaluate((frame) => ({ scroll: frame.scrollWidth, client: frame.clientWidth }));
     expect(scroll, `${width}×${height} slides sideways`).toBe(client);
 
-    await page.getByRole('button', { name: 'Volver a la lista' }).click();
+    await page.getByRole('button', { name: 'Volver a la lista' }).last().click();
     await page.getByRole('button', { name: 'Borrar tus datos' }).click();
     const contact = page.locator('.page').getByRole('link', { name: 'play.ennea@gmail.com' });
     await expect(contact).toBeVisible();
