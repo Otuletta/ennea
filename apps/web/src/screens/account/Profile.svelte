@@ -96,7 +96,7 @@
         />
       {:else}
         <h2 aria-label={profile.name}>
-          <Figures figures={letters} within={layout.isTurned ? [470, 130] : [840, 300]} gap={7} />
+          <Figures figures={letters} within={layout.isTurned ? [470, 130] : [790, 300]} gap={7} />
         </h2>
       {/if}
       <dl>

@@ -395,12 +395,13 @@
       position: absolute;
       bottom: max(env(safe-area-inset-bottom), calc(14 * var(--u)));
       flex-wrap: wrap;
-      width: calc(340 * var(--u));
+      width: calc(364 * var(--u));
     }
 
     .split > .actions > :global(.lead) {
       flex: 1 0 100%;
       margin-bottom: calc(6 * var(--u));
+      padding-right: calc(24 * var(--u));
     }
   }
 </style>
